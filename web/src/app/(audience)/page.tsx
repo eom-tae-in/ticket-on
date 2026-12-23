@@ -1,5 +1,26 @@
-// 관객 영역 (모바일 우선) — URL에 영역 이름이 붙지 않는 route group
-// 화면 목록: docs/13-ia.md "관객", Figma "관객" 페이지
-export default function HomePage() {
-  return <main>관객 홈</main>;
+import { Suspense } from "react";
+import { EventHomeHeader } from "@/features/event/EventHomeHeader";
+import { EventList } from "@/features/event/EventList";
+import { eventListFilterOf } from "@/features/event/eventListFilter";
+import { Loading } from "@/shared/layout/QueryView";
+
+/** 홈 · 행사 목록 · 검색 */
+export default function HomePage({ searchParams }: PageProps<"/">) {
+  return (
+    <main className="mx-auto min-h-dvh w-full max-w-[1100px] bg-bg-surface pb-3xl">
+      <Suspense fallback={<Loading />}>
+        {searchParams.then((values) => {
+          const filter = eventListFilterOf(values);
+          return (
+            <>
+              <EventHomeHeader keyword={filter.keyword} sort={filter.sort} />
+              <Suspense fallback={<Loading />}>
+                <EventList filter={filter} />
+              </Suspense>
+            </>
+          );
+        })}
+      </Suspense>
+    </main>
+  );
 }
