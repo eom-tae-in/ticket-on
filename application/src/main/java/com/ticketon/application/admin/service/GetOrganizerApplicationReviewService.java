@@ -63,6 +63,7 @@ public class GetOrganizerApplicationReviewService implements GetOrganizerApplica
                 application.id().orElseThrow(),
                 application.organizerId(),
                 application.applicantStaffAccountId(),
+                reviewQueryPort.applicant(application.applicantStaffAccountId()),
                 application.status(),
                 application.submittedAt(),
                 application.reviewDeadline(businessDayCalculator).dueDate(),

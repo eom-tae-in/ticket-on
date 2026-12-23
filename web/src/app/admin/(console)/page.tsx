@@ -1,4 +1,8 @@
-// 관리자 영역 — 화면 목록: docs/13-ia.md "관리자", Figma "관리자" 페이지
+import type { Metadata } from "next";
+import { WorkQueue } from "@/features/admin-review/WorkQueue";
+
+export const metadata: Metadata = { title: "처리 목록" };
+
 export default function AdminPage() {
-  return <main>관리자</main>;
+  return <WorkQueue />;
 }

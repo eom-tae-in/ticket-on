@@ -26,6 +26,7 @@ import com.ticketon.application.admin.port.in.OrganizerApplicationReviewResult;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationCommand;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationResult;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationUseCase;
+import com.ticketon.application.admin.query.OrganizerApplicant;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.account.AccountKind;
@@ -79,6 +80,9 @@ class OrganizerApplicationReviewControllerTest {
 
     private static final Instant REVIEWED_AT = KoreanTime.toInstant(LocalDateTime.of(2026, 10, 17, 15, 0));
 
+    private static final OrganizerApplicant APPLICANT = new OrganizerApplicant("느린오후",
+            KoreanTime.toInstant(LocalDateTime.of(2026, 10, 13, 9, 0)));
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -110,6 +114,7 @@ class OrganizerApplicationReviewControllerTest {
                               "applicationId": 3,
                               "organizerId": 12,
                               "applicantStaffAccountId": 5,
+                         "applicantNickname": "느린오후", "applicantSignedUpAt": "2026-10-13T09:00:00+09:00",
                               "status": "UNDER_REVIEW",
                               "submittedAt": "2026-10-15T10:00:00+09:00",
                               "reviewDueDate": "2026-10-20",
@@ -347,7 +352,7 @@ class OrganizerApplicationReviewControllerTest {
     }
 
     private static OrganizerApplicationReviewResult lateSummerReview() {
-        return new OrganizerApplicationReviewResult(3, 12, 5, OrganizerApplicationStatus.UNDER_REVIEW, SUBMITTED_AT,
+        return new OrganizerApplicationReviewResult(3, 12, 5, APPLICANT, OrganizerApplicationStatus.UNDER_REVIEW, SUBMITTED_AT,
                 LocalDate.of(2026, 10, 20), null, null,
                 new OrganizerApplicationReviewResult.Form(OrganizerType.GROUP, "늦여름", "010-9876-5432",
                         "hello@late-summer.example", List.of("https://late-summer.example"), "인디 페스티벌 3회 개최.",
@@ -361,7 +366,7 @@ class OrganizerApplicationReviewControllerTest {
     }
 
     private static OrganizerApplicationReviewResult rejectedTwelveMonthsReview() {
-        return new OrganizerApplicationReviewResult(3, 12, 5, OrganizerApplicationStatus.REJECTED, SUBMITTED_AT,
+        return new OrganizerApplicationReviewResult(3, 12, 5, APPLICANT, OrganizerApplicationStatus.REJECTED, SUBMITTED_AT,
                 LocalDate.of(2026, 10, 20), REVIEWED_AT, "연락이 닿지 않음",
                 new OrganizerApplicationReviewResult.Form(OrganizerType.GROUP, "극단 열두달", "010-2345-6789",
                         "twelve-months@example.com", List.of(), "소극장 정기공연", BusinessStatus.NON_BUSINESS, null,

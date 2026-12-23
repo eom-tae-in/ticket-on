@@ -1,0 +1,24 @@
+import type { BadgeTone } from "@/shared/ui/Badge";
+import type { WorkItem, WorkKind } from "./adminReviewApi";
+
+type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경";
+
+/** 처리 목록의 종류마다 보이는 이름과 묶음(Figma "처리 목록") */
+export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group: WorkGroup }> = {
+  ORGANIZER_APPLICATION: { name: "주최자 신청", tone: "info", group: "주최자 신청·변경" },
+  OWNERSHIP_CHANGE: { name: "소유자 변경", tone: "neutral", group: "주최자 신청·변경" },
+  OWNERSHIP_CLAIM: { name: "소유자 이전 신청", tone: "warning", group: "주최자 신청·변경" },
+  ORGANIZER_NAME_CHANGE: { name: "주최자명 변경", tone: "neutral", group: "주최자 신청·변경" },
+  ORGANIZER_CHANGE_REQUEST: { name: "계좌·사업자 변경", tone: "neutral", group: "계좌·사업자 변경" },
+};
+
+export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경"];
+
+export const WORK_QUEUE_PAGE = "/admin";
+export const TASK_PAGE_PREFIX = "/admin/tasks/";
+export const ORGANIZER_APPLICATION_TASK = "organizer-application";
+
+/** 처리 화면의 주소. 아직 처리 화면이 없는 종류는 없다 */
+export function taskPageOf({ kind, targetId }: WorkItem): string | undefined {
+  return kind === "ORGANIZER_APPLICATION" ? `${TASK_PAGE_PREFIX}${ORGANIZER_APPLICATION_TASK}/${targetId}` : undefined;
+}

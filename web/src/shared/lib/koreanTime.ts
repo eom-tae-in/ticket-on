@@ -37,3 +37,20 @@ export function formatFullDate(text: string): string {
   const { year, month, day } = partsOf(text);
   return `${year}.${month}.${day}`;
 }
+
+/** 3월 10일 (화) */
+export function formatLongMonthDay(text: string): string {
+  const { month, day } = partsOf(text);
+  return `${month}월 ${day}일 (${weekdayOf(text)})`;
+}
+
+/** 한국 날짜로 오늘 — 2026-03-10 */
+export function koreanToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Seoul" }).format(now);
+}
+
+/** 날짜에 며칠을 더한다. 2026-02-28 + 1 = 2026-03-01 */
+export function addDays(date: string, days: number): string {
+  const { year, month, day } = partsOf(date);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}

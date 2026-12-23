@@ -2,6 +2,7 @@ package com.ticketon.persistence.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ticketon.application.admin.query.OrganizerApplicant;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.organizer.OrganizerName;
@@ -126,5 +127,11 @@ class OrganizerApplicationReviewQueryPersistenceAdapterTest {
         rows.organizer("극단 열두 달", OrganizerStatus.CLOSED);
 
         assertThat(adapter.similarClosedOrganizers(junghoon, TWELVE_MONTHS)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("신청한 사람은 닉네임과 가입 일시로 나온다")
+    void applicant() {
+        assertThat(adapter.applicant(junghoon)).isEqualTo(new OrganizerApplicant("junghoon", OrganizerRows.SIGNED_UP_AT));
     }
 }

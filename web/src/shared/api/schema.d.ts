@@ -5433,6 +5433,12 @@ export interface components {
              * @example 2026-10-15T10:00:00+09:00
              */
             receivedAt: string;
+            /**
+             * Format: date
+             * @description 처리 기한 — 한국 날짜. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)이고, 기한이 없는 종류면 null
+             * @example 2026-10-20
+             */
+            dueDate?: string | null;
             /** @description 강조할지 — 기한이 다가왔다. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)까지 남은 영업일이 1일 이하이거나 지났다. 소유자 변경 · 소유자 이전 신청 · 주최자명 변경 · 정산 계좌 · 사업자 정보 변경 확인은 기한이 없어 강조하지 않는다 */
             highlighted: boolean;
         };
@@ -5677,6 +5683,17 @@ export interface components {
              * @example 5
              */
             applicantStaffAccountId: number;
+            /**
+             * @description 신청한 사람의 닉네임 — 본명은 보이지 않는다
+             * @example 느린오후
+             */
+            applicantNickname: string;
+            /**
+             * Format: date-time
+             * @description 신청한 사람이 주최자 쪽 로그인을 만든 일시 — 한국 시각(+09:00)
+             * @example 2026-10-13T09:00:00+09:00
+             */
+            applicantSignedUpAt: string;
             /**
              * @description 신청서 상태 — 심사 중일 때만 승인·반려할 수 있다
              * @enum {string}
