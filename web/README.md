@@ -1,6 +1,6 @@
 # web
 
-ticket-on 화면 (Next.js + TypeScript). 규칙은 루트의 `.claude/rules/web.md`, Next.js 버전 관련 안내는 `AGENTS.md`.
+ticket-on 화면 (Next.js + TypeScript). 규칙은 루트의 `docs/rules/web.md`, Next.js 버전 관련 안내는 `AGENTS.md`.
 
 ```bash
 npm install

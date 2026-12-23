@@ -5,7 +5,7 @@
 - 기획 문서: [`docs/`](docs/README.md)
 - 기술 스택·구조: [`docs/16-architecture.md`](docs/16-architecture.md)
 - 화면: [Figma](https://www.figma.com/design/LUBGZagmOrFkLjX892hEUT)
-- Claude Code 지시: [`CLAUDE.md`](CLAUDE.md), [`.claude/rules/`](.claude/rules)
+- 작업 규칙: [`AGENTS.md`](AGENTS.md), [`docs/rules/`](docs/rules)
 
 ## 실행
 

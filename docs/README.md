@@ -58,9 +58,9 @@
 
 `99-decisions.md`의 **"만들지 않기로 한 것"** 은 의도적 제외입니다. 없는 기능에도 결정이 있습니다.
 
-## 구현 시작할 때 CLAUDE.md에 넣을 내용
+## 구현 시작할 때 AGENTS.md에 넣을 내용
 
-> 레포 골격(`ticket-on/`)의 `CLAUDE.md`와 `.claude/rules/`에 이미 반영했습니다. 아래는 원본입니다.
+> 레포 골격(`ticket-on/`)의 `AGENTS.md`와 `docs/rules/`에 이미 반영했습니다. 아래는 원본입니다.
 
 ```markdown
 ## 기획 문서

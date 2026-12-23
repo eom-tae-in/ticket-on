@@ -8,7 +8,7 @@
  *   <li>유스케이스 하나에서 {@code Instant now = clock.instant()}를 한 번 만들고, 도메인 메서드에 인자로 넘긴다
  *       (예: {@code ticket.cancel(reason, now)}). 한국 날짜가 필요하면 {@code KoreanTime.toDate(now)}로 바꾼다.</li>
  *   <li>{@code Instant.now()}, {@code LocalDate.now()}처럼 시스템 시계를 직접 읽지 않는다. 도메인은 시계를 아예 모른다
- *       (.claude/rules/domain.md "현재 시각은 인자로 받는다").</li>
+ *       (docs/rules/domain.md "현재 시각은 인자로 받는다").</li>
  * </ul>
  *
  * <h2>추측 불가 값도 서비스가 만들어 넘긴다</h2>

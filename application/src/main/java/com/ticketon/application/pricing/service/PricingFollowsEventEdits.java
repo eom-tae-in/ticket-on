@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 행사(①)의 일정 · 도면이 바뀌었다는 알림을 듣고 묶음권 상품 · 조기예매가 따라간다 — 행사는 가격(②)을 부를 수 없어 알리기만 하고, 가격이 듣고
- * 처리한다(.claude/rules/architecture.md "도메인 패키지와 층").
+ * 처리한다(docs/rules/architecture.md "도메인 패키지와 층").
  * <ul>
  *   <li><b>날짜를 옮기면</b>({@link EventDateMoved}) 그 날짜를 묶은 묶음권이 옮겨 간 날짜를 묶는다({@link BundleProduct#followMovedDate}) —
  *       빠지면 연기한 날짜를 묶은 묶음권이 지워진 날짜를 가리켜 말없이 팔리지 않는다(docs/04 "연기된 회차도 계속 팝니다").</li>

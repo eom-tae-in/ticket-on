@@ -1,9 +1,6 @@
----
-paths:
-  - "infra-persistence/**"
----
-
 # infra-persistence 모듈 규칙
+
+적용 범위: `infra-persistence/**`
 
 ## 마이그레이션 (Flyway)
 
