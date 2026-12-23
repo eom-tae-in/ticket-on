@@ -1,5 +1,6 @@
 package com.ticketon.persistence.inventory;
 
+import static com.ticketon.persistence.jooq.Tables.AUDIENCE_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_BLOCK;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SCHEDULE;
@@ -7,6 +8,8 @@ import static com.ticketon.persistence.jooq.Tables.EVENT_SEAT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.EVENT_ZONE;
 
+import com.ticketon.domain.booking.BookingSelection;
+import com.ticketon.domain.booking.SeatHold;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventBasicInformation;
 import com.ticketon.domain.event.EventCategoryCatalog;
@@ -15,11 +18,13 @@ import com.ticketon.domain.event.EventTitle;
 import com.ticketon.domain.event.EventType;
 import com.ticketon.domain.event.Venue;
 import com.ticketon.domain.organizer.OrganizerStatus;
+import com.ticketon.persistence.booking.SeatHoldPersistenceAdapter;
 import com.ticketon.persistence.event.EventPersistenceAdapter;
 import com.ticketon.persistence.organizer.OrganizerRows;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import org.jooq.DSLContext;
@@ -106,6 +111,30 @@ public final class InventoryRows {
                     .value1());
         }
         return seatIds;
+    }
+
+    /** 서로 다른 관객이 그 회차에 연 선점들 — 선점 id를 돌려준다. */
+    public List<Long> holds(long eventId, long sessionId, int count) {
+        List<Long> holdIds = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            String email = "audience-" + eventId + "-" + index + "@example.com";
+            long audienceId = dsl.insertInto(AUDIENCE_ACCOUNT)
+                    .set(AUDIENCE_ACCOUNT.STATUS, "ACTIVE")
+                    .set(AUDIENCE_ACCOUNT.NAME, "김서연")
+                    .set(AUDIENCE_ACCOUNT.BIRTH_DATE, LocalDate.of(1999, 5, 1))
+                    .set(AUDIENCE_ACCOUNT.EMAIL, email)
+                    .set(AUDIENCE_ACCOUNT.EMAIL_LOWERCASE, email)
+                    .set(AUDIENCE_ACCOUNT.PHONE_NUMBER, "010%05d%03d".formatted(eventId, index))
+                    .set(AUDIENCE_ACCOUNT.PASSWORD_HASH, "{test}hashed-password")
+                    .set(AUDIENCE_ACCOUNT.SIGNED_UP_AT, CREATED_AT.atOffset(ZoneOffset.UTC))
+                    .set(AUDIENCE_ACCOUNT.EMAIL_VERIFIED_AT, CREATED_AT.atOffset(ZoneOffset.UTC))
+                    .returningResult(AUDIENCE_ACCOUNT.ID)
+                    .fetchSingle()
+                    .value1();
+            holdIds.add(new SeatHoldPersistenceAdapter(dsl).add(SeatHold.start(eventId, audienceId, BookingSelection.session(sessionId),
+                    CREATED_AT)).id().getAsLong());
+        }
+        return holdIds;
     }
 
     private long zone(long eventId, String name, String kind, Integer capacity) {
