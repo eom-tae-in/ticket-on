@@ -17,12 +17,22 @@ export type ScheduleDate = EventSchedule["dates"][number];
 export type ScheduleSession = ScheduleDate["sessions"][number];
 export type OperatingHours = Schemas["OperatingHoursRequest"];
 export type FloorPlan = Schemas["FloorPlanResponse"];
+export type Zone = FloorPlan["zones"][number];
+export type SeatBlock = FloorPlan["blocks"][number];
+export type Seat = SeatBlock["seats"][number];
+export type SeatAttribute = Seat["attribute"];
+export type SeatingTemplate = Schemas["SeatingTemplateResponse"];
+export type NewZone = Schemas["AddZoneRequest"];
 export type Entrance = Schemas["EntranceResponse"];
 export type SalesStartGap = Schemas["SalesStartGapResponse"];
+
+/** 배치도 위의 자리 */
+export type Point = Schemas["CanvasPointResponse"];
 
 /** 지금 만들고 있는 행사 */
 export type EventPath = { organizerId: number; eventId: number };
 
+export const SEATING_TEMPLATES_KEY = ["organizer", "seating-templates"];
 export const EVENT_CATEGORIES_KEY = ["organizer", "event-categories"];
 
 export function eventListKey(organizerId: number | string) {
@@ -138,6 +148,81 @@ export async function followDefaultOperatingHours(path: EventPath & { date: stri
 
 export function getFloorPlan(path: EventPath): Promise<FloorPlan> {
   return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/floor-plan", { params: { path } }));
+}
+
+export function getSeatingTemplates(): Promise<SeatingTemplate[]> {
+  return call(api.GET("/api/organizer/seating-templates"));
+}
+
+export async function applySeatingTemplate(path: EventPath, body: Schemas["ApplySeatingTemplateRequest"]): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/floor-plan/template", { params: { path }, body }));
+}
+
+export async function addSeatBlock(path: EventPath, body: Schemas["AddSeatBlockRequest"]): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks", { params: { path }, body }));
+}
+
+export async function renameSeatBlock(path: EventPath & { blockId: number }, name: string): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}/name", { params: { path }, body: { name } }),
+  );
+}
+
+export async function moveSeatBlock(path: EventPath & { blockId: number }, position: Point): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}/position", { params: { path }, body: position }),
+  );
+}
+
+export async function rotateSeatBlock(path: EventPath & { blockId: number }, degrees: number): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}/angle", { params: { path }, body: { degrees } }),
+  );
+}
+
+export async function removeSeatBlock(path: EventPath & { blockId: number }): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}", { params: { path } }));
+}
+
+export async function placeStage(path: EventPath, position: Point): Promise<void> {
+  await call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/stage", { params: { path }, body: position }));
+}
+
+/** zoneId가 null이면 배정을 푼다 */
+export async function assignSeats(path: EventPath, seatIds: number[], zoneId: number | null): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/seats/zone", { params: { path }, body: { seatIds, zoneId } }),
+  );
+}
+
+export async function changeSeatAttribute(path: EventPath, seatIds: number[], attribute: SeatAttribute): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/seats/attribute", {
+      params: { path },
+      body: { seatIds, attribute },
+    }),
+  );
+}
+
+export async function activateSeats(path: EventPath, seatIds: number[], active: boolean): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/seats/activation", {
+      params: { path },
+      body: { seatIds, active },
+    }),
+  );
+}
+
+export async function addZone(path: EventPath, body: NewZone): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/zones", { params: { path }, body }));
+}
+
+export async function changeZone(path: EventPath & { zoneId: number }, body: Schemas["ChangeZoneRequest"]): Promise<void> {
+  await call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/zones/{zoneId}", { params: { path }, body }));
+}
+
+export async function removeZone(path: EventPath & { zoneId: number }): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/zones/{zoneId}", { params: { path } }));
 }
 
 export async function getEntrances(path: EventPath): Promise<Entrance[]> {
