@@ -28,6 +28,7 @@ import com.ticketon.domain.event.LeadTime;
 import com.ticketon.domain.event.ReentrySetting;
 import com.ticketon.domain.event.SeatsPerSelectionLimit;
 import com.ticketon.domain.event.SessionChoiceRestriction;
+import com.ticketon.domain.event.SessionChoiceRestrictionChanged;
 import com.ticketon.domain.event.TicketsPerPersonBasis;
 import com.ticketon.domain.event.TicketsPerPersonLimit;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
@@ -89,6 +90,18 @@ class SaveEventBookingSettingsServiceTest {
             assertThat(record.summary()).isEqualTo("행사 예매 설정 저장 (5단계)");
             assertThat(record.operatedAt()).isEqualTo(LATER);
         });
+    }
+
+    @Test
+    @DisplayName("회차 선택 제약이 바뀌면 가격에 알린다 — 그대로면 알리지 않는다")
+    void publishesSessionChoiceChange() {
+        save(PLANNER, scene.twelveMonths, EventVisibility.PUBLIC, null, BookingSettings.defaults(), CancellationPolicy.standard());
+        assertThat(scene.eventPublisher.published()).isEmpty();
+
+        save(PLANNER, scene.twelveMonths, EventVisibility.PUBLIC, null, adjustedBookingSettings(), CancellationPolicy.standard());
+
+        assertThat(scene.eventPublisher.published())
+                .containsExactly(new SessionChoiceRestrictionChanged(springPlay, SessionChoiceRestriction.ONE_SESSION_PER_DATE));
     }
 
     @Test

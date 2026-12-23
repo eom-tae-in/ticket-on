@@ -19,8 +19,8 @@ import java.util.Objects;
  * @param earlyBirds             조기예매 — 만든 순서
  * @param coupons                쿠폰 — 발급한 순서
  * @param bundleProducts         묶음권 상품 — 만든 순서
- * @param bundleDiscountDefaults 묶음권 할인율 기본값 — 날짜 수마다(2일 3% · 3일 7% · 4일 10%, docs/05 "기본 할인율"). 묶음권을 만들 때 화면이
- *                               채워 두고 주최자가 바꾼다. 5일 이상은 기본값이 없다(#52)
+ * @param bundleDiscountDefaults 묶음권 할인율 기본값 — 날짜 수마다(2일 3% · 3일 7% · 4일 이상 10%, docs/05 "기본 할인율"). 묶음권을 만들 때 화면이
+ *                               채워 두고 주최자가 바꾼다. 마지막 줄은 그 날짜 수 이상 모두에 쓴다
  */
 public record PricingStepResult(long eventId, List<ZonePrice> zones, List<SessionPrices> sessions, List<EarlyBirdResult> earlyBirds,
         List<CouponResult> coupons, List<BundleProductResult> bundleProducts, List<BundleDiscountDefault> bundleDiscountDefaults) {

@@ -7,6 +7,7 @@ import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.event.FloorPlan;
+import com.ticketon.domain.event.SessionChoiceRestriction;
 import com.ticketon.domain.event.Zone;
 import com.ticketon.domain.event.ZoneKind;
 import com.ticketon.domain.policy.Percent;
@@ -63,14 +64,15 @@ public final class BundleProduct {
     }
 
     /**
-     * 주최자가 묶음권 상품을 만든다. 날짜와 구역이 그 행사의 것이어야 하고, 구역은 수량형이어야 한다. 할인율은 구역마다 가장 싼 회차 조합에 적용해도
-     * 1원 이상 남겨야 한다.
+     * 주최자가 묶음권 상품을 만든다. 날짜와 구역이 그 행사의 것이어야 하고, 구역은 수량형이어야 한다. 할인율은 20%까지이고, 구역마다 가장 싼 회차
+     * 조합에 적용해도 1원 이상 남겨야 한다.
      *
      * @param schedule  그 행사의 일정 — 포함 날짜를 찾는다
      * @param floorPlan 그 행사의 도면 — 대상 구역을 찾는다
      * @throws NotFoundException        일정에 없는 날짜면({@link EventErrorCode#SCHEDULE_DATE_NOT_FOUND}), 도면에 없는 구역이면
      *                                  ({@link EventErrorCode#ZONE_NOT_FOUND})
-     * @throws RuleViolationException   지정형 구역이 있으면({@link PricingErrorCode#BUNDLE_ZONE_NOT_QUANTITY}), 가장 싼 회차 조합이 0원이 되면
+     * @throws RuleViolationException   할인율이 20%를 넘으면({@link PricingErrorCode#BUNDLE_DISCOUNT_RATE_TOO_HIGH}), 지정형 구역이 있으면
+     *                                  ({@link PricingErrorCode#BUNDLE_ZONE_NOT_QUANTITY}), 가장 싼 회차 조합이 0원이 되면
      *                                  ({@link PricingErrorCode#BUNDLE_PRICE_NOT_POSITIVE})
      * @throws IllegalArgumentException 일정 · 도면이 다른 행사의 것이면
      */
@@ -97,27 +99,37 @@ public final class BundleProduct {
      *   <tr><th>날짜 수</th><th>할인율</th></tr>
      *   <tr><td>2일</td><td>3%</td></tr>
      *   <tr><td>3일</td><td>7%</td></tr>
-     *   <tr><td>4일</td><td>10%</td></tr>
+     *   <tr><td>4일 이상</td><td>10%</td></tr>
      * </table>
-     * <b>주최자가 바꿀 수 있다</b> — 고정하면 "우리는 3일권을 15% 깎고 싶다"를 못 한다. 기본값만 채워 두고 바꿀 수 있게 둔다.
-     * <p>
-     * 확인 필요 (#52) — 5일 이상은 비어 있다. 문서에는 "5일 이상 | 최대 20%까지"(docs/05), "최대 20%"(docs/99 C)만 있어 5일 이상에 채울 값과, 20%가
-     * 주최자가 정할 수 있는 상한인지가 정해지지 않았다. 그때까지 5일 이상 묶음권은 주최자가 할인율을 직접 적고, 상한은 두지 않는다.
+     * <b>주최자가 20%까지 바꿀 수 있다</b>({@link QuantityPolicy#MAXIMUM_BUNDLE_DISCOUNT}) — 고정하면 "우리는 3일권을 15% 깎고 싶다"를 못 한다.
+     * 기본값만 채워 두고 바꿀 수 있게 둔다.
      *
      * @param dateCount 묶는 날짜의 수, 2 이상
-     * @return 채워 둘 할인율. 5일 이상이면 비어 있다
+     * @return 채워 둘 할인율
      * @throws IllegalArgumentException dateCount가 2보다 작으면
      */
-    public static Optional<Percent> defaultDiscountRate(int dateCount) {
+    public static Percent defaultDiscountRate(int dateCount) {
         if (dateCount < BundleProductTerms.MINIMUM_DATE_COUNT) {
             throw new IllegalArgumentException("묶음권은 날짜를 2개 이상 묶습니다: " + dateCount);
         }
         return switch (dateCount) {
-            case 2 -> Optional.of(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_TWO_DAYS);
-            case 3 -> Optional.of(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_THREE_DAYS);
-            case 4 -> Optional.of(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS);
-            default -> Optional.empty();
+            case 2 -> QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_TWO_DAYS;
+            case 3 -> QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_THREE_DAYS;
+            default -> QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS_OR_MORE;
         };
+    }
+
+    /**
+     * 묶음권과 회차 선택 제약을 함께 켤 수 있는지 — '행사 전체에서 한 회차만'이면 회차 여럿을 가리키는 묶음권을 살 수 없어, 관객이 살 수 없는 상품이
+     * 목록에 뜬다. 주최자가 둘 중 나중 것을 켤 때 막는다 — 4단계에서 묶음권을 만들 때, 5단계에서 제약을 켤 때(docs/06 "회차 선택 제약"). '하루에 한
+     * 회차만'은 함께 쓸 수 있다.
+     *
+     * @throws RuleViolationException '행사 전체에서 한 회차만'이면({@link PricingErrorCode#BUNDLE_WITH_ONE_SESSION_PER_EVENT})
+     */
+    public static void requireSellableUnder(SessionChoiceRestriction sessionChoice, long eventId) {
+        if (sessionChoice == SessionChoiceRestriction.ONE_SESSION_PER_EVENT) {
+            throw new RuleViolationException(PricingErrorCode.BUNDLE_WITH_ONE_SESSION_PER_EVENT, "행사 " + eventId);
+        }
     }
 
     /** 저장 전이면 비어 있다. */
@@ -146,12 +158,13 @@ public final class BundleProduct {
     }
 
     /**
-     * 설정을 바꾼다 — 이름 · 날짜 · 구역 · 할인율. 만들 때와 같은 규칙을 본다. 예매가 열린 뒤 바꿀 수 있는지는 부르는 쪽이 본다(확인 필요 #223,
-     * {@code domain.event.EventEditTarget#PRICE}).
+     * 설정을 바꾼다 — 이름 · 날짜 · 구역 · 할인율. 만들 때와 같은 규칙을 본다. 예매가 열린 뒤 바꿀 수 있는지는 부르는 쪽이 본다
+     * ({@code domain.event.EventEditTarget#PRICE}).
      *
      * @return 바뀌었는지. 같은 설정이면 false
      * @throws NotFoundException      일정에 없는 날짜, 도면에 없는 구역이면
-     * @throws RuleViolationException 지정형 구역이 있으면({@link PricingErrorCode#BUNDLE_ZONE_NOT_QUANTITY}), 가장 싼 회차 조합이 0원이 되면
+     * @throws RuleViolationException 할인율이 20%를 넘으면({@link PricingErrorCode#BUNDLE_DISCOUNT_RATE_TOO_HIGH}), 지정형 구역이 있으면
+     *                                ({@link PricingErrorCode#BUNDLE_ZONE_NOT_QUANTITY}), 가장 싼 회차 조합이 0원이 되면
      *                                ({@link PricingErrorCode#BUNDLE_PRICE_NOT_POSITIVE})
      */
     public boolean reconfigure(BundleProductTerms newTerms, EventSchedule schedule, FloorPlan floorPlan) {
@@ -172,12 +185,12 @@ public final class BundleProduct {
      *   <li>회차형도 날짜의 마지막 회차를 다른 날짜로 옮기면 원래 날짜가 지워진다({@link EventSchedule#changeTimedSessionDateTime}). 회차가 남은 날짜는
      *       그대로라 따라갈 것이 없다.</li>
      * </ul>
-     * 확인 필요 (#223) — 옮겨 간 날짜를 이미 묶고 있으면(회차형에서 묶은 두 날짜가 합쳐지면) 따라가지 않는다. 따라가면 3일권이 말없이 2일권이 된다.
-     * 지워진 날짜에는 고를 회차가 없어 그 묶음권은 팔리지 않고, 주최자가 날짜를 다시 고른다({@link #reconfigure}).
+     * 옮겨 간 날짜를 이미 묶고 있으면(회차형에서 묶은 두 날짜가 합쳐지면) 따라가지 않는다. 따라가면 3일권이 말없이 2일권이 된다.
+     * 지워진 날짜에는 고를 회차가 없어 그 묶음권은 판매가 멈추고({@link #salesHalt}), 주최자가 날짜를 다시 고른다({@link #reconfigure}).
      * <p>
-     * 확인 필요 (#223) — 날짜를 옮긴 것이 아니라 <b>지운</b> 경우(회차 · 날짜 삭제)에도 따라갈 날짜가 없어 묶음권은 지운 날짜를 그대로 가리킨다. 그
-     * 묶음권은 판매가 멈추고(docs/05 "한 날짜라도 들어갈 회차가 없으면 그 묶음권은 판매가 멈춥니다", 시작 가격 없음), 주최자가 날짜를 다시 고르거나
-     * 묶음권을 지운다. 날짜 삭제를 막거나 묶음권을 말없이 고치지 않는다.
+     * 날짜를 옮긴 것이 아니라 <b>지운</b> 경우(회차 · 날짜 삭제)에도 따라갈 날짜가 없어 묶음권은 지운 날짜를 그대로 가리킨다. 그
+     * 묶음권은 판매가 멈추고({@link BundleSalesHalt#INCLUDED_DATE_REMOVED}), 주최자가 날짜를 다시 고르거나 묶음권을 지운다. 날짜 삭제를 막거나
+     * 묶음권을 말없이 고치지 않는다(docs/05 "묶은 날짜나 파는 구역이 지워지면").
      *
      * @param retiredDateId 지워진 날짜
      * @param movedToDateId 그 날짜의 회차가 옮겨 간 날짜
@@ -204,30 +217,30 @@ public final class BundleProduct {
      * 전시 3일권 7%. 5/3 15,000원 · 5/4 낮 15,000원 / 야간 20,000원 · 5/5 15,000원<br>
      * 가장 싼 조합 15,000 + 15,000 + 15,000 = 45,000원 → 41,800원~
      * </blockquote>
-     * 관객이 고를 수 있는 회차만 본다 — 취소되지 않았고, 부르는 쪽이 넘긴 예매할 수 있는 회차. 한 날짜라도 고를 회차가 없는 구역은 빼고, 어느 구역도
-     * 조합이 없으면 비어 있다(그 묶음권은 지금 살 수 없다). 도면에서 지워진 구역도 지워진 날짜처럼 뺀다.
-     * <p>
-     * 확인 필요 (#223) — 매진 여부는 보지 않는다. 한 구역만 매진된 회차도 그 구역 조합에 들어간다(넘기는 회차는 모든 구역에 같다). docs/05 "가장 싼
-     * 조합 기준"은 매진을 말하지 않는다.
+     * <b>지금 살 수 있는 회차 · 구역만</b> 본다(docs/05 "이 시작 가격은 지금 살 수 있는 회차와 구역만으로 계산합니다") — 취소되지 않았고, 부르는
+     * 쪽이 넘긴 살 수 있는 회차 × 구역. 마감되거나 매진된 낮 회차의 가격으로 "40,000원~"을 보이면 들어가 보니 살 수 없는 가격이 된다. 한 날짜라도
+     * 고를 회차가 없는 구역은 빼고, 어느 구역도 조합이 없으면 비어 있다(그 묶음권은 지금 살 수 없다). 도면에서 지워진 구역도 지워진 날짜처럼 뺀다.
      *
-     * @param bookableSessionIds 지금 예매할 수 있는 회차 — 그 회차의 예매가 마감되지 않은 회차. 부르는 쪽이 고른다
+     * @param bookable 지금 살 수 있는 회차 × 구역 — 그 회차의 예매가 마감되지 않았고 그 구역이 매진이 아닌 것. 재고를 아는 부르는 쪽이 고른다.
+     *                 주최자의 4단계 미리보기는 취소되지 않은 회차 × 모든 구역을 넘긴다({@link EventPriceTable#startingPriceOf})
      * @return 시작 가격. 살 수 있는 조합이 없으면 비어 있다
      */
-    public Optional<Money> startingPrice(EventSchedule schedule, FloorPlan floorPlan, Set<Long> bookableSessionIds) {
+    public Optional<Money> startingPrice(EventSchedule schedule, FloorPlan floorPlan, Set<SessionZone> bookable) {
         requireSameEvent(schedule, floorPlan);
-        Predicate<EventSession> selectable = selectableAmong(bookableSessionIds);
+        Objects.requireNonNull(bookable, "bookable");
         return soldZones(floorPlan)
-                .map(zone -> cheapestDayPrices(terms, zone, schedule, selectable))
+                .map(zone -> cheapestDayPrices(terms, zone, schedule, session -> !session.isCancelled() && session.id().isPresent()
+                        && bookable.contains(new SessionZone(session.id().getAsLong(), zone.id().getAsLong()))))
                 .flatMap(Optional::stream)
                 .map(dayPrices -> dayPrices.bundlePrice(terms.discountRate()))
                 .min(Comparator.naturalOrder());
     }
 
     /**
-     * 그 구역 하나에서 가장 싼 회차 조합의 묶음권 가격 — 시작 가격({@link #startingPrice})을 구역 하나로 좁힌 것이다. 조기예매가 구역별로 꺼져 있을
+     * 그 구역 하나에서 가장 싼 회차 조합의 묶음권 가격 — 그 구역이 매진인지는 보지 않는다. 조기예매가 구역별로 꺼져 있을
      * 때 그 조기예매가 닿는 가장 낮은 가격을 내는 데 쓴다({@link EventPriceTable#lowestPriceReachedBy}).
      *
-     * @param bookableSessionIds 고를 수 있는 회차 — 시작 가격과 같다
+     * @param bookableSessionIds 고를 수 있는 회차
      * @return 그 구역의 시작 가격. 이 묶음권을 팔지 않거나 도면에서 지워진 구역이거나, 한 날짜라도 고를 회차가 없으면 비어 있다
      * @throws RuleViolationException 그 조합이 0원이 되면({@link PricingErrorCode#BUNDLE_PRICE_NOT_POSITIVE})
      */
@@ -243,7 +256,7 @@ public final class BundleProduct {
 
     /**
      * 지금 할인율이 구역마다 가장 싼 회차 조합(취소되지 않은 회차)에 적용해도 1원 이상 남기는지 — 만들 때 · 바꿀 때의 확인({@link #create})을 그 뒤에
-     * 다시 묻는다. 구역 기본가나 회차 조정을 낮추면 98 · 99% 같은 할인율에서 0원이 될 수 있어, 가격을 바꾼 뒤 점검한다
+     * 다시 묻는다. 구역 기본가나 회차 조정을 아주 낮추면 100원 내림에서 0원이 될 수 있어, 가격을 바꾼 뒤 점검한다
      * ({@link EventPriceTable#requirePricesStayPositive}).
      */
     public boolean leavesPositivePrice(EventSchedule schedule, FloorPlan floorPlan) {
@@ -259,11 +272,10 @@ public final class BundleProduct {
      * 설정을 그대로 다시 보내도 "지워진 구역"으로 막히지 않는다.
      * <p>
      * 구역 삭제는 막지 않는다 — 구역을 지울 수 있는지는 취소 · 회수되지 않은 티켓이 걸렸는지 하나로 정한다(docs/04 "회차 · 구역 삭제 — 티켓이 있으면
-     * 불가", docs/99 D "수정 제한의 기준"). 확인 필요 (#223) — 그 구역이 이 묶음권의 <b>하나뿐인 대상 구역</b>이면 빼지 않고 지운 구역을 그대로
+     * 불가", docs/99 D "수정 제한의 기준"). 그 구역이 이 묶음권의 <b>하나뿐인 대상 구역</b>이면 빼지 않고 지운 구역을 그대로
      * 가리키게 둔다(지운 구역 줄은 남는다). 대상 구역은 하나 이상이어야 해서({@link BundleProductTerms}) 뺄 수 없고, 묶음권을 말없이 지우면
-     * 주최자가 만든 상품이 사라진다. 그 묶음권은 팔 구역이 없어 날짜를 지운 묶음권처럼 판매가 멈춘다(docs/05 "한 날짜라도 들어갈 회차가 없으면 그
-     * 묶음권은 판매가 멈춥니다", 시작 가격 없음 — {@link #startingPrice}). 주최자가 다른 구역을 골라 고치거나 묶음권을 지운다. 구역이 하나도 남지
-     * 않는 묶음권의 처리는 문서에 없다.
+     * 주최자가 만든 상품이 사라진다. 그 묶음권은 팔 구역이 없어 날짜를 지운 묶음권처럼 판매가 멈춘다({@link BundleSalesHalt#ZONE_REMOVED}).
+     * 주최자가 다른 구역을 골라 고치거나 묶음권을 지운다(docs/05 "묶은 날짜나 파는 구역이 지워지면").
      *
      * @return 뺐는지 — 그 구역에서 팔지 않았거나, 하나뿐인 대상 구역이라 남겨 두었으면 false
      */
@@ -275,6 +287,28 @@ public final class BundleProduct {
         remainingZoneIds.remove(zoneId);
         terms = new BundleProductTerms(terms.name(), terms.dateIds(), remainingZoneIds, terms.discountRate());
         return true;
+    }
+
+    /**
+     * 이 묶음권을 팔 수 없게 된 까닭 — 묶은 날짜나 파는 구역이 지워졌거나, 묶은 날짜의 회차가 모두 취소됐으면 판매가 멈춘다. 말없이 멈추면 주최자는
+     * 안 팔리는 줄만 알므로 4단계 화면에 까닭과 함께 보이고, 판매 시작 직전 검증에서도 걸린다(docs/05 "묶은 날짜나 파는 구역이 지워지면", docs/03
+     * "행사 만들기 위저드"). 매진 · 예매 마감은 까닭이 아니다 — 주최자가 고칠 일이 아니라 저절로 풀리거나 끝난다.
+     *
+     * @return 멈춘 까닭. 여럿이면 지워진 날짜 → 지워진 구역 → 회차가 취소된 날짜 순서로 하나. 팔 수 있으면 비어 있다
+     */
+    public Optional<BundleSalesHalt> salesHalt(EventSchedule schedule, FloorPlan floorPlan) {
+        requireSameEvent(schedule, floorPlan);
+        List<EventDate> includedDates = schedule.dates().stream().filter(eventDate -> includes(terms, eventDate)).toList();
+        if (includedDates.size() != terms.dateCount()) {
+            return Optional.of(BundleSalesHalt.INCLUDED_DATE_REMOVED);
+        }
+        if (soldZones(floorPlan).findAny().isEmpty()) {
+            return Optional.of(BundleSalesHalt.ZONE_REMOVED);
+        }
+        if (includedDates.stream().anyMatch(date -> date.sessions().stream().allMatch(EventSession::isCancelled))) {
+            return Optional.of(BundleSalesHalt.INCLUDED_DATE_CANCELLED);
+        }
+        return Optional.empty();
     }
 
     /** 도면에 있는(지워지지 않은) 대상 구역 — 도면 순서. */
@@ -384,6 +418,10 @@ public final class BundleProduct {
 
     private void requireApplicable(BundleProductTerms candidate, EventSchedule schedule, FloorPlan floorPlan) {
         requireSameEvent(schedule, floorPlan);
+        if (candidate.discountRate().value() > QuantityPolicy.MAXIMUM_BUNDLE_DISCOUNT.value()) {
+            throw new RuleViolationException(PricingErrorCode.BUNDLE_DISCOUNT_RATE_TOO_HIGH,
+                    "행사 " + eventId + ", 할인율 " + candidate.discountRate());
+        }
         for (long dateId : candidate.dateIds()) {
             requireDate(schedule, dateId);
         }

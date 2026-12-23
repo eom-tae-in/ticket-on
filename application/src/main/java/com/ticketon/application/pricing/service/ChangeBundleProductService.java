@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 묶음권 상품 수정(위저드 4단계 · 판매 중, 확인 필요 #223) — 만들 때와 같은 규칙과 같은 값이면 바꾸지 않는 것은 {@link BundleProduct#reconfigure}가,
+ * 묶음권 상품 수정(위저드 4단계 · 판매 중) — 만들 때와 같은 규칙과 같은 값이면 바꾸지 않는 것은 {@link BundleProduct#reconfigure}가,
  * 수정 범위 · 진행 단계는 {@link Event#savePricingStep}이, 바뀐 묶음권 가격에 조기예매 · 쿠폰을 적용해 0원이 되지 않는지는
  * {@link EventPriceTable#requirePricesStayPositive}가 본다. 바뀌었으면 상품 · 행사를 저장하고 조작 기록을 남긴다({@link PricingEditing}).
  */

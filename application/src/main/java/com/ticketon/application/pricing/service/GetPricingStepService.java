@@ -25,7 +25,6 @@ import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.event.FloorPlan;
 import com.ticketon.domain.event.TimedSessionTime;
 import com.ticketon.domain.organizer.StaffAction;
-import com.ticketon.domain.policy.Percent;
 import com.ticketon.domain.pricing.BundleProduct;
 import com.ticketon.domain.pricing.EarlyBirds;
 import com.ticketon.domain.pricing.EventPriceTable;
@@ -37,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +54,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class GetPricingStepService implements GetPricingStepUseCase {
 
     private static final int FIRST_BUNDLE_DATE_COUNT = 2;
+
+    /** 기본값이 달라지는 마지막 날짜 수 — 4일부터는 모두 같다(docs/05 "기본 할인율"). */
+    private static final int LAST_BUNDLE_DATE_COUNT = 4;
 
     private final CheckStaffPermissionUseCase checkStaffPermissionUseCase;
     private final EventRepository eventRepository;
@@ -126,15 +129,10 @@ public class GetPricingStepService implements GetPricingStepUseCase {
         return sessions;
     }
 
-    /** 날짜 수마다의 묶음권 할인율 기본값 — 2일부터 기본값이 있는 데까지(2일 3% · 3일 7% · 4일 10%). */
+    /** 날짜 수마다의 묶음권 할인율 기본값 — 2일 3% · 3일 7% · 4일 이상 10%. 마지막 줄이 그 날짜 수 이상 모두에 쓰인다. */
     private static List<BundleDiscountDefault> bundleDiscountDefaults() {
-        List<BundleDiscountDefault> defaults = new ArrayList<>();
-        for (int dateCount = FIRST_BUNDLE_DATE_COUNT; ; dateCount++) {
-            Optional<Percent> rate = BundleProduct.defaultDiscountRate(dateCount);
-            if (rate.isEmpty()) {
-                return defaults;
-            }
-            defaults.add(new BundleDiscountDefault(dateCount, rate.get().value()));
-        }
+        return IntStream.rangeClosed(FIRST_BUNDLE_DATE_COUNT, LAST_BUNDLE_DATE_COUNT)
+                .mapToObj(dateCount -> new BundleDiscountDefault(dateCount, BundleProduct.defaultDiscountRate(dateCount).value()))
+                .toList();
     }
 }

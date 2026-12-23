@@ -121,7 +121,7 @@ class PricingApiDocsTest {
     }
 
     @Test
-    @DisplayName("응답의 칸 — 조기예매 수량 · 묶음권 시작 가격 · 회차 가격 · 회차 시작 시각만 null일 수 있다")
+    @DisplayName("응답의 칸 — 조기예매 수량 · 묶음권 시작 가격 · 묶음권 판매 멈춤 까닭 · 회차 가격 · 회차 시작 시각만 null일 수 있다")
     void responseFields() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath(SCHEMAS + ".EarlyBirdResponse.properties.quantity.type", containsInAnyOrder("integer", "null")))

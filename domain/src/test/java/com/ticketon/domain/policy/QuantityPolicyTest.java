@@ -47,7 +47,7 @@ class QuantityPolicyTest {
     void defaultBundleDiscounts() {
         assertThat(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_TWO_DAYS).isEqualTo(Percent.of(3));
         assertThat(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_THREE_DAYS).isEqualTo(Percent.of(7));
-        assertThat(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS).isEqualTo(Percent.of(10));
+        assertThat(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS_OR_MORE).isEqualTo(Percent.of(10));
     }
 
     @Test

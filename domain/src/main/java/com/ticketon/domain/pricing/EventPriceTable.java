@@ -26,7 +26,7 @@ import java.util.stream.Stream;
  *   − 조기예매 또는 쿠폰     ← 둘 중 유리한 하나만
  *   = 티켓 가격
  * </pre>
- * <b>고를 수 있는 회차만 본다</b> — 일정에서 취소되지 않은 회차. 확인 필요 (#223) — 그 회차의 예매가 마감됐는지는 보지 않는다 — 주최자가
+ * <b>고를 수 있는 회차만 본다</b> — 일정에서 취소되지 않은 회차. 그 회차의 예매가 마감됐는지는 보지 않는다 — 주최자가
  * 위저드에서 보는 가격표라 지금 살 수 있는지보다 정해 둔 가격을 보인다. 관객 화면의 시작 가격은 예매할 수 있는 회차만 넘겨 낸다
  * ({@link BundleProduct#startingPrice}). 회차 방식을 아직 고르지 않았으면(일정 없음) 회차 가격도 묶음권 가격도 없다.
  *
@@ -95,8 +95,8 @@ public final class EventPriceTable {
     }
 
     /**
-     * 묶음권 상품의 시작 가격 — 가장 싼 회차 조합의 가격("3일권 40,000원~", {@link BundleProduct#startingPrice}). 취소되지 않은 회차를 모두 고를 수
-     * 있는 것으로 본다.
+     * 묶음권 상품의 시작 가격 — 가장 싼 회차 조합의 가격("3일권 40,000원~", {@link BundleProduct#startingPrice}). 취소되지 않은 회차와
+     * 모든 구역을 살 수 있는 것으로 본다 — 주최자의 4단계 미리보기는 취소된 회차만 뺀다(docs/05).
      *
      * @return 시작 가격. 한 날짜라도 고를 회차가 없거나(지워진 날짜를 묶은 경우 포함), 할인율을 적용해 0원이 되면 비어 있다
      */
@@ -105,7 +105,24 @@ public final class EventPriceTable {
         if (schedule == null || !bundleProduct.leavesPositivePrice(schedule, floorPlan)) {
             return Optional.empty();
         }
-        return bundleProduct.startingPrice(schedule, floorPlan, selectableSessionIds());
+        return bundleProduct.startingPrice(schedule, floorPlan, selectableSessions().stream()
+                .flatMap(session -> zones().stream().map(zone -> new SessionZone(session.id().getAsLong(), zone.id().getAsLong())))
+                .collect(Collectors.toSet()));
+    }
+
+    /** 그 묶음권 상품의 판매가 멈춘 까닭({@link BundleProduct#salesHalt}). 팔 수 있으면 비어 있다. */
+    public Optional<BundleSalesHalt> salesHaltOf(BundleProduct bundleProduct) {
+        Objects.requireNonNull(bundleProduct, "bundleProduct");
+        return bundleProduct.salesHalt(schedule, floorPlan);
+    }
+
+    /**
+     * 판매가 멈춘 묶음권 상품들 — 판매 시작 직전 검증이 이것을 보고 4단계로 돌려보낸다(docs/03 "판매 시작 직전에 검증합니다", 판매 시작은 #57).
+     *
+     * @return 만든 순서. 모두 팔 수 있으면 비어 있다
+     */
+    public List<BundleProduct> haltedBundleProducts() {
+        return bundleProducts.stream().filter(bundleProduct -> salesHaltOf(bundleProduct).isPresent()).toList();
     }
 
     /**
@@ -143,8 +160,8 @@ public final class EventPriceTable {
      * 조기예매를 이 행사에 정할 수 있는지 — 더할 때와 고칠 때 본다.
      * <ol>
      *   <li><b>끈 구역 · 상품이 이 행사의 것인지</b> — 도면에 있는 구역, 지우지 않은 묶음권 상품.</li>
-     *   <li><b>한 티켓에라도 닿는지</b> — 구역 하나 이상과, 그 구역에서 파는 상품(1일권, 그 구역을 파는 묶음권) 하나 이상을 남겨야 한다. 확인 필요
-     *       (#223) — 모두 끈 조기예매는 할인을 한 장도 주지 않으면서 기간 겹침 경고만 띄운다. 구역이 아직 없으면 보지 않는다.</li>
+     *   <li><b>한 티켓에라도 닿는지</b> — 구역 하나 이상과, 그 구역에서 파는 상품(1일권, 그 구역을 파는 묶음권) 하나 이상을 남겨야 한다(docs/99 E
+     *       "가격 · 할인"). 모두 끈 조기예매는 할인을 한 장도 주지 않으면서 기간 겹침 경고만 띄운다. 구역이 아직 없으면 보지 않는다.</li>
      *   <li><b>할인이 닿는 가장 낮은 가격에 적용해도 1원 이상 남는지</b>(docs/99 C "할인 값 (조기예매·쿠폰)").</li>
      * </ol>
      *
@@ -187,7 +204,7 @@ public final class EventPriceTable {
      *       예매할 수 없다(#48).</li>
      *   <li><b>묶음권 가격</b> — 묶음권 상품마다 구역별 가장 싼 조합에 할인율을 적용해도 1원 이상이다({@link BundleProduct#leavesPositivePrice}).</li>
      *   <li><b>조기예매 · 쿠폰</b> — 끝나지 않은 조기예매는 닿는 가장 낮은 가격에, 유효 기간이 끝나지 않은 쿠폰은 그 행사의 가장 낮은 가격에 할인을
-     *       적용해도 1원 이상이다. 확인 필요 (#223) — 끝난 조기예매 · 쿠폰은 더 쓰이지 않아 보지 않는다. 지난달에 끝난 쿠폰 때문에 가격을 못
+     *       적용해도 1원 이상이다. 끝난 조기예매 · 쿠폰은 더 쓰이지 않아 보지 않는다. 지난달에 끝난 쿠폰 때문에 가격을 못
      *       낮추는 일이 없게 했다.</li>
      * </ol>
      *

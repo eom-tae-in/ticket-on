@@ -56,12 +56,12 @@ final class PricingResults {
                 coupon.usedCount(), terms.onePerPerson(), terms.validity().startsAt(), terms.validity().endsAt());
     }
 
-    /** 묶음권 상품을 옮긴다 — 그 행사의 가격표로 시작 가격을 낸다. */
+    /** 묶음권 상품을 옮긴다 — 그 행사의 가격표로 시작 가격과 판매가 멈춘 까닭을 낸다. */
     static BundleProductResult of(BundleProduct bundleProduct, EventPriceTable priceTable) {
         var terms = bundleProduct.terms();
         return new BundleProductResult(bundleProduct.id().orElseThrow(), terms.name().value(), terms.dateIds().stream().sorted().toList(),
                 terms.zoneIds().stream().sorted().toList(), terms.discountRate().value(),
-                priceTable.startingPriceOf(bundleProduct).map(Money::won).orElse(null));
+                priceTable.startingPriceOf(bundleProduct).map(Money::won).orElse(null), priceTable.salesHaltOf(bundleProduct).orElse(null));
     }
 
     /** 할인 표기 — 정액 "5,000원", 정률 "30%". */

@@ -150,7 +150,7 @@ final class EventWizardScene {
 
     SaveEventBookingSettingsService saveEventBookingSettingsService() {
         return new SaveEventBookingSettingsService(checkStaffPermissionService, recordStaffOperationService,
-                staffAccountRepository, organizerRepository, eventRepository, passwordHashPort, posterStorage, clock);
+                staffAccountRepository, organizerRepository, eventRepository, passwordHashPort, posterStorage, eventPublisher, clock);
     }
 
     GetEventWizardService getEventWizardService() {

@@ -17,6 +17,7 @@ import static com.ticketon.domain.pricing.BundleProductFixtures.festivalSchedule
 import static com.ticketon.domain.pricing.BundleProductFixtures.festivalThreeDayPass;
 import static com.ticketon.domain.pricing.BundleProductFixtures.terms;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -25,6 +26,7 @@ import com.ticketon.domain.error.ErrorCode;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.EventErrorCode;
+import com.ticketon.domain.event.SessionChoiceRestriction;
 import com.ticketon.domain.policy.Percent;
 import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -137,22 +139,22 @@ class BundleProductTest {
     }
 
     @Nested
-    @DisplayName("기본 할인율 — 2일 3% · 3일 7% · 4일 10% (docs/05, docs/99 C)")
+    @DisplayName("기본 할인율 — 2일 3% · 3일 7% · 4일 이상 10% (docs/05, docs/99 C)")
     class DefaultDiscountRate {
 
         @Test
         @DisplayName("날짜 수에 따라 채운다")
         void filledByDateCount() {
-            assertThat(BundleProduct.defaultDiscountRate(2)).contains(Percent.of(3));
-            assertThat(BundleProduct.defaultDiscountRate(3)).contains(Percent.of(7));
-            assertThat(BundleProduct.defaultDiscountRate(4)).contains(Percent.of(10));
+            assertThat(BundleProduct.defaultDiscountRate(2)).isEqualTo(Percent.of(3));
+            assertThat(BundleProduct.defaultDiscountRate(3)).isEqualTo(Percent.of(7));
+            assertThat(BundleProduct.defaultDiscountRate(4)).isEqualTo(Percent.of(10));
         }
 
         @Test
-        @DisplayName("5일 이상은 채우지 않는다 — 기본값과 상한은 #52에서 정한다")
-        void fiveDaysOrMoreLeftEmpty() {
-            assertThat(BundleProduct.defaultDiscountRate(5)).isEmpty();
-            assertThat(BundleProduct.defaultDiscountRate(10)).isEmpty();
+        @DisplayName("5일 이상도 4일과 같은 10%다")
+        void fiveDaysOrMoreSameAsFour() {
+            assertThat(BundleProduct.defaultDiscountRate(5)).isEqualTo(Percent.of(10));
+            assertThat(BundleProduct.defaultDiscountRate(10)).isEqualTo(Percent.of(10));
         }
 
         @Test
@@ -170,12 +172,41 @@ class BundleProductTest {
         }
 
         @Test
-        @DisplayName("5일 이상 묶음권도 주최자가 적은 할인율로 만든다")
+        @DisplayName("20%까지다 — 7%를 70%로 잘못 적거나 21%로 정하면 만들 때도 고칠 때도 막는다")
+        void atMostTwentyPercent() {
+            assertRuleViolation(() -> createFestivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A), 70)),
+                    PricingErrorCode.BUNDLE_DISCOUNT_RATE_TOO_HIGH);
+            BundleProduct product = createFestivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A), 20));
+
+            assertRuleViolation(() -> product.reconfigure(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A), 21), festivalSchedule(),
+                    festivalFloorPlan()), PricingErrorCode.BUNDLE_DISCOUNT_RATE_TOO_HIGH);
+            assertThat(product.terms().discountRate()).isEqualTo(Percent.of(20));
+        }
+
+        @Test
+        @DisplayName("5일 이상 묶음권도 20%까지 정한다")
         void fiveDayPassWithOrganizerRate() {
             BundleProduct product = createFestivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5, MAY_6, MAY_7), Set.of(STANDING_A), 20));
 
             assertThat(product.terms().dateCount()).isEqualTo(5);
             assertThat(product.terms().discountRate()).isEqualTo(Percent.of(20));
+        }
+    }
+
+    @Nested
+    @DisplayName("회차 선택 제약과 묶음권 (docs/06 \"회차 선택 제약\")")
+    class SessionChoice {
+
+        @Test
+        @DisplayName("'행사 전체에서 한 회차만'과는 함께 쓸 수 없고, '하루에 한 회차만'과 제약 없음은 된다")
+        void oneSessionPerEventRejected() {
+            assertRuleViolation(() -> BundleProduct.requireSellableUnder(SessionChoiceRestriction.ONE_SESSION_PER_EVENT, FESTIVAL_EVENT_ID),
+                    PricingErrorCode.BUNDLE_WITH_ONE_SESSION_PER_EVENT);
+            for (SessionChoiceRestriction restriction : SessionChoiceRestriction.values()) {
+                if (restriction != SessionChoiceRestriction.ONE_SESSION_PER_EVENT) {
+                    assertThatCode(() -> BundleProduct.requireSellableUnder(restriction, FESTIVAL_EVENT_ID)).doesNotThrowAnyException();
+                }
+            }
         }
     }
 
@@ -243,7 +274,7 @@ class BundleProductTest {
         }
 
         @Test
-        @DisplayName("이미 묶은 날짜로 합쳐지면 따라가지 않는다 — 3일권이 말없이 2일권이 되지 않게 (확인 필요 #223)")
+        @DisplayName("이미 묶은 날짜로 합쳐지면 따라가지 않는다 — 3일권이 말없이 2일권이 되지 않게")
         void doesNotMergeIntoIncludedDate() {
             BundleProduct product = BundleProduct.restore(11L, FESTIVAL_EVENT_ID, festivalThreeDayPass());
 
