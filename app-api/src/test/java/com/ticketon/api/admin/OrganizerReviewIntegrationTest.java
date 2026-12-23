@@ -6,7 +6,8 @@ import com.ticketon.api.error.ErrorResponse;
 import com.ticketon.api.organizer.OrganizerApplicationUnderReviewResponse;
 import com.ticketon.api.organizer.OrganizerHomeResponse;
 import com.ticketon.api.organizer.StaffRoleCode;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.application.notification.port.out.EmailSendPort;
 import com.ticketon.application.notification.port.out.OrganizerStaffContactPort;
@@ -35,7 +36,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -54,7 +54,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 엿본다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 단체명을 쓰고, 처리 목록은 그 테스트의 신청서만 본다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("주최자 심사·승인·반려와 관리자 처리 목록 (진짜 PostgreSQL·실제 서버)")
 class OrganizerReviewIntegrationTest {
@@ -66,8 +65,6 @@ class OrganizerReviewIntegrationTest {
     private static final String WORK_QUEUE_PATH = "/api/admin/work-queue";
 
     private static final String REVIEW_PATH = "/api/admin/organizer-applications/";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -250,8 +247,8 @@ class OrganizerReviewIntegrationTest {
             long applicationId = staff.submit(applicationBody("극단 경합열두달", "race-notice@example.com"));
             first.logInAdmin("race-admin-1@ticket-on.example");
             second.logInAdmin("race-admin-2@ticket-on.example");
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/admin");
+            String secondToken = second.csrfToken("/api/admin");
             Future<HttpResponse<String>> approval = executor.submit(() -> {
                 start.await();
                 return first.post(REVIEW_PATH + applicationId + "/approval", null, firstToken);
@@ -280,7 +277,7 @@ class OrganizerReviewIntegrationTest {
     }
 
     @Test
-    @DisplayName("없는 신청서는 404이고, 운영진은 처리 목록·심사·승인에 들어올 수 없다(403)")
+    @DisplayName("없는 신청서는 404이고, 운영진은 처리 목록·심사·승인에 들어올 수 없다(관리자 로그인이 없어 401)")
     void unknownApplicationAndStaffAccess() throws Exception {
         storeAdmin("access-admin@ticket-on.example");
         try (Browser staff = new Browser(); Browser admin = new Browser()) {
@@ -291,9 +288,9 @@ class OrganizerReviewIntegrationTest {
             expectError(admin.get(REVIEW_PATH + (applicationId + 10_000)), 404, "APPLICATION_NOT_FOUND");
             expectError(admin.post(REVIEW_PATH + (applicationId + 10_000) + "/approval", null), 404,
                     "APPLICATION_NOT_FOUND");
-            expectError(staff.get(WORK_QUEUE_PATH), 403, "ACCESS_DENIED");
-            expectError(staff.get(REVIEW_PATH + applicationId), 403, "ACCESS_DENIED");
-            expectError(staff.post(REVIEW_PATH + applicationId + "/approval", null), 403, "ACCESS_DENIED");
+            expectError(staff.get(WORK_QUEUE_PATH), 401, "UNAUTHENTICATED");
+            expectError(staff.get(REVIEW_PATH + applicationId), 401, "UNAUTHENTICATED");
+            expectError(staff.post(REVIEW_PATH + applicationId + "/approval", null), 401, "UNAUTHENTICATED");
             assertThat(applicationStatusOf(applicationId)).isEqualTo("UNDER_REVIEW");
         }
     }
@@ -415,7 +412,7 @@ class OrganizerReviewIntegrationTest {
 
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         HttpResponse<String> post(String path, Object body) throws Exception {
-            return post(path, body, csrfToken());
+            return post(path, body, csrfToken(path));
         }
 
         /**
@@ -435,10 +432,10 @@ class OrganizerReviewIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInAdmin(String email) throws Exception {

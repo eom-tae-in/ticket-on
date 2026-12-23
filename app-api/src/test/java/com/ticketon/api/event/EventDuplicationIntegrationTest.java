@@ -3,7 +3,8 @@ package com.ticketon.api.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.common.TestImages;
 import com.ticketon.domain.account.NewPassword;
@@ -29,7 +30,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,12 +53,9 @@ import tools.jackson.databind.node.ObjectNode;
  * 테스트마다 비운 임시 폴더(로컬 저장소)에 둔다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("행사 복제 (진짜 PostgreSQL · 실제 서버)")
 class EventDuplicationIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -528,7 +525,7 @@ class EventDuplicationIntegrationTest {
             body.write(content);
             body.write(("\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8));
             HttpRequest request = HttpRequest.newBuilder(uri(eventPath(twelveMonths, eventId) + "/poster"))
-                    .header(CSRF_HEADER, csrfToken())
+                    .header(CSRF_HEADER, csrfToken("/api/organizer"))
                     .header(HttpHeaders.CONTENT_TYPE, "multipart/form-data; boundary=" + boundary)
                     .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray()))
                     .build();
@@ -559,7 +556,7 @@ class EventDuplicationIntegrationTest {
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         private HttpResponse<String> send(String path, String method, HttpRequest.BodyPublisher body) throws Exception {
             HttpRequest request = HttpRequest.newBuilder(uri(path))
-                    .header(CSRF_HEADER, csrfToken())
+                    .header(CSRF_HEADER, csrfToken(path))
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .method(method, body)
                     .build();
@@ -567,10 +564,10 @@ class EventDuplicationIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

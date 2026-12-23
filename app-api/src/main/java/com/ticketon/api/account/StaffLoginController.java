@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 운영진 로그인·로그아웃 — 로그인 없이 여는 /api/auth 아래에 둔다(api/security).
  * <p>
  * 관객 로그인과 같은 방식이다. 로그인은 유스케이스로 계정을 확인한 뒤 {@link SessionLogin}으로 세션을 연다 — 주체는 {@code STAFF:id}다.
- * 한 세션에는 주체 하나만 로그인하므로, 관객으로 로그인한 세션에서 운영진으로 로그인하면 운영진이 관객을 대신한다.
- * 로그아웃은 지금 세션 하나만 끊는다.
+ * 로그인 쿠키가 영역마다 따로라 같은 브라우저의 관객 로그인은 그대로다({@link com.ticketon.api.security.LoginArea}).
+ * 로그아웃은 주최 영역의 지금 세션 하나만 끊는다.
  */
 @RestController
 @RequestMapping("/api/auth/staff")

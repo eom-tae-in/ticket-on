@@ -3,7 +3,8 @@ package com.ticketon.api.organizer;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -20,7 +21,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -35,11 +35,10 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>
  * 관리자 심사(승인·반려)는 OrganizerReviewIntegrationTest가 끝까지 돌리므로, 여기서는 그 결과를 표를 바꿔 흉내 내고 주최 홈 상태만
  * 본다. 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로
- * 흉내 내고, 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 싣는다(시험 전용 주소 {@link LoginTestController}에서 받는다).
+ * 흉내 내고, 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 싣는다({@link LoginArea#csrfTokenPath}에서 받는다).
  * 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일·닉네임을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("주최자 신청서 제출과 주최 홈 상태 (진짜 PostgreSQL·실제 서버)")
 class OrganizerApplicationIntegrationTest {
@@ -47,8 +46,6 @@ class OrganizerApplicationIntegrationTest {
     private static final String APPLICATIONS_PATH = "/api/organizer/applications";
 
     private static final String HOME_PATH = "/api/organizer/home";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -76,7 +73,7 @@ class OrganizerApplicationIntegrationTest {
             OrganizerHomeResponse empty = home(browser);
             assertThat(empty).isEqualTo(new OrganizerHomeResponse(List.of(), null, null, List.of(), List.of()));
 
-            HttpResponse<String> submitted = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken());
+            HttpResponse<String> submitted = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken(APPLICATIONS_PATH));
             assertThat(submitted.statusCode()).isEqualTo(201);
             OrganizerApplicationUnderReviewResponse underReview =
                     jsonMapper.readValue(submitted.body(), OrganizerApplicationUnderReviewResponse.class);
@@ -92,7 +89,7 @@ class OrganizerApplicationIntegrationTest {
             assertThat(reviewing.affiliations()).isEmpty();
             assertThat(reviewing.rejectedApplication()).isNull();
 
-            expectError(browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken()), 409,
+            expectError(browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken(APPLICATIONS_PATH)), 409,
                     "APPLICATION_ALREADY_UNDER_REVIEW");
             assertThat(applicationCountOf(junghoon)).isEqualTo(1);
 
@@ -103,7 +100,7 @@ class OrganizerApplicationIntegrationTest {
             assertThat(rejected.rejectedApplication().applicationId()).isEqualTo(underReview.applicationId());
             assertThat(rejected.rejectedApplication().rejectionReason()).isEqualTo("연락이 닿지 않음");
 
-            HttpResponse<String> reapplied = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken());
+            HttpResponse<String> reapplied = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken(APPLICATIONS_PATH));
             assertThat(reapplied.statusCode()).isEqualTo(201);
             long reappliedId = jsonMapper.readValue(reapplied.body(), OrganizerApplicationUnderReviewResponse.class)
                     .applicationId();
@@ -122,7 +119,7 @@ class OrganizerApplicationIntegrationTest {
             long dohyun = browser.signUpAndLogInStaff("business-apply@example.com", "사업자신청고래");
 
             HttpResponse<String> submitted = browser.post(APPLICATIONS_PATH, lateSummerBody(lateSummerBusiness()),
-                    browser.csrfToken());
+                    browser.csrfToken(APPLICATIONS_PATH));
 
             assertThat(submitted.statusCode()).isEqualTo(201);
             assertThat(submitted.body()).doesNotContain("110-123-456789", "1234567890", "와우산로");
@@ -155,7 +152,7 @@ class OrganizerApplicationIntegrationTest {
             long organizersBefore = organizerCount();
 
             HttpResponse<String> response = browser.post(APPLICATIONS_PATH, lateSummerBody(missingAddressAndNumber),
-                    browser.csrfToken());
+                    browser.csrfToken(APPLICATIONS_PATH));
 
             expectError(response, 409, "BUSINESS_INFORMATION_MISSING");
             assertThat(applicationCountOf(applicant)).isZero();
@@ -169,7 +166,7 @@ class OrganizerApplicationIntegrationTest {
     void approvedApplicantSeesAffiliation() throws Exception {
         try (Browser browser = new Browser()) {
             long junghoon = browser.signUpAndLogInStaff("approved-apply@example.com", "승인신청고래");
-            HttpResponse<String> submitted = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken());
+            HttpResponse<String> submitted = browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken(APPLICATIONS_PATH));
             long applicationId = jsonMapper.readValue(submitted.body(), OrganizerApplicationUnderReviewResponse.class)
                     .applicationId();
 
@@ -190,7 +187,7 @@ class OrganizerApplicationIntegrationTest {
     @DisplayName("로그인하지 않았으면 신청도 홈 조회도 401이다")
     void requiresStaffLogin() throws Exception {
         try (Browser browser = new Browser()) {
-            expectError(browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken()), 401, "UNAUTHENTICATED");
+            expectError(browser.post(APPLICATIONS_PATH, twelveMonthsBody(), browser.csrfToken(APPLICATIONS_PATH)), 401, "UNAUTHENTICATED");
             expectError(browser.get(HOME_PATH), 401, "UNAUTHENTICATED");
         }
     }
@@ -321,10 +318,10 @@ class OrganizerApplicationIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         /** 운영진 로그인을 가입하고 인증 링크 값으로 인증을 마친 뒤 로그인한다(메일 속 링크 흐름은 StaffAccountIntegrationTest가 본다). */
@@ -334,14 +331,14 @@ class OrganizerApplicationIntegrationTest {
             signUp.put("nickname", nickname);
             signUp.put("email", email);
             signUp.put("password", STAFF_PASSWORD);
-            assertThat(post("/api/auth/staff/signup", signUp, csrfToken()).statusCode()).isEqualTo(201);
+            assertThat(post("/api/auth/staff/signup", signUp, csrfToken("/api/auth/staff/signup")).statusCode()).isEqualTo(201);
             String token = jdbcTemplate.queryForObject("""
                     SELECT t.token FROM staff_email_verification_token t
                     JOIN staff_account s ON s.id = t.staff_account_id
                     WHERE s.email = ?""", String.class, email);
-            assertThat(post("/api/auth/staff/email-verification", Map.of("token", token), csrfToken()).statusCode())
+            assertThat(post("/api/auth/staff/email-verification", Map.of("token", token), csrfToken("/api/auth/staff/email-verification")).statusCode())
                     .isEqualTo(204);
-            assertThat(post("/api/auth/staff/login", Map.of("email", email, "password", STAFF_PASSWORD), csrfToken())
+            assertThat(post("/api/auth/staff/login", Map.of("email", email, "password", STAFF_PASSWORD), csrfToken("/api/auth/staff/login"))
                     .statusCode()).isEqualTo(200);
             Long id = jdbcTemplate.queryForObject("SELECT id FROM staff_account WHERE email = ?", Long.class, email);
             assertThat(id).isNotNull();

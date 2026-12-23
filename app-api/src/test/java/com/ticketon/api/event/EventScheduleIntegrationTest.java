@@ -3,7 +3,8 @@ package com.ticketon.api.event;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.domain.account.NewPassword;
 import com.ticketon.domain.event.SessionAdded;
@@ -50,12 +51,10 @@ import tools.jackson.databind.json.JsonMapper;
  * 만들기는 실제 API로 한다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import({LoginTestController.class, EventScheduleIntegrationTest.SessionNotices.class})
+@Import({EventScheduleIntegrationTest.SessionNotices.class})
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("일정 저장과 조회 — 회차 방식 · 날짜 · 회차 (진짜 PostgreSQL · 실제 서버)")
 class EventScheduleIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -485,7 +484,7 @@ class EventScheduleIntegrationTest {
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         private HttpResponse<String> send(String path, String method, HttpRequest.BodyPublisher body) throws Exception {
             HttpRequest request = HttpRequest.newBuilder(uri(path))
-                    .header(CSRF_HEADER, csrfToken())
+                    .header(CSRF_HEADER, csrfToken(path))
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .method(method, body)
                     .build();
@@ -493,10 +492,10 @@ class EventScheduleIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

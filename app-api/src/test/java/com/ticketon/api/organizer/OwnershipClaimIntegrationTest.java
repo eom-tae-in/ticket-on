@@ -7,7 +7,8 @@ import com.ticketon.api.admin.AdminWorkQueueResponse;
 import com.ticketon.api.admin.OwnershipClaimReviewResponse;
 import com.ticketon.api.admin.OwnershipClaimStatusCode;
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.application.notification.port.out.EmailSendPort;
 import com.ticketon.domain.account.NewPassword;
@@ -36,7 +37,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -57,12 +57,9 @@ import tools.jackson.databind.json.JsonMapper;
  * 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("소유자 이전 신청 (진짜 PostgreSQL·실제 서버)")
 class OwnershipClaimIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -326,8 +323,8 @@ class OwnershipClaimIntegrationTest {
         try (Browser approving = new Browser(); Browser rejecting = new Browser()) {
             approving.logInAdmin(firstAdminEmail);
             rejecting.logInAdmin(secondAdminEmail);
-            String approvingToken = approving.csrfToken();
-            String rejectingToken = rejecting.csrfToken();
+            String approvingToken = approving.csrfToken("/api/admin");
+            String rejectingToken = rejecting.csrfToken("/api/admin");
             Future<HttpResponse<String>> approval = executor.submit(() -> {
                 start.await();
                 return approving.post(approvalPath(claimId), null, approvingToken);
@@ -374,8 +371,8 @@ class OwnershipClaimIntegrationTest {
         try (Browser first = new Browser(); Browser second = new Browser()) {
             first.logInAdmin(firstAdminEmail);
             second.logInAdmin(secondAdminEmail);
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/admin");
+            String secondToken = second.csrfToken("/api/admin");
             Future<HttpResponse<String>> firstApproval = executor.submit(() -> {
                 start.await();
                 return first.post(approvalPath(claimId), null, firstToken);
@@ -573,7 +570,7 @@ class OwnershipClaimIntegrationTest {
 
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         HttpResponse<String> post(String path, Object body) throws Exception {
-            return post(path, body, csrfToken());
+            return post(path, body, csrfToken(path));
         }
 
         /**
@@ -593,10 +590,10 @@ class OwnershipClaimIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

@@ -3,7 +3,8 @@ package com.ticketon.api.pricing;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.domain.account.NewPassword;
 import java.net.CookieManager;
@@ -25,7 +26,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -45,12 +45,9 @@ import tools.jackson.databind.json.JsonMapper;
  * 조기예매 · 쿠폰의 기간은 지금 시각(실제 시계)과 상관없게 먼 앞날로 둔다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("위저드 4단계 — 조기예매 · 쿠폰 · 묶음권 저장과 조회 (진짜 PostgreSQL · 실제 서버)")
 class PricingStepIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -651,17 +648,17 @@ class PricingStepIntegrationTest {
 
         private HttpResponse<String> send(String path, String method, HttpRequest.BodyPublisher body) throws Exception {
             HttpRequest request = HttpRequest.newBuilder(uri(path))
-                    .header(CSRF_HEADER, csrfToken())
+                    .header(CSRF_HEADER, csrfToken(path))
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .method(method, body)
                     .build();
             return client.send(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         }
 
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

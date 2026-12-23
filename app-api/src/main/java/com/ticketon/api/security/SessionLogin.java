@@ -31,7 +31,8 @@ import org.springframework.session.security.web.authentication.SpringSessionReme
  * <ul>
  *   <li>세션 고정 공격을 막으려고 로그인 전에 세션 id를 바꾼다.</li>
  *   <li>로그인 전에 받아 둔 CSRF 토큰을 버린다. 다음 요청에서 새 토큰을 받는다.</li>
- *   <li>한 세션에는 주체 하나만 로그인한다. 같은 세션에서 다른 계정으로 로그인하면 이전 주체를 대신한다.</li>
+ *   <li>한 세션에는 주체 하나만 로그인한다. 세션은 영역마다 따로라({@link LoginArea}) 관객과 운영진은 한 브라우저에 함께 로그인해 있고,
+ *       같은 영역에서 다른 계정으로 로그인하면 이전 주체를 대신한다.</li>
  *   <li>관리자는 {@link #logInAdmin}으로 등급을 함께 담는다 — 최고 관리자 전용 경로가 세션의 등급을 본다.</li>
  *   <li>세션의 비활성 만료와 쿠키 수명은 계정 종류가 정한다({@link AccountKind#loginIdleTimeout}, {@link AccountKind#keepsLoginAfterBrowserCloses}).</li>
  * </ul>

@@ -3,7 +3,8 @@ package com.ticketon.api.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.URLDecoder;
@@ -29,7 +30,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -48,19 +48,16 @@ import tools.jackson.databind.json.JsonMapper;
  * 가입한 관객이 비밀번호 찾기로 비밀번호를 정하는 흐름(#16). Docker가 없는 환경에서는 건너뛴다.
  * <p>
  * 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로 흉내 낸다({@link Browser}). 제공자 화면에 다녀오는 부분은 로그인 시작이 돌려준
- * 제공자 주소에서 state를 꺼내 제공자가 돌려보내는 것처럼 콜백을 부르는 것으로 흉내 낸다. CSRF 토큰은 시험 전용 주소({@link LoginTestController})에서
+ * 제공자 주소에서 state를 꺼내 제공자가 돌려보내는 것처럼 콜백을 부르는 것으로 흉내 낸다. CSRF 토큰은 관객 영역의 토큰 주소에서
  * 받는다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일·번호·제공자 계정을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("관객 카카오·구글 로그인 (진짜 PostgreSQL·실제 서버·가짜 제공자)")
 class AudienceOAuthIntegrationTest {
 
     private static final FakeOAuthProvider PROVIDER = FakeOAuthProvider.start();
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -427,11 +424,11 @@ class AudienceOAuthIntegrationTest {
         }
 
         private HttpRequest withCsrf(String path, String method, Object body) throws Exception {
-            HttpResponse<String> csrf = get(CSRF_TOKEN_PATH);
+            HttpResponse<String> csrf = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(csrf.statusCode()).isEqualTo(200);
             BodyPublisher publisher = body == null ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body), StandardCharsets.UTF_8);
-            HttpRequest.Builder request = HttpRequest.newBuilder(uri(path)).header(CSRF_HEADER, csrf.body());
+            HttpRequest.Builder request = HttpRequest.newBuilder(uri(path)).header(CSRF_HEADER, jsonMapper.readValue(csrf.body(), CsrfTokenResponse.class).token());
             if (body != null) {
                 request.header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
             }

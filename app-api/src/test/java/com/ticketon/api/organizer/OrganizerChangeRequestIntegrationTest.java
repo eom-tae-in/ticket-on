@@ -6,7 +6,8 @@ import com.ticketon.api.admin.AdminWorkKindCode;
 import com.ticketon.api.admin.AdminWorkQueueResponse;
 import com.ticketon.api.admin.OrganizerChangeRequestReviewResponse;
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.application.notification.port.out.EmailSendPort;
 import com.ticketon.domain.account.NewPassword;
@@ -34,7 +35,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -53,12 +53,9 @@ import tools.jackson.databind.json.JsonMapper;
  * 두고 엿본다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("정산 계좌 · 사업자 정보 변경 요청과 관리자 확인 (진짜 PostgreSQL·실제 서버)")
 class OrganizerChangeRequestIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -318,8 +315,8 @@ class OrganizerChangeRequestIntegrationTest {
         try (Browser first = new Browser(); Browser second = new Browser()) {
             first.logInStaff(yeoreumEmail);
             second.logInStaff(yeoreumEmail);
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/organizer");
+            String secondToken = second.csrfToken("/api/organizer");
             Future<HttpResponse<String>> one = executor.submit(() -> {
                 start.await();
                 return first.post(accountChangePath(), WOORI, firstToken);
@@ -353,8 +350,8 @@ class OrganizerChangeRequestIntegrationTest {
             firstAdmin.logInAdmin(adminEmail);
             secondAdmin.logInAdmin(secondAdminEmail);
             long requestId = requestChange(owner, accountChangePath(), WOORI);
-            String firstToken = firstAdmin.csrfToken();
-            String secondToken = secondAdmin.csrfToken();
+            String firstToken = firstAdmin.csrfToken("/api/admin");
+            String secondToken = secondAdmin.csrfToken("/api/admin");
             Future<HttpResponse<String>> approval = executor.submit(() -> {
                 start.await();
                 return firstAdmin.post(reviewPath(requestId) + "/approval", null, firstToken);
@@ -531,7 +528,7 @@ class OrganizerChangeRequestIntegrationTest {
 
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         HttpResponse<String> post(String path, Object body) throws Exception {
-            return post(path, body, csrfToken());
+            return post(path, body, csrfToken(path));
         }
 
         /**
@@ -550,10 +547,10 @@ class OrganizerChangeRequestIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

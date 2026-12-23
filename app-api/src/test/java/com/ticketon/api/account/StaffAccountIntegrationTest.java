@@ -3,7 +3,8 @@ package com.ticketon.api.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -32,7 +33,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -47,13 +47,12 @@ import tools.jackson.databind.json.JsonMapper;
  * 막히는지(동시 가입 포함)를 본다. Docker가 없는 환경에서는 건너뛴다.
  * <p>
  * 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로 흉내 낸다({@link Browser}). 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 싣는다.
- * 화면이 토큰을 받는 실제 방법은 #136에서 정하므로 시험 전용 주소({@link LoginTestController})에서 받는다. 운영진 인증 메일은 '기록만'
+ * 토큰은 화면처럼 그 영역의 토큰 주소({@link LoginArea#csrfTokenPath})에서 받는다. 운영진 인증 메일은 '기록만'
  * 어댑터의 로그에서 링크를 꺼내 연다 — 운영진이 메일을 열어 링크를 누르는 것과 같다.
  * <p>
  * 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일·닉네임·번호를 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("운영진 로그인 가입·인증·로그인·닉네임 (진짜 PostgreSQL·실제 서버)")
@@ -72,8 +71,6 @@ class StaffAccountIntegrationTest {
     private static final String PROFILE_PATH = "/api/organizer/account/profile";
 
     private static final String AUDIENCE_ACCOUNT_PATH = "/api/audience/account";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -98,54 +95,54 @@ class StaffAccountIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("같은 이메일로 관객 계정과 운영진 로그인을 각각 가입·인증·로그인한다 — 운영진 세션(STAFF:id)은 관객 영역 403, 운영진 영역은 열린다")
+    @DisplayName("같은 이메일로 관객 계정과 운영진 로그인을 각각 가입·인증·로그인한다 — 운영진 세션(STAFF:id)은 관객 영역 401, 운영진 영역은 열린다")
     void sameEmailSignsUpOnBothSidesAndAreasStaySeparate(CapturedOutput output) throws Exception {
         String email = "both-sides@example.com";
         try (Browser browser = new Browser()) {
             browser.signUpAudience(email, "010-3333-0001");
             HttpResponse<String> staffSignUp = browser.post(STAFF_SIGNUP_PATH, staffSignUpBody(email, "양쪽가입고래"),
-                    browser.csrfToken());
+                    browser.csrfToken(STAFF_SIGNUP_PATH));
             assertThat(staffSignUp.statusCode()).isEqualTo(201);
             assertThat(jsonMapper.readValue(staffSignUp.body(), SignUpStaffResponse.class))
                     .isEqualTo(new SignUpStaffResponse(email));
             assertThat(staffStatusOf(email)).isEqualTo("PENDING_VERIFICATION");
 
-            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken()), 409,
+            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)), 409,
                     "STAFF_LOGIN_FAILED");
 
             String token = staffTokenInMailTo(email, output);
-            assertThat(browser.post(STAFF_VERIFICATION_PATH, Map.of("token", token), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_VERIFICATION_PATH, Map.of("token", token), browser.csrfToken(STAFF_VERIFICATION_PATH)).statusCode())
                     .isEqualTo(204);
             assertThat(staffStatusOf(email)).isEqualTo("ACTIVE");
             browser.verifyAudienceEmail(email);
 
-            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), browser.csrfToken()), 409,
+            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)), 409,
                     "STAFF_LOGIN_FAILED");
-            HttpResponse<String> login = browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken());
+            HttpResponse<String> login = browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH));
             assertThat(login.statusCode()).isEqualTo(200);
             assertThat(jsonMapper.readValue(login.body(), LogInStaffResponse.class))
                     .isEqualTo(new LogInStaffResponse("/organizer"));
             String principalName = "STAFF:" + staffAccountIdOf(email);
             assertThat(sessionCountOf(principalName)).isEqualTo(1);
 
-            expectError(browser.get(AUDIENCE_ACCOUNT_PATH), 403, "ACCESS_DENIED");
-            expectError(browser.post("/api/audience/bookings", null, browser.csrfToken()), 403, "ACCESS_DENIED");
-            HttpResponse<String> profile = browser.put(PROFILE_PATH, Map.of("nickname", "양쪽가입바람"), browser.csrfToken());
+            expectError(browser.get(AUDIENCE_ACCOUNT_PATH), 401, "UNAUTHENTICATED");
+            expectError(browser.post("/api/audience/bookings", null, browser.csrfToken("/api/audience/bookings")), 401, "UNAUTHENTICATED");
+            HttpResponse<String> profile = browser.put(PROFILE_PATH, Map.of("nickname", "양쪽가입바람"), browser.csrfToken(PROFILE_PATH));
             assertThat(profile.statusCode()).isEqualTo(200);
             MyStaffProfileResponse changed = jsonMapper.readValue(profile.body(), MyStaffProfileResponse.class);
             assertThat(changed.nickname()).isEqualTo("양쪽가입바람");
             assertThat(changed.introduction()).isNull();
 
-            assertThat(browser.post(STAFF_LOGOUT_PATH, null, browser.csrfToken()).statusCode()).isEqualTo(204);
-            expectError(browser.put(PROFILE_PATH, Map.of("nickname", "양쪽가입구름"), browser.csrfToken()), 401,
+            assertThat(browser.post(STAFF_LOGOUT_PATH, null, browser.csrfToken(STAFF_LOGOUT_PATH)).statusCode()).isEqualTo(204);
+            expectError(browser.put(PROFILE_PATH, Map.of("nickname", "양쪽가입구름"), browser.csrfToken(PROFILE_PATH)), 401,
                     "UNAUTHENTICATED");
             assertThat(sessionCountOf(principalName)).isZero();
         }
         try (Browser audienceBrowser = new Browser()) {
             audienceBrowser.logInAudience(email);
             assertThat(audienceBrowser.get(AUDIENCE_ACCOUNT_PATH).statusCode()).isEqualTo(200);
-            expectError(audienceBrowser.put(PROFILE_PATH, Map.of("nickname", "관객은못바꿈"), audienceBrowser.csrfToken()),
-                    403, "ACCESS_DENIED");
+            expectError(audienceBrowser.put(PROFILE_PATH, Map.of("nickname", "관객은못바꿈"), audienceBrowser.csrfToken(PROFILE_PATH)),
+                    401, "UNAUTHENTICATED");
         }
         assertThat(staffNicknameOf(email)).isEqualTo("양쪽가입바람");
     }
@@ -155,7 +152,7 @@ class StaffAccountIntegrationTest {
     void verificationMailHasOrganizerPrefix(CapturedOutput output) throws Exception {
         String email = "prefix@example.com";
         try (Browser browser = new Browser()) {
-            assertThat(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody(email, "접두사고래"), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody(email, "접두사고래"), browser.csrfToken(STAFF_SIGNUP_PATH)).statusCode())
                     .isEqualTo(201);
         }
 
@@ -169,20 +166,20 @@ class StaffAccountIntegrationTest {
     void duplicateNicknameIsRejected() throws Exception {
         try (Browser first = new Browser(); Browser second = new Browser()) {
             assertThat(first.post(STAFF_SIGNUP_PATH, staffSignUpBody("taken-first@example.com", "겹치는고래"),
-                    first.csrfToken()).statusCode()).isEqualTo(201);
+                    first.csrfToken(STAFF_SIGNUP_PATH)).statusCode()).isEqualTo(201);
 
             HttpResponse<String> duplicate = second.post(STAFF_SIGNUP_PATH,
-                    staffSignUpBody("taken-second@example.com", " 겹치는고래 "), second.csrfToken());
+                    staffSignUpBody("taken-second@example.com", " 겹치는고래 "), second.csrfToken(STAFF_SIGNUP_PATH));
             expectError(duplicate, 409, "STAFF_NICKNAME_ALREADY_TAKEN");
             assertThat(jsonMapper.readValue(duplicate.body(), ErrorResponse.class).message())
                     .isEqualTo("이미 사용 중인 닉네임입니다.");
             assertThat(staffCountWithEmail("taken-second@example.com")).isZero();
 
             assertThat(second.post(STAFF_SIGNUP_PATH, staffSignUpBody("taken-second@example.com", "안겹치는고래"),
-                    second.csrfToken()).statusCode()).isEqualTo(201);
+                    second.csrfToken(STAFF_SIGNUP_PATH)).statusCode()).isEqualTo(201);
             second.verifyStaffEmailFromDatabase("taken-second@example.com");
             second.logInStaff("taken-second@example.com");
-            expectError(second.put(PROFILE_PATH, Map.of("nickname", "겹치는고래"), second.csrfToken()), 409,
+            expectError(second.put(PROFILE_PATH, Map.of("nickname", "겹치는고래"), second.csrfToken(PROFILE_PATH)), 409,
                     "STAFF_NICKNAME_ALREADY_TAKEN");
             assertThat(staffNicknameOf("taken-second@example.com")).isEqualTo("안겹치는고래");
         }
@@ -193,10 +190,10 @@ class StaffAccountIntegrationTest {
     void duplicateStaffEmailIsRejected() throws Exception {
         try (Browser browser = new Browser()) {
             assertThat(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody("dup-email@example.com", "이메일고래"),
-                    browser.csrfToken()).statusCode()).isEqualTo(201);
+                    browser.csrfToken(STAFF_SIGNUP_PATH)).statusCode()).isEqualTo(201);
 
             expectError(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody("DUP-EMAIL@Example.com", "이메일바람"),
-                    browser.csrfToken()), 409, "STAFF_EMAIL_ALREADY_REGISTERED");
+                    browser.csrfToken(STAFF_SIGNUP_PATH)), 409, "STAFF_EMAIL_ALREADY_REGISTERED");
         }
     }
 
@@ -237,7 +234,7 @@ class StaffAccountIntegrationTest {
             assertThat(nickname).isNotBlank();
 
             assertThat(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody("random@example.com", nickname),
-                    browser.csrfToken()).statusCode()).isEqualTo(201);
+                    browser.csrfToken(STAFF_SIGNUP_PATH)).statusCode()).isEqualTo(201);
             assertThat(staffNicknameOf("random@example.com")).isEqualTo(nickname);
         }
     }
@@ -247,13 +244,13 @@ class StaffAccountIntegrationTest {
     void loginFailuresLookTheSame() throws Exception {
         try (Browser browser = new Browser()) {
             assertThat(browser.post(STAFF_SIGNUP_PATH, staffSignUpBody("same-answer@example.com", "같은답고래"),
-                    browser.csrfToken()).statusCode()).isEqualTo(201);
+                    browser.csrfToken(STAFF_SIGNUP_PATH)).statusCode()).isEqualTo(201);
             browser.verifyStaffEmailFromDatabase("same-answer@example.com");
 
             HttpResponse<String> wrongPassword = browser.post(STAFF_LOGIN_PATH,
-                    loginBody("same-answer@example.com", "junghoon12345"), browser.csrfToken());
+                    loginBody("same-answer@example.com", "junghoon12345"), browser.csrfToken(STAFF_LOGIN_PATH));
             HttpResponse<String> unknownEmail = browser.post(STAFF_LOGIN_PATH,
-                    loginBody("nobody@example.com", STAFF_PASSWORD), browser.csrfToken());
+                    loginBody("nobody@example.com", STAFF_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH));
 
             expectError(wrongPassword, 409, "STAFF_LOGIN_FAILED");
             expectError(unknownEmail, 409, "STAFF_LOGIN_FAILED");
@@ -267,8 +264,8 @@ class StaffAccountIntegrationTest {
         CountDownLatch start = new CountDownLatch(1);
         ExecutorService executor = Executors.newFixedThreadPool(2);
         try (Browser first = new Browser(); Browser second = new Browser()) {
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/organizer");
+            String secondToken = second.csrfToken("/api/organizer");
             Future<HttpResponse<String>> firstResponse = executor.submit(() -> {
                 start.await();
                 return first.post(STAFF_SIGNUP_PATH, firstBody, firstToken);
@@ -373,10 +370,10 @@ class StaffAccountIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void signUpAudience(String email, String phoneNumber) throws Exception {
@@ -390,7 +387,7 @@ class StaffAccountIntegrationTest {
             body.put("personalInformationCollectionAgreed", true);
             body.put("minimumAgeConfirmed", true);
             body.put("marketingAgreed", false);
-            assertThat(post("/api/auth/audience/signup", body, csrfToken()).statusCode()).isEqualTo(201);
+            assertThat(post("/api/auth/audience/signup", body, csrfToken("/api/auth/audience/signup")).statusCode()).isEqualTo(201);
         }
 
         /** 관객 가입 때 만든 인증 링크 값으로 인증을 마친다(관객 메일 흐름은 AudienceSignUpIntegrationTest가 본다). */
@@ -399,12 +396,12 @@ class StaffAccountIntegrationTest {
                     SELECT t.token FROM audience_email_verification_token t
                     JOIN audience_account a ON a.id = t.audience_account_id
                     WHERE a.email = ?""", String.class, email);
-            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken()).statusCode())
+            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken("/api/auth/audience/email-verification")).statusCode())
                     .isEqualTo(204);
         }
 
         void logInAudience(String email) throws Exception {
-            assertThat(post("/api/auth/audience/login", loginBody(email, AUDIENCE_PASSWORD), csrfToken()).statusCode())
+            assertThat(post("/api/auth/audience/login", loginBody(email, AUDIENCE_PASSWORD), csrfToken("/api/auth/audience/login")).statusCode())
                     .isEqualTo(200);
         }
 
@@ -414,11 +411,11 @@ class StaffAccountIntegrationTest {
                     SELECT t.token FROM staff_email_verification_token t
                     JOIN staff_account s ON s.id = t.staff_account_id
                     WHERE s.email = ?""", String.class, email);
-            assertThat(post(STAFF_VERIFICATION_PATH, Map.of("token", token), csrfToken()).statusCode()).isEqualTo(204);
+            assertThat(post(STAFF_VERIFICATION_PATH, Map.of("token", token), csrfToken(STAFF_VERIFICATION_PATH)).statusCode()).isEqualTo(204);
         }
 
         void logInStaff(String email) throws Exception {
-            assertThat(post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), csrfToken()).statusCode()).isEqualTo(200);
+            assertThat(post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), csrfToken(STAFF_LOGIN_PATH)).statusCode()).isEqualTo(200);
         }
 
         private HttpRequest withBody(HttpRequest.Builder request, String method, Object body) {

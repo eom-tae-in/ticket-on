@@ -5,7 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willReturn;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.notification.port.out.EmailSendPort;
 import com.ticketon.domain.notification.SendResult;
 import java.net.CookieManager;
@@ -33,7 +34,6 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -51,12 +51,11 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>
  * 비밀번호 찾기는 응답과 떼어 처리되므로(PasswordResetController) 메일은 응답 뒤에 나간다. 재설정 메일은 '기록만' 어댑터의 로그에 찍힐
  * 때까지 기다렸다가 링크를 꺼내 연다 — 메일을 열어 링크를 누르는 것과 같다. 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로 흉내
- * 내고({@link Browser}), CSRF 토큰은 시험 전용 주소({@link LoginTestController})에서 받는다.
+ * 내고({@link Browser}), CSRF 토큰은 그 영역의 토큰 주소({@link LoginArea#csrfTokenPath})에서 받는다.
  * <p>
  * 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일·번호·닉네임을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("비밀번호 찾기·재설정 (진짜 PostgreSQL·실제 서버)")
@@ -77,8 +76,6 @@ class PasswordResetIntegrationTest {
     private static final String AUDIENCE_ACCOUNT_PATH = "/api/audience/account";
 
     private static final String PROFILE_PATH = "/api/organizer/account/profile";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -126,13 +123,13 @@ class PasswordResetIntegrationTest {
             browser.verifyStaffEmail("same-staff@example.com");
 
             List<HttpResponse<String>> responses = List.of(
-                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-active@example.com"), browser.csrfToken()),
-                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-pending@example.com"), browser.csrfToken()),
-                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-nobody@example.com"), browser.csrfToken()),
-                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-staff@example.com"), browser.csrfToken()),
-                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-staff@example.com"), browser.csrfToken()),
-                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-nobody@example.com"), browser.csrfToken()),
-                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-active@example.com"), browser.csrfToken()));
+                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-active@example.com"), browser.csrfToken(AUDIENCE_REQUEST_PATH)),
+                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-pending@example.com"), browser.csrfToken(AUDIENCE_REQUEST_PATH)),
+                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-nobody@example.com"), browser.csrfToken(AUDIENCE_REQUEST_PATH)),
+                    browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", "same-staff@example.com"), browser.csrfToken(AUDIENCE_REQUEST_PATH)),
+                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-staff@example.com"), browser.csrfToken(STAFF_REQUEST_PATH)),
+                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-nobody@example.com"), browser.csrfToken(STAFF_REQUEST_PATH)),
+                    browser.post(STAFF_REQUEST_PATH, Map.of("email", "same-active@example.com"), browser.csrfToken(STAFF_REQUEST_PATH)));
 
             HttpResponse<String> first = responses.getFirst();
             assertThat(first.statusCode()).isEqualTo(202);
@@ -156,18 +153,18 @@ class PasswordResetIntegrationTest {
         try (Browser browser = new Browser()) {
             browser.signUpAudience(email, "010-4444-0011");
             browser.verifyAudienceEmail(email);
-            assertThat(browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH)).statusCode())
                     .isEqualTo(202);
             String token = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
 
-            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH)).statusCode())
                     .isEqualTo(204);
 
-            expectError(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), browser.csrfToken()), 409,
+            expectError(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), browser.csrfToken(AUDIENCE_LOGIN_PATH)), 409,
                     "AUDIENCE_LOGIN_FAILED");
-            assertThat(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken(AUDIENCE_LOGIN_PATH)).statusCode())
                     .isEqualTo(200);
-            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(token, "another-password-9"), browser.csrfToken()),
+            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(token, "another-password-9"), browser.csrfToken(AUDIENCE_RESET_PATH)),
                     409, "PASSWORD_RESET_LINK_ALREADY_USED");
         }
     }
@@ -183,20 +180,20 @@ class PasswordResetIntegrationTest {
             browser.verifyStaffEmail(email);
             String staffPasswordHashBefore = staffPasswordHashOf(email);
 
-            assertThat(browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH)).statusCode())
                     .isEqualTo(202);
             String token = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
             assertThat(output.getOut()).doesNotContain("받는 곳: " + email + ", 제목: " + STAFF_SUBJECT);
 
-            expectError(browser.post(STAFF_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken()), 404,
+            expectError(browser.post(STAFF_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken(STAFF_RESET_PATH)), 404,
                     "PASSWORD_RESET_LINK_NOT_FOUND");
-            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH)).statusCode())
                     .isEqualTo(204);
 
             assertThat(staffPasswordHashOf(email)).isEqualTo(staffPasswordHashBefore);
-            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken()), 409,
+            expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)), 409,
                     "STAFF_LOGIN_FAILED");
-            assertThat(browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)).statusCode())
                     .isEqualTo(200);
         }
     }
@@ -208,16 +205,16 @@ class PasswordResetIntegrationTest {
         try (Browser browser = new Browser()) {
             browser.signUpStaff(email, "재설정바람");
             browser.verifyStaffEmail(email);
-            assertThat(browser.post(STAFF_REQUEST_PATH, Map.of("email", email), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_REQUEST_PATH, Map.of("email", email), browser.csrfToken(STAFF_REQUEST_PATH)).statusCode())
                     .isEqualTo(202);
             String token = awaitResetTokens(output, email, STAFF_SUBJECT, STAFF_RESET_LINK, 1).getFirst();
 
-            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken()), 404,
+            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH)), 404,
                     "PASSWORD_RESET_LINK_NOT_FOUND");
-            assertThat(browser.post(STAFF_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_RESET_PATH, resetBody(token, NEW_PASSWORD), browser.csrfToken(STAFF_RESET_PATH)).statusCode())
                     .isEqualTo(204);
 
-            assertThat(browser.post(STAFF_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(STAFF_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)).statusCode())
                     .isEqualTo(200);
         }
     }
@@ -229,14 +226,14 @@ class PasswordResetIntegrationTest {
         try (Browser browser = new Browser()) {
             browser.signUpAudience(email, "010-4444-0031");
             browser.verifyAudienceEmail(email);
-            browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken());
+            browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String firstToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
-            browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken());
+            browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String secondToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 2).getLast();
 
-            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(firstToken, NEW_PASSWORD), browser.csrfToken()), 409,
+            expectError(browser.post(AUDIENCE_RESET_PATH, resetBody(firstToken, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH)), 409,
                     "PASSWORD_RESET_LINK_REPLACED");
-            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(secondToken, NEW_PASSWORD), browser.csrfToken())
+            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(secondToken, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH))
                     .statusCode()).isEqualTo(204);
         }
     }
@@ -250,22 +247,22 @@ class PasswordResetIntegrationTest {
             phone.verifyAudienceEmail(email);
             phone.signUpStaff(email, "세션고래");
             phone.verifyStaffEmail(email);
-            assertThat(phone.post(AUDIENCE_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), phone.csrfToken()).statusCode())
+            assertThat(phone.post(AUDIENCE_LOGIN_PATH, loginBody(email, AUDIENCE_PASSWORD), phone.csrfToken(AUDIENCE_LOGIN_PATH)).statusCode())
                     .isEqualTo(200);
             assertThat(phone.get(AUDIENCE_ACCOUNT_PATH).statusCode()).isEqualTo(200);
             assertThat(organizerBrowser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD),
-                    organizerBrowser.csrfToken()).statusCode()).isEqualTo(200);
+                    organizerBrowser.csrfToken(STAFF_LOGIN_PATH)).statusCode()).isEqualTo(200);
             String audiencePrincipal = "AUDIENCE:" + audienceAccountIdOf(email);
             assertThat(sessionCountOf(audiencePrincipal)).isEqualTo(1);
 
-            laptop.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), laptop.csrfToken());
+            laptop.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), laptop.csrfToken(AUDIENCE_REQUEST_PATH));
             String token = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
-            assertThat(laptop.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), laptop.csrfToken()).statusCode())
+            assertThat(laptop.post(AUDIENCE_RESET_PATH, resetBody(token, NEW_PASSWORD), laptop.csrfToken(AUDIENCE_RESET_PATH)).statusCode())
                     .isEqualTo(204);
 
             expectError(phone.get(AUDIENCE_ACCOUNT_PATH), 401, "UNAUTHENTICATED");
             assertThat(sessionCountOf(audiencePrincipal)).isZero();
-            assertThat(organizerBrowser.put(PROFILE_PATH, Map.of("nickname", "세션고래"), organizerBrowser.csrfToken())
+            assertThat(organizerBrowser.put(PROFILE_PATH, Map.of("nickname", "세션고래"), organizerBrowser.csrfToken(PROFILE_PATH))
                     .statusCode()).isEqualTo(200);
         }
     }
@@ -277,11 +274,11 @@ class PasswordResetIntegrationTest {
         try (Browser browser = new Browser()) {
             browser.signUpAudience(email, "010-4444-0051");
             browser.verifyAudienceEmail(email);
-            HttpResponse<String> sent = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken());
+            HttpResponse<String> sent = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String firstToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
             willReturn(SendResult.failure("메일 업체 응답 없음")).given(emailSendPort).send(any());
 
-            HttpResponse<String> failed = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken());
+            HttpResponse<String> failed = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
 
             assertThat(failed.statusCode()).isEqualTo(202).isEqualTo(sent.statusCode());
             assertThat(failed.body()).isEqualTo(sent.body());
@@ -293,9 +290,9 @@ class PasswordResetIntegrationTest {
             assertThat(jdbcTemplate.queryForObject(
                     "SELECT used_at IS NULL AND replaced_at IS NULL FROM password_reset_token WHERE token = ?",
                     Boolean.class, firstToken)).isTrue();
-            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(firstToken, NEW_PASSWORD), browser.csrfToken())
+            assertThat(browser.post(AUDIENCE_RESET_PATH, resetBody(firstToken, NEW_PASSWORD), browser.csrfToken(AUDIENCE_RESET_PATH))
                     .statusCode()).isEqualTo(204);
-            assertThat(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken()).statusCode())
+            assertThat(browser.post(AUDIENCE_LOGIN_PATH, loginBody(email, NEW_PASSWORD), browser.csrfToken(AUDIENCE_LOGIN_PATH)).statusCode())
                     .isEqualTo(200);
         }
     }
@@ -416,10 +413,10 @@ class PasswordResetIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void signUpAudience(String email, String phoneNumber) throws Exception {
@@ -433,7 +430,7 @@ class PasswordResetIntegrationTest {
             body.put("personalInformationCollectionAgreed", true);
             body.put("minimumAgeConfirmed", true);
             body.put("marketingAgreed", false);
-            assertThat(post("/api/auth/audience/signup", body, csrfToken()).statusCode()).isEqualTo(201);
+            assertThat(post("/api/auth/audience/signup", body, csrfToken("/api/auth/audience/signup")).statusCode()).isEqualTo(201);
         }
 
         /** 관객 가입 때 만든 인증 링크 값으로 인증을 마친다(메일 속 링크로 여는 흐름은 AudienceSignUpIntegrationTest가 본다). */
@@ -442,7 +439,7 @@ class PasswordResetIntegrationTest {
                     SELECT t.token FROM audience_email_verification_token t
                     JOIN audience_account a ON a.id = t.audience_account_id
                     WHERE a.email = ?""", String.class, email);
-            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken()).statusCode())
+            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken("/api/auth/audience/email-verification")).statusCode())
                     .isEqualTo(204);
         }
 
@@ -452,7 +449,7 @@ class PasswordResetIntegrationTest {
             body.put("nickname", nickname);
             body.put("email", email);
             body.put("password", STAFF_PASSWORD);
-            assertThat(post("/api/auth/staff/signup", body, csrfToken()).statusCode()).isEqualTo(201);
+            assertThat(post("/api/auth/staff/signup", body, csrfToken("/api/auth/staff/signup")).statusCode()).isEqualTo(201);
         }
 
         /** 운영진 가입 때 만든 인증 링크 값으로 인증을 마친다(메일 속 링크로 여는 흐름은 StaffAccountIntegrationTest가 본다). */
@@ -461,7 +458,7 @@ class PasswordResetIntegrationTest {
                     SELECT t.token FROM staff_email_verification_token t
                     JOIN staff_account s ON s.id = t.staff_account_id
                     WHERE s.email = ?""", String.class, email);
-            assertThat(post("/api/auth/staff/email-verification", Map.of("token", token), csrfToken()).statusCode())
+            assertThat(post("/api/auth/staff/email-verification", Map.of("token", token), csrfToken("/api/auth/staff/email-verification")).statusCode())
                     .isEqualTo(204);
         }
 
