@@ -14,6 +14,7 @@ import static com.ticketon.domain.booking.BookingFixtures.assertRefused;
 import static com.ticketon.domain.booking.BookingFixtures.audienceBornOn;
 import static com.ticketon.domain.booking.BookingFixtures.bookedTickets;
 import static com.ticketon.domain.booking.BookingFixtures.cancelledBookedTicket;
+import static com.ticketon.domain.booking.BookingFixtures.changeJudge;
 import static com.ticketon.domain.booking.BookingFixtures.eightPerformances;
 import static com.ticketon.domain.booking.BookingFixtures.festival;
 import static com.ticketon.domain.booking.BookingFixtures.festivalDayTickets;
@@ -193,13 +194,14 @@ class BookingEligibilityTicketsPerPersonTest {
         }
 
         @Test
-        @DisplayName("출연자가 바뀐 날(5/4)을 포기한 3일권은 그날도 센다 — 티켓이 계속 가리킨다")
-        void forfeitedDayOfPassIsCounted() {
+        @DisplayName("출연자가 바뀐 날(5/4)을 포기한 3일권은 그날을 세지 않는다 — 자리가 없다. 다른 날은 그대로 센다 (docs/99 D \"포기한 날\")")
+        void forfeitedDayOfPassIsNotCounted() {
             List<Ticket> forfeitedPass = List.of(festivalPassForfeiting(SESSION_MAY_4));
 
-            assertThat(perDate(forfeitedPass).atTicketChoice(BookingSelection.session(SESSION_MAY_4), 3, DURING_SALES).isEligible()).isTrue();
-            assertRefused(perDate(forfeitedPass).atTicketChoice(BookingSelection.session(SESSION_MAY_4), 4, DURING_SALES),
+            assertThat(perDate(forfeitedPass).atTicketChoice(BookingSelection.session(SESSION_MAY_4), 4, DURING_SALES).isEligible()).isTrue();
+            assertRefused(perDate(forfeitedPass).atTicketChoice(BookingSelection.session(SESSION_MAY_5), 4, DURING_SALES),
                     BookingErrorCode.TICKETS_PER_PERSON_EXCEEDED_ON_DATE, FESTIVAL_PER_DATE_MESSAGE);
+            assertThat(inEvent(forfeitedPass).atTicketChoice(BookingSelection.session(SESSION_MAY_5), 2, DURING_SALES).isEligible()).isTrue();
         }
 
         @Test
@@ -302,16 +304,65 @@ class BookingEligibilityTicketsPerPersonTest {
         }
     }
 
-    @Test
-    @DisplayName("변경은 바꿀 티켓을 빼고 센다 — 3/14 15시 4매 중 2매를 같은 날 19시로 옮기면 남은 2매 + 2매로 된다")
-    void changeExcludesTicketsBeingReplaced() {
-        List<Ticket> fourTickets = bookedTickets(MARCH_14_15H, 4);
-        List<Ticket> remaining = fourTickets.subList(2, 4);
+    @Nested
+    @DisplayName("변경 — 지금보다 나빠지지 않으면 허용 (docs/06 \"집계 기준\", docs/99 D \"변경할 때 매수 · 회차 제한\")")
+    class Change {
 
-        BookingEligibility eligibility = BookingEligibilityJudge.of(play(EventStatus.ON_SALE), eightPerformances(), seoyun(), remaining,
-                BookingAccess.EVENT_PAGE, BookingPurpose.CHANGE).atTicketChoice(BookingSelection.session(MARCH_14_19H), 2, DURING_SALES);
+        private final Event loweredPerDate = play(EventStatus.ON_SALE,
+                limit(TicketsPerPersonLimit.of(2, TicketsPerPersonBasis.PER_DATE)));
 
-        assertThat(eligibility.isEligible()).isTrue();
+        private final Event loweredInEvent = play(EventStatus.ON_SALE,
+                limit(TicketsPerPersonLimit.of(2, TicketsPerPersonBasis.EVENT_TOTAL)));
+
+        @Test
+        @DisplayName("바꿀 티켓을 빼고 센다 — 3/14 15시 4매 중 2매를 같은 날 19시로 옮기면 남은 2매 + 2매로 된다")
+        void excludesTicketsBeingReplaced() {
+            List<Ticket> fourTickets = bookedTickets(MARCH_14_15H, 4);
+
+            assertThat(changeJudge(play(EventStatus.ON_SALE), eightPerformances(), fourTickets, fourTickets.subList(0, 2))
+                    .atTicketChoice(BookingSelection.session(MARCH_14_19H), 2, DURING_SALES).isEligible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("4매를 산 뒤 날짜별 2매로 낮췄어도 4매 전부나 1매를 같은 날 다른 자리로 바꿀 수 있다")
+        void loweredLimitStillAllowsMovingOnSameDate() {
+            List<Ticket> fourTickets = bookedTickets(MARCH_14_15H, 4);
+
+            assertThat(changeJudge(loweredPerDate, eightPerformances(), fourTickets, fourTickets)
+                    .atTicketChoice(BookingSelection.session(MARCH_14_19H), 4, DURING_SALES).isEligible()).isTrue();
+            assertThat(changeJudge(loweredPerDate, eightPerformances(), fourTickets, fourTickets.subList(0, 1))
+                    .atTicketChoice(BookingSelection.session(MARCH_14_15H), 1, DURING_SALES).isEligible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("이미 4매를 가진 다른 날로 4매를 더 옮기는 건 안 된다 — 그날이 4매에서 8매로 나빠진다")
+        void movingMoreToAnotherFullDateIsRefused() {
+            List<Ticket> march14 = bookedTickets(MARCH_14_15H, 4);
+            List<Ticket> held = new ArrayList<>(march14);
+            held.addAll(bookedTickets(MARCH_15_15H, 4));
+
+            assertRefused(changeJudge(loweredPerDate, eightPerformances(), held, march14)
+                            .atTicketChoice(BookingSelection.session(MARCH_15_15H), 4, DURING_SALES),
+                    BookingErrorCode.TICKETS_PER_PERSON_EXCEEDED_ON_DATE,
+                    "이 공연은 한 사람이 하루에 2매까지 예매할 수 있습니다. 이미 예매한 표도 함께 셉니다.");
+        }
+
+        @Test
+        @DisplayName("행사 전체로 셀 때는 날짜를 옮겨도 수가 같으면 되고, 더 담으면 막힌다")
+        void eventTotalComparesWholeEvent() {
+            List<Ticket> fourTickets = bookedTickets(MARCH_14_15H, 4);
+            BookingEligibilityJudge judge = changeJudge(loweredInEvent, eightPerformances(), fourTickets, fourTickets);
+
+            assertThat(judge.atTicketChoice(BookingSelection.session(MARCH_22_15H), 4, DURING_SALES).isEligible()).isTrue();
+            assertThat(judge.atTicketChoice(BookingSelection.session(MARCH_22_15H), 5, DURING_SALES).isEligible()).isFalse();
+        }
+
+        @Test
+        @DisplayName("바꿀 티켓은 가진 티켓 중에서 고른다")
+        void ticketsToReplaceMustBeHeld() {
+            assertThatIllegalArgumentException().isThrownBy(() -> changeJudge(play(EventStatus.ON_SALE), eightPerformances(),
+                    bookedTickets(MARCH_14_15H, 1), bookedTickets(MARCH_14_15H, 1)));
+        }
     }
 
     private static BookingSettings limit(TicketsPerPersonLimit ticketsPerPerson) {

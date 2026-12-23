@@ -9,8 +9,8 @@ import com.ticketon.domain.error.ErrorCode;
  * 값이 들어가는 까닭(연령 제한 · 회차 선택 제약 · 1인 총 매수)은 판정이 관객 화면의 행사 이름("이 공연은")과 기준 나이 · 한도를 채운 문구로
  * 내보내고, 여기 문구는 그 값이 빠진 꼴이다.
  * <p>
- * 확인 필요 (#223) — 문서에 문구가 있는 것({@link #CHANGE_SALES_PAUSED} docs/04 "판매 중단", 판정이 채우는 연령 제한 문구 docs/03 "연령
- * 제한")밖은 모두 지었다. 경우는 docs/06 "전체 흐름" · "매수 제한", docs/03 "행사 만들기 위저드"(미리보기)가 정했다.
+ * 문서에 문구가 있는 것({@link #CHANGE_SALES_PAUSED} docs/04 "판매 중단", 판정이 채우는 연령 제한 문구 docs/03 "연령
+ * 제한") 밖의 문구는 docs/99 E "오류 문구"가 확정했다. 경우는 docs/06 "전체 흐름" · "매수 제한", docs/03 "행사 만들기 위저드"(미리보기)가 정했다.
  */
 public enum BookingErrorCode implements ErrorCode {
 

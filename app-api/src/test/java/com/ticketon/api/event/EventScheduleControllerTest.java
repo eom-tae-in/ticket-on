@@ -294,7 +294,7 @@ class EventScheduleControllerTest {
         }
 
         @Test
-        @DisplayName("빈 날짜 · 시작 시각, 초가 붙은 시각, 시작보다 이른 종료는 칸마다 400이다 (확인 필요 #41)")
+        @DisplayName("빈 날짜 · 시작 시각, 초가 붙은 시각, 시작보다 이른 종료는 칸마다 400이다")
         void rejectsInvalidTimes() throws Exception {
             mockMvc.perform(json(post(SCHEDULE_PATH + "/sessions"), "{\"date\": null, \"startTime\": null}"))
                     .andExpect(status().isBadRequest())

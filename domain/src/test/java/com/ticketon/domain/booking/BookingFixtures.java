@@ -291,13 +291,22 @@ final class BookingFixtures {
 
     /** 그 티켓을 가진 관객이 행사 페이지에서 새로 예매하려는 판정. */
     static BookingEligibilityJudge judge(Event event, EventSchedule schedule, AudienceAccount audience, List<Ticket> heldTickets) {
-        return BookingEligibilityJudge.of(event, schedule, audience, heldTickets, BookingAccess.EVENT_PAGE, BookingPurpose.NEW_BOOKING);
+        return BookingEligibilityJudge.forNewBooking(event, schedule, audience, heldTickets, BookingAccess.EVENT_PAGE);
     }
 
     /** 이 행사의 티켓이 없는 관객의 그 화면 · 그 목적의 판정. */
     static BookingEligibilityJudge judge(Event event, EventSchedule schedule, AudienceAccount audience, BookingAccess access,
             BookingPurpose purpose) {
-        return BookingEligibilityJudge.of(event, schedule, audience, List.of(), access, purpose);
+        return switch (purpose) {
+            case NEW_BOOKING -> BookingEligibilityJudge.forNewBooking(event, schedule, audience, List.of(), access);
+            case CHANGE -> BookingEligibilityJudge.forChange(event, schedule, audience, List.of(), List.of(), access);
+        };
+    }
+
+    /** 가진 티켓 중 일부를 바꾸려는 판정. */
+    static BookingEligibilityJudge changeJudge(Event event, EventSchedule schedule, List<Ticket> heldTickets,
+            List<Ticket> ticketsToReplace) {
+        return BookingEligibilityJudge.forChange(event, schedule, seoyun(), heldTickets, ticketsToReplace, BookingAccess.EVENT_PAGE);
     }
 
     /** 봄 정기공연 그 회차의 예매 티켓 count장 — 예매 건 하나, 장당 50,000원. */

@@ -17,8 +17,10 @@ import static com.ticketon.domain.booking.BookingFixtures.audienceBornOn;
 import static com.ticketon.domain.booking.BookingFixtures.bookedTicket;
 import static com.ticketon.domain.booking.BookingFixtures.bookedTickets;
 import static com.ticketon.domain.booking.BookingFixtures.cancelledBookedTicket;
+import static com.ticketon.domain.booking.BookingFixtures.changeJudge;
 import static com.ticketon.domain.booking.BookingFixtures.eightPerformances;
 import static com.ticketon.domain.booking.BookingFixtures.festival;
+import static com.ticketon.domain.booking.BookingFixtures.festivalPassForfeiting;
 import static com.ticketon.domain.booking.BookingFixtures.festivalPassTicket;
 import static com.ticketon.domain.booking.BookingFixtures.festivalSchedule;
 import static com.ticketon.domain.booking.BookingFixtures.invitationTicket;
@@ -357,6 +359,53 @@ class BookingEligibilitySessionChoiceTest {
 
             assertThat(judge(play, eightPerformances(Set.of(MARCH_14_15H)), seoyun(), List.of(bookedTicket(MARCH_14_15H)))
                     .atSessionChoice(BookingSelection.session(MARCH_14_19H), DURING_SALES).isEligible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("포기한 날은 세지 않는다 — 5/4를 포기한 3일권을 가졌으면 '행사 전체에서 한 회차만'의 회차 수는 둘(5/3 · 5/5)이다")
+        void forfeitedSessionsAreNotCounted() {
+            assertThat(HeldBookingTickets.of(List.of(festivalPassForfeiting(SESSION_MAY_4)), festivalSchedule()).sessionIds())
+                    .containsExactlyInAnyOrder(SESSION_MAY_3, SESSION_MAY_5);
+        }
+
+        @Test
+        @DisplayName("변경은 회차 수가 지금보다 늘지 않으면 된다 — 하루 두 회차를 산 뒤 '하루에 한 회차만'이 걸렸어도 같은 날 안에서 바꿀 수 있다")
+        void changeWithinSameDateAfterRestriction() {
+            Ticket at15 = bookedTicket(MARCH_14_15H);
+            Ticket at19 = bookedTicket(MARCH_14_19H);
+            BookingEligibilityJudge judge = changeJudge(play(EventStatus.ON_SALE, onePerDateSettings()), eightPerformances(),
+                    List.of(at15, at19), List.of(at19));
+
+            assertThat(judge.atSessionChoice(BookingSelection.session(MARCH_14_19H), DURING_SALES).isEligible()).isTrue();
+        }
+
+        @Test
+        @DisplayName("변경으로 하루의 회차가 늘면 막힌다 — 3/15 19시 표를 이미 15시를 가진 3/14의 19시로 옮길 수 없다")
+        void changeAddingSessionOnDateIsRefused() {
+            Ticket march14 = bookedTicket(MARCH_14_15H);
+            Ticket march15 = bookedTicket(MARCH_15_19H);
+
+            assertRefused(changeJudge(play(EventStatus.ON_SALE, onePerDateSettings()), eightPerformances(),
+                            List.of(march14, march15), List.of(march15))
+                            .atSessionChoice(BookingSelection.session(MARCH_14_19H), DURING_SALES),
+                    BookingErrorCode.ONE_SESSION_PER_DATE, "이 공연은 하루에 한 회차만 예매할 수 있습니다. 이 날짜의 다른 회차를 이미 예매했습니다.");
+        }
+
+        @Test
+        @DisplayName("변경은 '행사 전체에서 한 회차만'도 회차 수로 견준다 — 두 회차를 가졌으면 하나를 다른 회차로 바꿔도 둘이라 되고, 한 회차 2매 중 1매만 옮기면 둘로 늘어 막힌다")
+        void changeUnderOneSessionPerEvent() {
+            Event play = play(EventStatus.ON_SALE, settings(TicketsPerPersonLimit.defaultLimit(),
+                    SessionChoiceRestriction.ONE_SESSION_PER_EVENT, AgeRestriction.none()));
+            Ticket march14 = bookedTicket(MARCH_14_15H);
+            Ticket march15 = bookedTicket(MARCH_15_19H);
+            List<Ticket> twoOnMarch14 = bookedTickets(MARCH_14_15H, 2);
+
+            assertThat(changeJudge(play, eightPerformances(), List.of(march14, march15), List.of(march15))
+                    .atSessionChoice(BookingSelection.session(MARCH_22_19H), DURING_SALES).isEligible()).isTrue();
+            assertThat(changeJudge(play, eightPerformances(), twoOnMarch14, twoOnMarch14)
+                    .atSessionChoice(BookingSelection.session(MARCH_22_19H), DURING_SALES).isEligible()).isTrue();
+            assertThat(changeJudge(play, eightPerformances(), twoOnMarch14, twoOnMarch14.subList(0, 1))
+                    .atSessionChoice(BookingSelection.session(MARCH_22_19H), DURING_SALES).isEligible()).isFalse();
         }
 
         @Test

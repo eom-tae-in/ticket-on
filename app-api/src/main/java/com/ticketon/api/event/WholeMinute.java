@@ -14,7 +14,7 @@ import java.time.LocalTime;
 
 /**
  * 일정의 시각은 분 단위만 받는다 — 도메인 {@link MinutePrecision}과 같은 규칙. 초나 그 아래가 0이 아닌 시각("19:00:30")은 조용히 자르지 않고
- * 400으로 막는다(확인 필요 #41 — 저장 뒤 다시 읽은 값이 보낸 값과 달라지지 않게). 비웠으면 {@code @NotNull}이 맡는다.
+ * 400으로 막는다(docs/99 E "행사 · 배치도" — 저장 뒤 다시 읽은 값이 보낸 값과 달라지지 않게). 비웠으면 {@code @NotNull}이 맡는다.
  */
 @Documented
 @Target({ElementType.FIELD, ElementType.PARAMETER})

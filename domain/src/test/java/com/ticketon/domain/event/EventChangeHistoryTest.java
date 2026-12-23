@@ -166,7 +166,7 @@ class EventChangeHistoryTest {
         }
 
         @Test
-        @DisplayName("비어 있는 상세 안내 · 지도 링크 · 공개용 연락처는 첫 버전을 쌓지 않는다 — 지도 링크만 적었으면 지도 링크만 (확인 필요 #223)")
+        @DisplayName("비어 있는 상세 안내 · 지도 링크 · 공개용 연락처는 첫 버전을 쌓지 않는다 — 지도 링크만 적었으면 지도 링크만")
         void emptyGuideHasNoFirstVersion() {
             Event published = springPlayIn(EventStatus.AWAITING_OPEN);
             EventBasicInformation information = published.basicInformation();
@@ -461,13 +461,23 @@ class EventChangeHistoryTest {
         }
 
         @Test
-        @DisplayName("끝난 날을 알 수 없으면 지우지 않는다 — 회차가 모두 취소됐거나, 마지막 회차의 종료 시각이 비어 있거나, 회차가 없으면")
+        @DisplayName("회차가 전부 취소되면 마지막 회차가 취소된 날부터 6개월이다 — 2/1 · 2/10에 취소됐으면 8/10까지 보관하고 8/11부터 지운다")
+        void allCancelledCountsFromLastCancellation() {
+            EventSchedule allCancelled = scheduleOf(session(101, 19, 21, null, korean(2026, 2, 10, 23, 30)), MARCH_14,
+                    session(102, 19, 21, null, korean(2026, 2, 1, 10, 0)), MARCH_15);
+
+            assertThat(EventChangeHistory.isPurgeDue(allCancelled, korean(2026, 8, 10, 23, 59))).isFalse();
+            assertThat(EventChangeHistory.isPurgeDue(allCancelled, korean(2026, 8, 11, 0, 0))).isTrue();
+        }
+
+        @Test
+        @DisplayName("기준일을 알 수 없으면 지우지 않는다 — 마지막 회차의 종료 시각이 비어 있거나(다른 회차가 취소됐어도), 회차가 없으면")
         void keepsWhenEndUnknown() {
             Instant muchLater = korean(2030, 1, 1, 0, 0);
-            EventSchedule allCancelled = scheduleOf(session(101, 19, 21, null, CANCELLED_AT), MARCH_14,
-                    session(102, 19, 21, null, CANCELLED_AT), MARCH_15);
+            EventSchedule oneCancelledOneOpenEnded = scheduleOf(session(101, 19, 21, null, CANCELLED_AT), MARCH_14,
+                    session(102, 19, null, null, null), MARCH_15);
 
-            assertThat(EventChangeHistory.isPurgeDue(allCancelled, muchLater)).isFalse();
+            assertThat(EventChangeHistory.isPurgeDue(oneCancelledOneOpenEnded, muchLater)).isFalse();
             assertThat(EventChangeHistory.isPurgeDue(octoberFourteenth(null), muchLater)).isFalse();
             assertThat(EventChangeHistory.isPurgeDue(EventSchedule.restore(EVENT_ID, SessionMode.TIMED, null, List.of()), muchLater))
                     .isFalse();

@@ -43,7 +43,7 @@ class SessionValuesTest {
         }
 
         @Test
-        @DisplayName("종료는 시작보다 늦어야 한다 — 같거나 이르면 받지 않는다 (자정을 넘기는 회차는 확인 필요)")
+        @DisplayName("종료는 시작보다 늦어야 한다 — 같거나 이르면 받지 않는다 (자정을 넘기는 회차는 받지 않음)")
         void endAfterStart() {
             assertThatIllegalArgumentException().isThrownBy(() -> TimedSessionTime.of(LocalTime.of(19, 0), LocalTime.of(19, 0)));
             assertThatIllegalArgumentException().isThrownBy(() -> TimedSessionTime.of(LocalTime.of(22, 0), LocalTime.of(0, 30)));
@@ -53,7 +53,7 @@ class SessionValuesTest {
         }
 
         @Test
-        @DisplayName("시각은 분 단위만 받는다 — 19:00:30 시작이나 21:00:00.5 종료는 자르지 않고 받지 않는다 (확인 필요 #41)")
+        @DisplayName("시각은 분 단위만 받는다 — 19:00:30 시작이나 21:00:00.5 종료는 자르지 않고 받지 않는다")
         void wholeMinutesOnly() {
             LocalTime halfMinutePast = LocalTime.of(19, 0, 30);
             LocalTime halfSecondPast = LocalTime.of(21, 0, 0, 500_000_000);
@@ -101,7 +101,7 @@ class SessionValuesTest {
         }
 
         @Test
-        @DisplayName("운영 종료는 운영 시작보다 늦어야 한다 (자정을 넘기는 운영은 확인 필요)")
+        @DisplayName("운영 종료는 운영 시작보다 늦어야 한다 (자정을 넘기는 운영은 받지 않음)")
         void closeAfterOpen() {
             assertThatIllegalArgumentException().isThrownBy(() -> OperatingHours.of(LocalTime.of(10, 0), LocalTime.of(10, 0)));
             assertThatIllegalArgumentException().isThrownBy(() -> OperatingHours.of(LocalTime.of(18, 0), LocalTime.of(2, 0)));
@@ -123,7 +123,7 @@ class SessionValuesTest {
         }
 
         @Test
-        @DisplayName("운영 시작 · 종료 · 마지막 입장도 분 단위만 받는다 (확인 필요 #41)")
+        @DisplayName("운영 시작 · 종료 · 마지막 입장도 분 단위만 받는다")
         void wholeMinutesOnly() {
             LocalTime open = LocalTime.of(10, 0);
             LocalTime close = LocalTime.of(18, 0);

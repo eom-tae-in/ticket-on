@@ -24,7 +24,7 @@ public record OperatingHoursRequest(
         @WholeMinute
         LocalTime openTime,
 
-        @Schema(description = "운영 종료 — 운영 시작보다 늦게. 자정을 넘기는 운영은 아직 받지 않는다(확인 필요)", example = "18:00",
+        @Schema(description = "운영 종료 — 운영 시작보다 늦게. 자정을 넘기는 운영은 받지 않는다", example = "18:00",
                 type = "string", pattern = "^([01][0-9]|2[0-3]):[0-5][0-9](:00)?$", requiredMode = REQUIRED)
         @NotNull(message = "운영 종료 시각을 입력해 주세요.")
         @WholeMinute

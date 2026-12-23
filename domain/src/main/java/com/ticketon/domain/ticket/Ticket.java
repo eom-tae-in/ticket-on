@@ -5,6 +5,7 @@ import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.event.SeatLabel;
 import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.event.ZoneName;
+import com.ticketon.domain.policy.TimePolicy;
 import com.ticketon.domain.pricing.BundleDayPrices;
 import com.ticketon.domain.pricing.DiscountKind;
 import com.ticketon.domain.pricing.Money;
@@ -356,6 +357,17 @@ public final class Ticket {
         SessionPrice dayPrice = sessionOf(sessionId).purchasedPrice().orElseThrow();
         return BundleDayPrices.of(sessions.stream().map(session -> session.purchasedPrice().orElseThrow()).toList())
                 .dayShare(paidAmount(), dayPrice);
+    }
+
+    /**
+     * 그 회차가 늦게 시작했을 때의 지연 환급액 = 그날 몫({@link #dayShare}) × {@link TimePolicy#DELAY_REFUND_RATE}(10%), 원 미만 버림(docs/08 "공연
+     * 지연"). 일반 티켓은 그날 몫이 결제 금액 전부라 결제 금액의 10%다. 3일권 130,200원의 토요일이 늦으면 46,500 × 10% = 4,650원이다.
+     *
+     * @throws IllegalArgumentException 이 티켓이 가리키지 않는 회차면
+     * @throws IllegalStateException    초대권 티켓이면 — 결제가 없다
+     */
+    public Money delayRefundShare(long sessionId) {
+        return dayShare(sessionId).percentShare(TimePolicy.DELAY_REFUND_RATE);
     }
 
     /**

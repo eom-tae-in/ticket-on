@@ -46,8 +46,8 @@ public record EventTitle(String value) {
     /**
      * 이 제목으로 복제한 행사의 제목 — "○○공연 (복사본)"(docs/04 "행사 복제"). 복사본을 다시 복제하면 "(복사본)"이 한 번 더 붙는다.
      * <p>
-     * 확인 필요 (#223) — 붙인 제목이 {@value QuantityPolicy#EVENT_TITLE_MAXIMUM_LENGTH}자를 넘으면 원래 제목의 뒤를 잘라 "(복사본)"이 들어갈
-     * 자리를 만든다. 문서에 없는 경우라, 복제를 막지 않고 복사본임을 제목에 남기는 쪽으로 했다. 자른 끝의 공백은 걷는다. 주최자가 복제본의 제목을
+     * 붙인 제목이 {@value QuantityPolicy#EVENT_TITLE_MAXIMUM_LENGTH}자를 넘으면 원래 제목의 뒤를 잘라 "(복사본)"이 들어갈
+     * 자리를 만든다(docs/04 "행사 복제"). 복제를 막지 않고 복사본임을 제목에 남기는 쪽으로 했다. 자른 끝의 공백은 걷는다. 주최자가 복제본의 제목을
      * 고친다.
      */
     public EventTitle copyTitle() {

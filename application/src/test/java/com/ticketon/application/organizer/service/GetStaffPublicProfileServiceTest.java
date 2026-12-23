@@ -109,7 +109,7 @@ class GetStaffPublicProfileServiceTest {
     }
 
     @Test
-    @DisplayName("탈퇴한 운영진 로그인은 404다 — 소속 이력이 남아 있어도 (확인 필요 #28)")
+    @DisplayName("탈퇴한 운영진 로그인은 404다 — 소속 이력이 남아 있어도")
     void withdrawnIsNotFound() {
         staffAccountRepository.markWithdrawn(JUNGHOON);
 

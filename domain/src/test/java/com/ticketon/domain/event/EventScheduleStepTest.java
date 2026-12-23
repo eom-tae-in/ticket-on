@@ -548,7 +548,7 @@ class EventScheduleStepTest {
         }
 
         @Test
-        @DisplayName("가격 조정은 2단계 저장으로 다룬다 — 1단계만 마친 행사가 저장해도 진행 단계는 2단계다 (확인 필요 #41)")
+        @DisplayName("가격 조정은 2단계 저장으로 다룬다 — 1단계만 마친 행사가 저장해도 진행 단계는 2단계다")
         void priceAdjustmentCountsAsScheduleStep() {
             Event event = draftAtFirstStep();
             EventSchedule schedule = singlePerformance();

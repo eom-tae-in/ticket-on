@@ -104,6 +104,11 @@ public final class SeatStock {
         return status == SeatSaleStatus.EXCLUDED || (status == SeatSaleStatus.INVITED && invitedOnExcludedSeat);
     }
 
+    /** 관객에게 팔지 않는 좌석인지 — 판매 제외이거나 초대권이 걸렸다. 매진 임박의 "절반 이상 팔림"에서 뺀다({@link RemainingSeats}). */
+    public boolean isWithheldFromAudience() {
+        return status == SeatSaleStatus.EXCLUDED || status == SeatSaleStatus.INVITED;
+    }
+
     /** 그 선점이 잡고 있는지. */
     public boolean isHeldBy(long holdIdToCheck) {
         return status == SeatSaleStatus.HELD && holdId == holdIdToCheck;

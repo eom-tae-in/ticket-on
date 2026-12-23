@@ -110,12 +110,17 @@ class RemainingSeatsTest {
         }
 
         @Test
-        @DisplayName("확인 필요 (#223) — 판매 제외 · 관계자 확보분도 남지 않은 자리라 팔린 쪽으로 센다: 8석 중 4석을 관계자 확보로 빼면 하나도 안 팔려도 임박")
-        void notRemainingCountsAsSold() {
-            int capacity = 8;
-            int reservedForStaff = 4;
+        @DisplayName("절반은 관객에게 파는 자리 가운데서 센다 — 8석 중 4석이 관계자석이면 남은 4석이 하나도 안 팔렸을 때 표시 없음, 2석 팔리면 임박")
+        void withheldSeatsAreNotCountedAsSold() {
+            assertThat(RemainingSeats.of(4, 8, 4).badge()).isEqualTo(RemainingSeatsBadge.NONE);
+            assertThat(RemainingSeats.of(3, 8, 4).badge()).isEqualTo(RemainingSeatsBadge.NONE);
+            assertThat(RemainingSeats.of(2, 8, 4).badge()).isEqualTo(RemainingSeatsBadge.ALMOST_SOLD_OUT);
+        }
 
-            assertThat(RemainingSeats.of(capacity - reservedForStaff, capacity).isAlmostSoldOut()).isTrue();
+        @Test
+        @DisplayName("10%의 분모는 관계자석을 포함한 자리 전부다 — 100석 중 90석이 관계자석이면 10석이 하나도 안 팔려도 10%라 임박")
+        void tenPercentIsOfAllSeats() {
+            assertThat(RemainingSeats.of(10, 100, 90).badge()).isEqualTo(RemainingSeatsBadge.ALMOST_SOLD_OUT);
         }
 
         @Test
@@ -128,6 +133,12 @@ class RemainingSeatsTest {
     @Nested
     @DisplayName("더하기")
     class Sum {
+
+        @Test
+        @DisplayName("팔지 않는 자리끼리도 더한다")
+        void addsWithheld() {
+            assertThat(RemainingSeats.of(3, 40, 5).plus(RemainingSeats.of(17, 120, 10))).isEqualTo(RemainingSeats.of(20, 160, 15));
+        }
 
         @Test
         @DisplayName("구역 · 회차의 잔여를 남은 자리끼리, 전체끼리 더한다")
@@ -189,7 +200,7 @@ class RemainingSeatsTest {
         }
 
         @Test
-        @DisplayName("확인 필요 (#223) — 매진된 회차와 여유 있는 회차만 섞이면 임박한 회차가 없어 표시 없음")
+        @DisplayName("매진된 회차와 여유 있는 회차만 섞이면 임박한 회차가 없어 표시 없음")
         void soldOutAndPlentyMixed() {
             assertThat(RemainingSeatsBadge.forEventCard(List.of(RemainingSeatsBadge.SOLD_OUT, RemainingSeatsBadge.NONE)))
                     .isEqualTo(RemainingSeatsBadge.NONE);
@@ -203,8 +214,10 @@ class RemainingSeatsTest {
     }
 
     @Test
-    @DisplayName("잔여는 0 이상, 전체 이하다")
+    @DisplayName("잔여는 0 이상, 전체 이하다 — 팔지 않는 자리와 더해도 전체 이하다")
     void validation() {
+        assertThatIllegalArgumentException().isThrownBy(() -> RemainingSeats.of(4, 8, -1));
+        assertThatIllegalArgumentException().isThrownBy(() -> RemainingSeats.of(4, 8, 5));
         assertThatIllegalArgumentException().isThrownBy(() -> RemainingSeats.of(-1, 10));
         assertThatIllegalArgumentException().isThrownBy(() -> RemainingSeats.of(0, -1));
         assertThatIllegalArgumentException().isThrownBy(() -> RemainingSeats.of(11, 10));

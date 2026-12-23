@@ -18,45 +18,59 @@ import java.util.Objects;
  * "잔여 좌석 표시", docs/99 C "잔여 배지").
  * <p>
  * "절반 이상 팔림"은 정원이 작은 구역이 처음부터 임박이 되지 않게 하는 조건이다 — 정원 8석 VIP 구역은 한 장도 안 팔려도 10석 이하다. 남지 않은
- * 자리(판매 · 선점 · 판매 제외 · 관계자 확보)를 팔린 쪽으로 세어 <b>잔여 × 2 ≤ 전체</b>로 본다. 문서가 "정원이 20석 이상이면 10석 이하가 남았을
- * 때 이미 절반 넘게 팔렸다"고 이렇게 센다. 판매 제외 · 관계자 확보분을 팔린 쪽으로 세는 것은 확인 필요 (#223).
+ * 자리 가운데 판매 · 선점만 팔린 것으로 세고, 절반은 <b>관객에게 파는 자리</b>(전체 − 판매 제외 · 관계자 확보분) 가운데서 본다(docs/13 "'절반'은
+ * 관객에게 파는 자리 가운데서 셉니다", docs/99 D "매진 임박의 '절반'"). 8석 중 4석을 관계자석으로 빼 두고 남은 4석이 한 장도 안 팔렸는데 임박이면
+ * 거짓 재촉이다.
  * <p>
  * 회차의 잔여는 그 회차 모든 구역을 더해 본다({@link #plus}, {@link #sum}). 목록 카드는 회차마다의 표시로 정한다
  * ({@link RemainingSeatsBadge#forEventCard}).
  *
  * @param remaining 남은 자리 (0 이상, 전체 이하)
  * @param total     전체 자리 (0 이상)
+ * @param withheld  관객에게 팔지 않는 자리 — 판매 제외 · 관계자 확보 · 초대 발권 (0 이상, 잔여와 더해 전체 이하)
  */
-public record RemainingSeats(int remaining, int total) {
+public record RemainingSeats(int remaining, int total, int withheld) {
 
     private static final long PERCENT = 100;
 
     /**
-     * @throws IllegalArgumentException 음수이거나 남은 자리가 전체보다 많으면
+     * @throws IllegalArgumentException 음수이거나, 남은 자리와 관객에게 팔지 않는 자리를 더해 전체보다 많으면
      */
     public RemainingSeats {
-        if (remaining < 0 || total < 0) {
-            throw new IllegalArgumentException("잔여와 전체는 0 이상이어야 합니다: 잔여 " + remaining + ", 전체 " + total);
+        if (remaining < 0 || total < 0 || withheld < 0) {
+            throw new IllegalArgumentException("잔여 · 전체 · 팔지 않는 자리는 0 이상이어야 합니다: 잔여 " + remaining + ", 전체 " + total
+                    + ", 팔지 않는 자리 " + withheld);
         }
         if (remaining > total) {
             throw new IllegalArgumentException("잔여가 전체보다 많을 수 없습니다: 잔여 " + remaining + ", 전체 " + total);
         }
+        if (withheld > total - remaining) {
+            throw new IllegalArgumentException("잔여와 팔지 않는 자리의 합이 전체보다 많을 수 없습니다: 잔여 " + remaining + ", 팔지 않는 자리 "
+                    + withheld + ", 전체 " + total);
+        }
     }
 
+    /** 모든 자리를 관객에게 파는 잔여 — 판매 제외 · 관계자 확보분이 없다. */
     public static RemainingSeats of(int remaining, int total) {
-        return new RemainingSeats(remaining, total);
+        return new RemainingSeats(remaining, total, 0);
+    }
+
+    /** 판매 제외 · 관계자 확보분이 있는 잔여. */
+    public static RemainingSeats of(int remaining, int total, int withheld) {
+        return new RemainingSeats(remaining, total, withheld);
     }
 
     /** 여러 잔여를 더한다. 비어 있으면 잔여 0 / 전체 0이다. */
     public static RemainingSeats sum(Collection<RemainingSeats> parts) {
         Objects.requireNonNull(parts, "parts");
-        return parts.stream().reduce(new RemainingSeats(0, 0), RemainingSeats::plus);
+        return parts.stream().reduce(new RemainingSeats(0, 0, 0), RemainingSeats::plus);
     }
 
-    /** 남은 자리끼리, 전체끼리 더한다. */
+    /** 남은 자리끼리, 전체끼리, 팔지 않는 자리끼리 더한다. */
     public RemainingSeats plus(RemainingSeats other) {
         Objects.requireNonNull(other, "other");
-        return new RemainingSeats(Math.addExact(remaining, other.remaining), Math.addExact(total, other.total));
+        return new RemainingSeats(Math.addExact(remaining, other.remaining), Math.addExact(total, other.total),
+                Math.addExact(withheld, other.withheld));
     }
 
     /** 매진인지 — 잔여 0. 팔 자리가 처음부터 없어도(전체 0) 매진으로 본다. */
@@ -76,8 +90,9 @@ public record RemainingSeats(int remaining, int total) {
     }
 
     private boolean isSoldAtLeast(Percent share) {
-        long notRemaining = (long) total - remaining;
-        return notRemaining * PERCENT >= (long) total * share.value();
+        long forAudience = (long) total - withheld;
+        long sold = forAudience - remaining;
+        return sold * PERCENT >= forAudience * share.value();
     }
 
     /** 잔여 표시 — 매진 · 매진 임박 · 표시 없음. */

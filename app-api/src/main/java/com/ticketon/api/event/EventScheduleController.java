@@ -54,8 +54,8 @@ public class EventScheduleController {
 
     private static final String MODE_NOT_CHOSEN = "회차 방식을 아직 고르지 않았으면 409 SESSION_MODE_NOT_CHOSEN.";
 
-    private static final String TIME_RULES = "시각은 HH:mm, 분 단위만 받는다(초가 0이 아니면 400, 확인 필요). 종료는 시작보다 늦게 — 자정을 넘기는 "
-            + "회차 · 운영 시간은 아직 받지 않는다(400).";
+    private static final String TIME_RULES = "시각은 HH:mm, 분 단위만 받는다(초가 0이 아니면 400). 종료는 시작보다 늦게 — 자정을 넘기는 "
+            + "회차 · 운영 시간은 받지 않는다(400).";
 
     private static final String SAVED = "작성 중이면 진행 단계가 2단계까지 오르고, 바뀌었으면 마지막 수정 시각이 바뀌고 운영진 조작 기록에 남는다. "
             + "지금과 같은 값이면 아무것도 바뀌지 않는다.";

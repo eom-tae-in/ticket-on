@@ -452,7 +452,7 @@ class EventChangeHistoryRecordingTest {
         }
 
         @Test
-        @DisplayName("작성 중에 운영자가 제목을 고치면 알리지 않는다 — 이력과 같이 공개된 뒤의 변경만 (확인 필요 #46)")
+        @DisplayName("작성 중에 운영자가 제목을 고치면 알리지 않는다 — 이력과 같이 공개된 뒤의 변경만")
         void draftTitleChangeSendsNothing() {
             changeTitle(PLANNER, "2026 봄 앵콜공연 〈열두 번째 달〉");
 
