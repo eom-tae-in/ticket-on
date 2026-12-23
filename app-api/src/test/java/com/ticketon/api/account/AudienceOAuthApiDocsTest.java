@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -42,6 +43,21 @@ class AudienceOAuthApiDocsTest {
 
     @MockitoBean
     private UnlinkOAuthUseCase unlinkOAuthUseCase;
+
+    @MockitoBean
+    private ClientRegistrationRepository clientRegistrationRepository;
+
+    @Test
+    @DisplayName("지금 쓸 수 있는 제공자는 200에 OAuthProvidersResponse — KAKAO·GOOGLE의 목록이다")
+    void providersOperation() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.paths['/api/auth/audience/oauth2/providers'].get.responses['200']"
+                        + ".content['application/json'].schema['$ref']").value("#/components/schemas/OAuthProvidersResponse"))
+                .andExpect(jsonPath("$.components.schemas.OAuthProvidersResponse.required", contains("providers")))
+                .andExpect(jsonPath("$.components.schemas.OAuthProvidersResponse.properties.providers.items.enum",
+                        contains("KAKAO", "GOOGLE")));
+    }
 
     @Test
     @DisplayName("결과는 200에 OAuthLoginResultResponse — outcome·returnPath는 필수, 제공자·가입 대기·오류는 경우에 따라 있다")

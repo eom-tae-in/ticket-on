@@ -11,7 +11,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
+import java.util.Arrays;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -42,10 +44,22 @@ public class AudienceOAuthController {
 
     private final SignUpWithOAuthUseCase signUpWithOAuthUseCase;
     private final SessionLogin sessionLogin;
+    private final ClientRegistrationRepository clientRegistrations;
 
-    public AudienceOAuthController(SignUpWithOAuthUseCase signUpWithOAuthUseCase, SessionLogin sessionLogin) {
+    public AudienceOAuthController(SignUpWithOAuthUseCase signUpWithOAuthUseCase, SessionLogin sessionLogin,
+            ClientRegistrationRepository clientRegistrations) {
         this.signUpWithOAuthUseCase = signUpWithOAuthUseCase;
         this.sessionLogin = sessionLogin;
+        this.clientRegistrations = clientRegistrations;
+    }
+
+    @Operation(summary = "쓸 수 있는 제공자", description = "지금 로그인할 수 있는 제공자를 화면에 보일 순서로 돌려준다. 서버에 키가 없는 제공자는 빠진다 — "
+            + "화면은 여기 있는 제공자의 버튼만 보인다.")
+    @GetMapping("/providers")
+    public OAuthProvidersResponse providers() {
+        return new OAuthProvidersResponse(Arrays.stream(OAuthProviderCode.values())
+                .filter(code -> clientRegistrations.findByRegistrationId(code.registrationId()) != null)
+                .toList());
     }
 
     @Operation(summary = "로그인 결과", description = "지금 세션의 마지막 카카오·구글 로그인·연결 결과. LOGGED_IN이면 이미 로그인돼 있다(세션 id가 바뀌었으니 "
