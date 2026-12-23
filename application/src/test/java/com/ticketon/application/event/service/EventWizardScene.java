@@ -237,6 +237,11 @@ final class EventWizardScene {
                 organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
     }
 
+    ApplySeatingTemplateService applySeatingTemplateService() {
+        return new ApplySeatingTemplateService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
+                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+    }
+
     RenameSeatBlockService renameSeatBlockService() {
         return new RenameSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
                 organizerRepository, eventRepository, floorPlanRepository, clock);

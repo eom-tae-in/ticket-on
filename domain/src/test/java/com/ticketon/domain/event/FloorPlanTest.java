@@ -116,7 +116,7 @@ class FloorPlanTest {
         }
 
         @Test
-        @DisplayName("같은 이름의 구역 둘은 받지 않는다 — 공백 · 자모 꼴이 달라도 같은 이름이다 (확인 필요)")
+        @DisplayName("같은 이름의 구역 둘은 받지 않는다 — 공백 · 자모 꼴이 달라도 같은 이름이다")
         void duplicateZoneNameRejected() {
             FloorPlan plan = smallTheater();
 

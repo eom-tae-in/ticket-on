@@ -7,10 +7,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.event.port.in.AddSeatBlockUseCase;
+import com.ticketon.application.event.port.in.ApplySeatingTemplateUseCase;
 import com.ticketon.application.event.port.in.AssignSeatsToZoneUseCase;
 import com.ticketon.application.event.port.in.ChangeSeatActivationUseCase;
 import com.ticketon.application.event.port.in.ChangeSeatAttributeUseCase;
 import com.ticketon.application.event.port.in.GetEventFloorPlanUseCase;
+import com.ticketon.application.event.port.in.GetSeatingTemplatesUseCase;
 import com.ticketon.application.event.port.in.MoveSeatBlockUseCase;
 import com.ticketon.application.event.port.in.PlaceStageUseCase;
 import com.ticketon.application.event.port.in.RemoveSeatBlockUseCase;
@@ -31,7 +33,8 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * 화면 타입은 /v3/api-docs에서 생성된다(npm run api:types). 배치도 편집 API의 요청 · 응답 모양이 명세에 그대로 실리는지 본다. DB 없이 돈다.
  */
-@WebMvcTest(controllers = {EventFloorPlanController.class, EventSeatBlockController.class, EventSeatController.class})
+@WebMvcTest(controllers = {EventFloorPlanController.class, EventSeatBlockController.class, EventSeatController.class,
+        SeatingTemplateController.class})
 @Import(SecurityConfiguration.class)
 @ImportAutoConfiguration({SpringDocConfiguration.class, SpringDocConfigProperties.class, SpringDocWebMvcConfiguration.class})
 @DisplayName("배치도 편집 API 명세")
@@ -53,6 +56,12 @@ class FloorPlanEditorApiDocsTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private ApplySeatingTemplateUseCase applySeatingTemplateUseCase;
+
+    @MockitoBean
+    private GetSeatingTemplatesUseCase getSeatingTemplatesUseCase;
 
     @MockitoBean
     private GetEventFloorPlanUseCase getEventFloorPlanUseCase;
@@ -138,5 +147,16 @@ class FloorPlanEditorApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".SeatResponse.properties.zoneId.type", containsInAnyOrder("integer", "null")))
                 .andExpect(jsonPath(SCHEMAS + ".SeatsResponse.required", containsInAnyOrder("eventId", "seats")))
                 .andExpect(jsonPath(SCHEMAS + ".CanvasPointResponse.required", containsInAnyOrder("x", "y")));
+    }
+
+    @Test
+    @DisplayName("좌석 템플릿 — 목록과 얹기, 템플릿 이름 다섯 가지")
+    void seatingTemplates() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/api/organizer/seating-templates'].get").exists())
+                .andExpect(jsonPath(FLOOR_PLAN_PATH.replace("floor-plan']", "floor-plan/template']") + ".post" + JSON_BODY)
+                        .value("#/components/schemas/ApplySeatingTemplateRequest"))
+                .andExpect(jsonPath(SCHEMAS + ".ApplySeatingTemplateRequest.properties.template.enum",
+                        containsInAnyOrder("SMALL_THEATER", "BLACK_BOX", "AUDITORIUM", "CAMPUS_THEATER", "BLANK")));
     }
 }

@@ -34,7 +34,7 @@ import java.util.function.Predicate;
  *   <li><b>블록</b> — 이름 + 행 × 열 덩어리를 얹으면 격자의 모든 자리에 좌석이 생긴다. 위치를 옮기고 각도를 돌린다(부채꼴 객석).</li>
  *   <li><b>이름 규칙</b> — 블록 이름은 자유 입력이지만 같은 이름의 블록 둘을 만들 수 없고({@link EventErrorCode#BLOCK_NAME_ALREADY_TAKEN}) 구역
  *       이름과도 겹칠 수 없다({@link EventErrorCode#BLOCK_NAME_TAKEN_BY_ZONE} — docs/02 "'R석'은 이미 구역 이름으로 쓰고 있습니다"). 구역 이름도
- *       블록 이름과 겹칠 수 없다({@link EventErrorCode#ZONE_NAME_TAKEN_BY_BLOCK}, #42). 확인 필요 (#37) — 구역 이름끼리도 겹칠 수 없다
+ *       블록 이름과 겹칠 수 없다({@link EventErrorCode#ZONE_NAME_TAKEN_BY_BLOCK}, #42). 구역 이름끼리도 겹칠 수 없다
  *       ({@link EventErrorCode#ZONE_NAME_ALREADY_TAKEN}): 스탠딩 구역이 여럿이면 구역 이름으로 나누고(docs/02 "설정 흐름") 수량형 티켓 표기가
  *       구역 이름으로 구역을 가리키므로("스탠딩A · 0091-2") 같은 이름의 구역 둘은 관객이 가를 수 없다. 이름은 앞뒤 공백을 걷고 NFC로 맞춘 값끼리
  *       글자 그대로 견준다.</li>
@@ -318,6 +318,31 @@ public final class FloorPlan {
         SeatBlock block = SeatBlock.newBlock(name, size, position, angle);
         blocks.add(block);
         return block;
+    }
+
+    /**
+     * 좌석 템플릿으로 시작한다 — 지금 블록을 모두 지우고 템플릿의 블록을 얹는다(docs/02 "템플릿 우선"). 구역과 무대 위치는 그대로 둔다.
+     *
+     * @param replaceBlocks 지금 배치를 지우는 것을 확인했는지. 블록이 없으면 보지 않는다
+     * @return 지운 블록. 없었으면 비어 있다
+     * @throws RuleViolationException 블록이 있는데 확인하지 않았거나({@link EventErrorCode#SEATING_TEMPLATE_REPLACES_BLOCKS}), 템플릿의 블록 이름을
+     *                                구역 이름으로 쓰고 있으면({@link EventErrorCode#BLOCK_NAME_TAKEN_BY_ZONE}) — 막히면 아무것도 바뀌지 않는다
+     */
+    public List<SeatBlock> applyTemplate(SeatingTemplate template, boolean replaceBlocks) {
+        Objects.requireNonNull(template, "template");
+        if (!blocks.isEmpty() && !replaceBlocks) {
+            throw new RuleViolationException(EventErrorCode.SEATING_TEMPLATE_REPLACES_BLOCKS, "행사 " + eventId);
+        }
+        List<SeatBlock> removed = List.copyOf(blocks);
+        blocks.clear();
+        try {
+            template.blocks().forEach(block -> addBlock(block.name(), block.size(), block.position(), block.angle()));
+        } catch (RuleViolationException nameTaken) {
+            blocks.clear();
+            blocks.addAll(removed);
+            throw nameTaken;
+        }
+        return removed;
     }
 
     /**
