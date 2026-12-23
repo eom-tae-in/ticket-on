@@ -104,8 +104,14 @@ public record OrganizerEventListResponse(
      * @param title     제목
      * @param posterUrl 포스터 주소
      * @param status    행사 상태
+     * @param venueName 공연장 이름
+     * @param bookingOpensAt 예매 오픈 시각
      * @param firstDate 일정의 첫 날짜
      * @param lastDate  일정의 마지막 날짜
+     * @param sessionCount 회차 수
+     * @param sellableCount 팔 수 있는 자리 수
+     * @param soldCount 판 자리 수
+     * @param invitedCount 초대권 수
      */
     @Schema(description = "진행 중 · 지난 행사")
     public record OrganizerListedEventResponse(
@@ -123,17 +129,40 @@ public record OrganizerEventListResponse(
             @Schema(description = "행사 상태 — 저장된 상태", requiredMode = REQUIRED)
             EventStatusCode status,
 
+            @Schema(description = "공연장 이름", example = "○○아트홀", requiredMode = REQUIRED)
+            String venueName,
+
+            @Schema(description = "예매 오픈 시각(한국 시각). 정하지 않았으면 null — 판매 시작을 누르는 순간 열린다",
+                    example = "2026-03-01T10:00:00+09:00", requiredMode = NOT_REQUIRED, nullable = true)
+            OffsetDateTime bookingOpensAt,
+
             @Schema(description = "일정의 첫 날짜(한국 날짜). 날짜가 없으면 null", example = "2026-03-14", requiredMode = NOT_REQUIRED,
                     nullable = true)
             LocalDate firstDate,
 
             @Schema(description = "일정의 마지막 날짜(한국 날짜). 날짜가 없으면 null", example = "2026-03-15", requiredMode = NOT_REQUIRED,
                     nullable = true)
-            LocalDate lastDate) {
+            LocalDate lastDate,
+
+            @Schema(description = "회차 수 — 취소된 회차는 뺀다", example = "7", requiredMode = REQUIRED)
+            int sessionCount,
+
+            @Schema(description = "관객에게 팔 수 있는 자리 수 — 모든 회차를 더한다. 관계자석, 초대권으로 나간 자리, 꺼진 좌석은 뺀다", example = "846",
+                    requiredMode = REQUIRED)
+            int sellableCount,
+
+            @Schema(description = "판 자리 수", example = "702", requiredMode = REQUIRED)
+            int soldCount,
+
+            @Schema(description = "초대권으로 나간 자리 수", example = "38", requiredMode = REQUIRED)
+            int invitedCount) {
 
         static OrganizerListedEventResponse from(OrganizerEventListResult.ListedEvent event) {
             return new OrganizerListedEventResponse(event.eventId(), event.title(), event.posterUrl(), EventStatusCode.from(event.status()),
-                    event.firstDate(), event.lastDate());
+                    event.venueName(),
+                    event.bookingOpensAt() == null ? null : event.bookingOpensAt().atZone(KoreanTime.ZONE).toOffsetDateTime(),
+                    event.firstDate(), event.lastDate(), event.tally().sessionCount(), event.tally().sellableCount(),
+                    event.tally().soldCount(), event.tally().invitedCount());
         }
     }
 }

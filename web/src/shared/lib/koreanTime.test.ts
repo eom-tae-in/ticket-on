@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { addDays, formatDotPeriod, formatFullDate, formatMonthDay, formatMonthDayWeekday, formatTime, koreanToday } from "./koreanTime";
+import {
+  addDays,
+  formatDotPeriod,
+  formatFullDate,
+  formatMonthDay,
+  formatMonthDayWeekday,
+  formatPeriod,
+  formatRecentTime,
+  formatTime,
+  koreanToday,
+} from "./koreanTime";
 
 describe("한국 시각 표시", () => {
   it("서버가 준 일시를 보는 사람의 시간대와 상관없이 적힌 그대로 보인다", () => {
@@ -23,5 +33,17 @@ describe("한국 시각 표시", () => {
   it("기간은 첫날과 마지막 날을 잇고, 하루면 날짜 하나만 보인다", () => {
     expect(formatDotPeriod("2026-03-10", "2026-03-22")).toBe("3.10 – 3.22");
     expect(formatDotPeriod("2026-03-28", "2026-03-28")).toBe("3.28");
+  });
+
+  it("기간은 올해면 연도를 빼고, 하루면 하나만 보인다", () => {
+    expect(formatPeriod("2026-03-10", "2026-03-22", "2026-03-09")).toBe("3.10 – 3.22");
+    expect(formatPeriod("2026-03-10", "2026-03-10", "2026-03-09")).toBe("3.10");
+    expect(formatPeriod("2025-12-05", "2025-12-14", "2026-03-09")).toBe("2025.12.5 – 12.14");
+    expect(formatPeriod("2026-12-30", "2027-01-02", "2026-03-09")).toBe("12.30 – 2027.1.2");
+  });
+
+  it("오늘 일어난 일은 시각만 보인다", () => {
+    expect(formatRecentTime("2026-03-09T23:14:00+09:00", "2026-03-09")).toBe("23:14");
+    expect(formatRecentTime("2026-03-08T23:14:00+09:00", "2026-03-09")).toBe("3/8 23:14");
   });
 });

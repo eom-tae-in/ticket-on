@@ -2,9 +2,14 @@ package com.ticketon.persistence.event;
 
 import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
+import static com.ticketon.persistence.jooq.Tables.EVENT_SEAT;
+import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
+import static com.ticketon.persistence.jooq.Tables.QUANTITY_ZONE_STOCK;
+import static com.ticketon.persistence.jooq.Tables.SEAT_STOCK;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 
+import com.ticketon.application.event.query.EventSalesTally;
 import com.ticketon.application.event.query.OrganizerEventSummary;
 import com.ticketon.common.ImageFormat;
 import com.ticketon.domain.event.Event;
@@ -20,11 +25,13 @@ import com.ticketon.domain.event.EventWizardStep;
 import com.ticketon.domain.event.TimedSessionTime;
 import com.ticketon.domain.event.Venue;
 import com.ticketon.domain.organizer.OrganizerStatus;
+import com.ticketon.persistence.inventory.InventoryRows;
 import com.ticketon.persistence.organizer.OrganizerRows;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import org.flywaydb.core.Flyway;
 import org.jooq.CloseableDSLContext;
 import org.jooq.impl.DSL;
@@ -103,7 +110,8 @@ class OrganizerEventListQueryPersistenceAdapterTest {
                 .execute();
 
         assertThat(adapter.eventsOf(twelveMonths)).containsExactly(new OrganizerEventSummary(springPlay,
-                "2026 봄 정기공연 〈열두 번째 달〉", EventStatus.DRAFT, EventWizardStep.PRICING, EDITED_AT, poster, null, null));
+                "2026 봄 정기공연 〈열두 번째 달〉", EventStatus.DRAFT, EventWizardStep.PRICING, EDITED_AT, poster, "○○아트홀",
+                null, null, null, new EventSalesTally(0, 0, 0, 0)));
     }
 
     @Test
@@ -153,6 +161,45 @@ class OrganizerEventListQueryPersistenceAdapterTest {
                         tuple(ended, EventStatus.ENDED),
                         tuple(cancelled, EventStatus.CANCELLED));
         assertThat(adapter.eventsOf(lateSummer)).extracting(OrganizerEventSummary::eventId).containsExactly(otherOrganizers);
+    }
+
+    @Test
+    @DisplayName("회차 수와 판매 수는 취소되지 않은 회차의 좌석과 수량 구역을 더하고, 관계자석과 꺼진 좌석은 팔 수 있는 자리에서 뺀다")
+    void talliesSales() {
+        InventoryRows rows = new InventoryRows(dsl);
+        long eventId = rows.freshPlay();
+        long organizerId = dsl.select(EVENT.ORGANIZER_ID).from(EVENT).where(EVENT.ID.eq(eventId)).fetchSingle().value1();
+        List<Long> seats = rows.seats(eventId, rows.designatedZone(eventId, "R"), "1층", 4);
+        dsl.update(EVENT_SEAT).set(EVENT_SEAT.ACTIVE, false).where(EVENT_SEAT.ID.eq(seats.get(3))).execute();
+        long standing = rows.quantityZone(eventId, "스탠딩", 100);
+        long cancelled = rows.eveningSession(eventId, MARCH_15);
+        dsl.update(EVENT_SESSION).set(EVENT_SESSION.CANCELLED_AT, EDITED_AT.atOffset(ZoneOffset.UTC))
+                .where(EVENT_SESSION.ID.eq(cancelled)).execute();
+        for (long sessionId : List.of(rows.eveningSession(eventId, MARCH_14), cancelled)) {
+            for (long seatId : seats) {
+                dsl.insertInto(SEAT_STOCK)
+                        .set(SEAT_STOCK.SESSION_ID, sessionId)
+                        .set(SEAT_STOCK.SEAT_ID, seatId)
+                        .set(SEAT_STOCK.EVENT_ID, eventId)
+                        .set(SEAT_STOCK.STATUS, seatId == seats.get(0) ? "EXCLUDED" : "AVAILABLE")
+                        .set(SEAT_STOCK.INVITED_ON_EXCLUDED_SEAT, false)
+                        .execute();
+            }
+            dsl.insertInto(QUANTITY_ZONE_STOCK)
+                    .set(QUANTITY_ZONE_STOCK.SESSION_ID, sessionId)
+                    .set(QUANTITY_ZONE_STOCK.ZONE_ID, standing)
+                    .set(QUANTITY_ZONE_STOCK.EVENT_ID, eventId)
+                    .set(QUANTITY_ZONE_STOCK.CAPACITY, 100)
+                    .set(QUANTITY_ZONE_STOCK.SOLD_COUNT, 30)
+                    .set(QUANTITY_ZONE_STOCK.HELD_COUNT, 2)
+                    .set(QUANTITY_ZONE_STOCK.STAFF_RESERVED_COUNT, 10)
+                    .set(QUANTITY_ZONE_STOCK.INVITED_COUNT, 4)
+                    .execute();
+        }
+
+        assertThat(adapter.eventsOf(organizerId)).singleElement()
+                .extracting(OrganizerEventSummary::tally)
+                .isEqualTo(new EventSalesTally(1, 2 + 90, 30, 4));
     }
 
     @Test
