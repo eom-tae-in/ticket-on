@@ -17,6 +17,7 @@ import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AudienceAccount;
 import com.ticketon.domain.account.AudienceAccountStatus;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import com.ticketon.domain.account.NewPassword;
@@ -65,12 +66,18 @@ class ResetPasswordServiceTest {
             staffAccountRepository, tokenRepository, new RecordingEmailSendPort(),
             new FixedTokenGenerator(FIRST_TOKEN, SECOND_TOKEN), WebAddress.of("https://ticket-on.example"), clock);
 
+    private final FakeLoginAttemptRepository loginAttemptRepository = new FakeLoginAttemptRepository();
+    private final LoginAttemptGuard loginAttemptGuard = new LoginAttemptGuard(loginAttemptRepository, clock);
+
     private final ResetPasswordService service = new ResetPasswordService(tokenRepository, audienceAccountRepository,
-            staffAccountRepository, passwordHashPort, sessionTerminationPort, clock);
+            staffAccountRepository, passwordHashPort, sessionTerminationPort, loginAttemptRepository,
+            clock);
 
-    private final LogInAudienceService audienceLogin = new LogInAudienceService(audienceAccountRepository, passwordHashPort);
+    private final LogInAudienceService audienceLogin = new LogInAudienceService(audienceAccountRepository, passwordHashPort,
+            loginAttemptGuard);
 
-    private final LogInStaffService staffLogin = new LogInStaffService(staffAccountRepository, passwordHashPort);
+    private final LogInStaffService staffLogin = new LogInStaffService(staffAccountRepository, passwordHashPort,
+            loginAttemptGuard);
 
     @Nested
     @DisplayName("바뀐다")
@@ -91,6 +98,23 @@ class ResetPasswordServiceTest {
                     AccountErrorCode.AUDIENCE_LOGIN_FAILED);
             assertThat(tokenRepository.savedTokens()).singleElement().satisfies(token -> assertThat(token.usedAt())
                     .contains(KoreanTime.toInstant(REQUEST_TIME.plusMinutes(59))));
+        }
+
+        @Test
+        @DisplayName("10번 틀려 막혔어도 비밀번호를 재설정하면 바로 로그인된다 (docs/01 \"로그인 시도 제한\")")
+        void resetUnblocksLogin() {
+            audienceAccounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+            for (int attempt = 0; attempt < 10; attempt++) {
+                assertRejected(() -> audienceLogin.logIn(audienceLogIn(SEOYUN_EMAIL, "wrong-password")),
+                        AccountErrorCode.AUDIENCE_LOGIN_FAILED);
+            }
+            assertRejected(() -> audienceLogin.logIn(audienceLogIn(SEOYUN_EMAIL, StoredAudienceAccounts.RAW_PASSWORD)),
+                    AccountErrorCode.LOGIN_TEMPORARILY_BLOCKED);
+            requestAudienceReset(SEOYUN_EMAIL);
+
+            service.resetPassword(audienceReset(FIRST_TOKEN));
+
+            assertThat(audienceLogin.logIn(audienceLogIn(SEOYUN_EMAIL, NEW_PASSWORD))).isNotNull();
         }
 
         @Test
@@ -320,11 +344,13 @@ class ResetPasswordServiceTest {
     }
 
     private static LogInAudienceCommand audienceLogIn(String email, String password) {
-        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(password));
+        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(password),
+                ClientAddress.of("203.0.113.7"));
     }
 
     private static LogInStaffCommand staffLogIn(String email, String password) {
-        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(password));
+        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(password),
+                ClientAddress.of("203.0.113.7"));
     }
 
     private static void assertRejected(ThrowingCallable action, AccountErrorCode expectedCode) {

@@ -4,6 +4,7 @@ import com.ticketon.api.security.ReturnPath;
 import com.ticketon.api.security.SessionLogin;
 import com.ticketon.application.account.port.in.LogInStaffResult;
 import com.ticketon.application.account.port.in.LogInStaffUseCase;
+import com.ticketon.domain.account.ClientAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,12 +42,13 @@ public class StaffLoginController {
 
     @Operation(summary = "로그인", description = "이메일·비밀번호로 주최자 쪽 로그인을 해 세션 쿠키를 받는다. 이메일 인증을 마쳐야 로그인된다. "
             + "실패는 까닭(없는 이메일·틀린 비밀번호·탈퇴)과 상관없이 409 STAFF_LOGIN_FAILED 하나다. "
+            + "같은 계정에 같은 접속 주소로 10번 연속 틀리면 15분 동안 409 LOGIN_TEMPORARILY_BLOCKED다. "
             + "비밀번호까지 맞았는데 인증을 마치지 않았으면 409 STAFF_LOGIN_EMAIL_NOT_VERIFIED. 같은 이메일의 관객 계정으로는 로그인되지 않는다. "
             + "로그인 전에 받은 CSRF 토큰은 버려지므로 다음 상태 변경 요청 전에 새 토큰을 받는다.")
     @PostMapping("/login")
     public LogInStaffResponse logIn(@Valid @RequestBody LogInStaffRequest request, HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        LogInStaffResult result = logInStaffUseCase.logIn(request.toCommand());
+        LogInStaffResult result = logInStaffUseCase.logIn(request.toCommand(ClientAddress.of(httpRequest.getRemoteAddr())));
         sessionLogin.logIn(result.account(), httpRequest, httpResponse);
         return new LogInStaffResponse(ReturnPath.sameSiteOf(request.returnPath()).orElse(ORGANIZER_HOME_PATH));
     }

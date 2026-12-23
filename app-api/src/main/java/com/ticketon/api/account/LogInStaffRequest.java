@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.ticketon.api.validation.FilledText;
 import com.ticketon.application.account.port.in.LogInStaffCommand;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,8 +33,8 @@ public record LogInStaffRequest(
                 requiredMode = NOT_REQUIRED)
         String returnPath) {
 
-    LogInStaffCommand toCommand() {
-        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(password));
+    LogInStaffCommand toCommand(ClientAddress clientAddress) {
+        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(password), clientAddress);
     }
 
     @Override

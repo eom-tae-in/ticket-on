@@ -149,6 +149,9 @@ public final class QuantityPolicy {
     /** 파일 올리기 요청 하나의 바깥 울타리 — 파일마다의 상한보다 넉넉해, 상한을 조금 넘은 파일도 끝까지 받아 까닭을 칸 옆에 알려 준다. */
     public static final FileSize UPLOAD_REQUEST_MAXIMUM_SIZE = FileSize.ofMegabytes(10);
 
+    /** 같은 계정에 같은 접속 주소로 이어서 이만큼 틀리면 로그인을 잠시 막는다. docs/01 "로그인 시도 제한", docs/99 C */
+    public static final int LOGIN_FAILURE_LIMIT = 10;
+
     private QuantityPolicy() {
     }
 }

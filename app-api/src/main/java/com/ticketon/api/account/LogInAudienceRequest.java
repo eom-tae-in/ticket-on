@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.ticketon.api.validation.FilledText;
 import com.ticketon.application.account.port.in.LogInAudienceCommand;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,8 +33,8 @@ public record LogInAudienceRequest(
                 example = "/events/12/booking", requiredMode = NOT_REQUIRED)
         String returnPath) {
 
-    LogInAudienceCommand toCommand() {
-        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(password));
+    LogInAudienceCommand toCommand(ClientAddress clientAddress) {
+        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(password), clientAddress);
     }
 
     @Override

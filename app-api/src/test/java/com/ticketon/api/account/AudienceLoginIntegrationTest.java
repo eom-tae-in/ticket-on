@@ -174,6 +174,22 @@ class AudienceLoginIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("10번 연속 틀리면 비밀번호가 맞아도 409로 막히고, 실패로 끝난 요청의 횟수도 DB에 남는다 (docs/01 \"로그인 시도 제한\")")
+    void blocksAfterTenFailures() throws Exception {
+        try (Browser browser = new Browser()) {
+            String email = "blocked@example.com";
+            browser.signUp(email, "010-2222-0099");
+            browser.verifyEmail(email);
+            for (int attempt = 0; attempt < 10; attempt++) {
+                expectLoginFailed(browser.post(LOGIN_PATH, loginBody(email, "wrong-password", null), browser.csrfToken(LOGIN_PATH)));
+            }
+
+            expectError(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), browser.csrfToken(LOGIN_PATH)), 409,
+                    "LOGIN_TEMPORARILY_BLOCKED");
+        }
+    }
+
     private void expectLoginFailed(HttpResponse<String> response) {
         expectError(response, 409, "AUDIENCE_LOGIN_FAILED");
     }

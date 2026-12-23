@@ -1,5 +1,8 @@
 # 운영 프로필 — HTTPS로만 서비스한다.
 server:
+  # 화면 서버가 /api/*를 넘겨 주므로 접속 주소와 https 여부를 맨 앞 프록시가 붙인 X-Forwarded-* 머리글에서 읽는다(로그인 시도 제한, 쿠키).
+  # 앞 프록시가 X-Forwarded-For에 실제 주소를 덧붙이지 않으면 관객이 주소를 꾸밀 수 있다. 화면 서버를 바깥에 바로 내놓지 않는다
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:
