@@ -27,6 +27,9 @@ public interface AdminAccountRepository {
      */
     AdminAccount add(AdminAccount newAccount);
 
+    /** 최고 관리자가 한 명이라도 있는지 — 없을 때만 서버가 맨 처음 최고 관리자를 만든다. */
+    boolean existsSuperAdmin();
+
     Optional<AdminAccount> findById(long id);
 
     /** 그 이메일의 관리자 계정 — 로그인 아이디로 찾는다. 대소문자를 가리지 않는다. 없으면 비어 있다. */
