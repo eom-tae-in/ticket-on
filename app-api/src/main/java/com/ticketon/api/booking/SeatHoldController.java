@@ -1,8 +1,12 @@
 package com.ticketon.api.booking;
 
 import com.ticketon.api.security.CurrentAccount;
+import com.ticketon.application.booking.port.in.CancelUnconfirmedTicketsCommand;
+import com.ticketon.application.booking.port.in.CancelUnconfirmedTicketsUseCase;
 import com.ticketon.application.booking.port.in.ChooseTicketQuantityCommand;
 import com.ticketon.application.booking.port.in.ChooseTicketQuantityUseCase;
+import com.ticketon.application.booking.port.in.ConfirmRegularPriceCommand;
+import com.ticketon.application.booking.port.in.ConfirmRegularPriceUseCase;
 import com.ticketon.application.booking.port.in.GetSeatHoldQuery;
 import com.ticketon.application.booking.port.in.GetSeatHoldUseCase;
 import com.ticketon.application.booking.port.in.GetSeatSelectionQuery;
@@ -51,16 +55,21 @@ public class SeatHoldController {
     private final HoldSeatUseCase holdSeatUseCase;
     private final ReleaseSeatUseCase releaseSeatUseCase;
     private final ChooseTicketQuantityUseCase chooseTicketQuantityUseCase;
+    private final ConfirmRegularPriceUseCase confirmRegularPriceUseCase;
+    private final CancelUnconfirmedTicketsUseCase cancelUnconfirmedTicketsUseCase;
 
     public SeatHoldController(StartSeatHoldUseCase startSeatHoldUseCase, GetSeatHoldUseCase getSeatHoldUseCase,
             GetSeatSelectionUseCase getSeatSelectionUseCase, HoldSeatUseCase holdSeatUseCase, ReleaseSeatUseCase releaseSeatUseCase,
-            ChooseTicketQuantityUseCase chooseTicketQuantityUseCase) {
+            ChooseTicketQuantityUseCase chooseTicketQuantityUseCase, ConfirmRegularPriceUseCase confirmRegularPriceUseCase,
+            CancelUnconfirmedTicketsUseCase cancelUnconfirmedTicketsUseCase) {
         this.startSeatHoldUseCase = startSeatHoldUseCase;
         this.getSeatHoldUseCase = getSeatHoldUseCase;
         this.getSeatSelectionUseCase = getSeatSelectionUseCase;
         this.holdSeatUseCase = holdSeatUseCase;
         this.releaseSeatUseCase = releaseSeatUseCase;
         this.chooseTicketQuantityUseCase = chooseTicketQuantityUseCase;
+        this.confirmRegularPriceUseCase = confirmRegularPriceUseCase;
+        this.cancelUnconfirmedTicketsUseCase = cancelUnconfirmedTicketsUseCase;
     }
 
     @Operation(summary = "좌석(매수) 선택 시작", description = "선택 화면에 들어온 순간 부른다 — 10분이 돈다. 같은 회차로 다시 부르면 고른 좌석과 남은 시간이 이어지고, "
@@ -114,5 +123,21 @@ public class SeatHoldController {
             @PathVariable @Positive(message = INVALID_ID_MESSAGE) long holdId, @Valid @RequestBody ChooseTicketQuantityRequest request) {
         return SeatHoldResponse.from(chooseTicketQuantityUseCase.choose(
                 new ChooseTicketQuantityCommand(account, holdId, request.zoneId(), request.count())));
+    }
+
+    @Operation(summary = "정가로 진행 — [계속]", description = "\"조기예매가 방금 마감되었습니다. 정가로 진행하시겠습니까?\"에 [계속]을 눌렀다. 묻고 있지 않으면 그대로 "
+            + "둔다. 같은 가격의 다음 좌석은 다시 묻지 않는다. " + HOLD_REJECTIONS + CHANGE_REJECTIONS)
+    @PostMapping("/seat-holds/{holdId}/regular-price/confirm")
+    public SeatHoldResponse confirmRegularPrice(@CurrentAccount AccountRef account,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long holdId) {
+        return SeatHoldResponse.from(confirmRegularPriceUseCase.confirm(new ConfirmRegularPriceCommand(account, holdId)));
+    }
+
+    @Operation(summary = "정가로 진행하지 않기 — [좌석 취소]", description = "묻고 있던 티켓만 놓는다. 조기예매를 받은 티켓은 남는다. 묻고 있지 않으면 그대로 둔다. "
+            + HOLD_REJECTIONS + CHANGE_REJECTIONS)
+    @PostMapping("/seat-holds/{holdId}/regular-price/cancel")
+    public SeatHoldResponse cancelUnconfirmedTickets(@CurrentAccount AccountRef account,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long holdId) {
+        return SeatHoldResponse.from(cancelUnconfirmedTicketsUseCase.cancel(new CancelUnconfirmedTicketsCommand(account, holdId)));
     }
 }

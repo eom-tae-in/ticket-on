@@ -146,6 +146,28 @@ class SeatHoldWriter {
         return hold;
     }
 
+    /** 조기예매가 마감된 티켓을 정가로 산다고 답했다. */
+    @Transactional
+    public SeatHold confirmRegularPrice(long audienceAccountId, long holdId) {
+        SeatHold hold = lock(holdId, audienceAccountId);
+        if (hold.confirmRegularPrice(clock.instant())) {
+            seatHoldRepository.update(hold);
+        }
+        return hold;
+    }
+
+    /** 조기예매가 마감된 티켓을 사지 않겠다고 답했다 — 묻던 티켓의 자리만 푼다. */
+    @Transactional
+    public SeatHold cancelUnconfirmed(long audienceAccountId, long holdId) {
+        SeatHold hold = lock(holdId, audienceAccountId);
+        List<HeldTicket> released = hold.cancelUnconfirmed(clock.instant());
+        if (!released.isEmpty()) {
+            heldStock.release(hold, released);
+            seatHoldRepository.update(hold);
+        }
+        return hold;
+    }
+
     private SeatHold lock(long holdId, long audienceAccountId) {
         return seatHoldRepository.findByIdForUpdate(holdId)
                 .filter(hold -> hold.audienceAccountId() == audienceAccountId)

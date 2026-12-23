@@ -18,6 +18,7 @@ import com.ticketon.persistence.jooq.tables.records.SeatHoldRecord;
 import com.ticketon.persistence.jooq.tables.records.SeatHoldTicketRecord;
 import com.ticketon.persistence.pricing.DiscountColumns;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.ResultQuery;
 import org.jooq.SelectConditionStep;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
@@ -104,6 +106,28 @@ public class SeatHoldPersistenceAdapter implements SeatHoldRepository {
         return find(rows(SEAT_HOLD.EVENT_ID.eq(eventId)
                 .and(SEAT_HOLD.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))
                 .and(SEAT_HOLD.STATUS.eq(SeatHoldStatus.ACTIVE.name()))).forUpdate());
+    }
+
+    @Override
+    public List<Long> findIdsDueToExpire(Instant now) {
+        return idsDueToExpire(DSL.noCondition(), now);
+    }
+
+    @Override
+    public List<Long> findIdsDueToExpireInEvent(long eventId, Instant now) {
+        return idsDueToExpire(SEAT_HOLD.EVENT_ID.eq(eventId), now);
+    }
+
+    /** 상태와 단계는 부분 색인(seat_hold_expiry_ix)의 조건 그대로 적는다 — 값을 묶어 보내면 색인을 쓰지 못할 수 있다. */
+    private List<Long> idsDueToExpire(Condition scope, Instant now) {
+        return dsl.select(SEAT_HOLD.ID)
+                .from(SEAT_HOLD)
+                .where(SEAT_HOLD.STATUS.eq(DSL.inline(SeatHoldStatus.ACTIVE.name())))
+                .and(SEAT_HOLD.TIMER_STAGE.eq(DSL.inline(SeatHoldTimerStage.SEAT_SELECTION.name())))
+                .and(SEAT_HOLD.EXPIRES_AT.le(now.atOffset(ZoneOffset.UTC)))
+                .and(scope)
+                .orderBy(SEAT_HOLD.EXPIRES_AT, SEAT_HOLD.ID)
+                .fetch(SEAT_HOLD.ID);
     }
 
     private SelectConditionStep<SeatHoldRecord> rows(Condition condition) {
