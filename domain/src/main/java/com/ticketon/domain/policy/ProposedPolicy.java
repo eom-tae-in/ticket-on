@@ -16,6 +16,12 @@ public final class ProposedPolicy {
      */
     public static final int EVENT_STATUS_TRANSITION_INTERVAL_MINUTES = 1;
 
+    /**
+     * 확인 필요 (#135) — 시간이 끝난 선점을 정리하는 작업의 주기(분). 행사 상태 자동 전환과 같다. 사라진 관객의 자리는 늦어도 이만큼 뒤에 빈자리로 보인다.
+     * 그 사이에도 관객의 요청은 시각으로 판정하고, 자리가 모자라면 시간이 끝난 선점부터 풀어 다시 잡으므로 예매가 막히지는 않는다.
+     */
+    public static final int SEAT_HOLD_EXPIRY_INTERVAL_MINUTES = 1;
+
     private ProposedPolicy() {
     }
 }
