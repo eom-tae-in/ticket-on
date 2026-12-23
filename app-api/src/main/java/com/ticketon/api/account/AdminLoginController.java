@@ -20,8 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
  * 관리자 로그인·로그아웃 — 로그인 없이 여는 /api/auth 아래에 둔다(api/security).
  * <p>
  * 관객·운영진 로그인과 같은 방식이다. 로그인은 유스케이스로 계정을 확인한 뒤 {@link SessionLogin#logInAdmin}으로 세션을 연다 — 주체는
- * {@code ADMIN:id}이고, 등급을 세션에 함께 담아 최고 관리자 전용 경로({@code /api/admin/super/**})를 가른다. 한 세션에는 주체 하나만
- * 로그인한다. 로그아웃은 지금 세션 하나만 끊는다.
+ * {@code ADMIN:id}이고, 등급을 세션에 함께 담아 최고 관리자 전용 경로({@code /api/admin/super/**})를 가른다. 로그아웃은
+ * 관리자 영역의 지금 세션 하나만 끊는다.
  */
 @RestController
 @RequestMapping("/api/auth/admin")

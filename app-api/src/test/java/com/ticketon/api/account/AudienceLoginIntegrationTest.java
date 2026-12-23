@@ -3,7 +3,8 @@ package com.ticketon.api.account;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import java.net.CookieManager;
 import java.net.HttpCookie;
 import java.net.URI;
@@ -23,7 +24,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -37,14 +37,13 @@ import tools.jackson.databind.json.JsonMapper;
  * Docker가 없는 환경에서는 건너뛴다.
  * <p>
  * 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로 흉내 낸다({@link Browser}). 세션 쿠키는 서버가 내려 준 그대로 다음 요청에 실린다.
- * 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 헤더에 싣는다. 화면이 토큰을 받는 실제 방법은 #136에서 정하므로, 여기서는 시험 전용
- * 주소({@link LoginTestController})에서 세션의 토큰을 받는다. 가입과 이메일 인증도 API로 하되, 인증 링크 값은 메일 대신 DB에서 읽는다
+ * 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 헤더에 싣는다. 토큰은 화면처럼 그 영역의 토큰
+ * 주소({@link LoginArea#csrfTokenPath})에서 받는다. 가입과 이메일 인증도 API로 하되, 인증 링크 값은 메일 대신 DB에서 읽는다
  * (메일 속 링크로 인증하는 흐름은 AudienceSignUpIntegrationTest가 본다).
  * <p>
  * 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 번호·이메일을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("관객 로그인 → 내 계정 조회 → 로그아웃 (진짜 PostgreSQL·실제 서버)")
 class AudienceLoginIntegrationTest {
@@ -55,11 +54,9 @@ class AudienceLoginIntegrationTest {
 
     private static final String ACCOUNT_PATH = "/api/audience/account";
 
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
-
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
-    private static final String SESSION_COOKIE = "SESSION";
+    private static final String SESSION_COOKIE = LoginArea.AUDIENCE.cookieName();
 
     private static final String PASSWORD = "seoyun1234";
 
@@ -77,17 +74,17 @@ class AudienceLoginIntegrationTest {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("인증 전 로그인 거부 → 인증 → 로그인(세션 쿠키) → 내 계정 → 운영진 영역 403 → 로그아웃 → 401")
+    @DisplayName("인증 전 로그인 거부 → 인증 → 로그인(세션 쿠키) → 내 계정 → 운영진 영역 401 → 로그아웃 → 401")
     void logInViewAccountAndLogOut() throws Exception {
         try (Browser browser = new Browser()) {
             String email = "flow@example.com";
             browser.signUp(email, "010-2222-0001");
 
-            expectLoginFailed(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), browser.csrfToken()));
+            expectLoginFailed(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), browser.csrfToken(LOGIN_PATH)));
 
             browser.verifyEmail(email);
             HttpResponse<String> login = browser.post(LOGIN_PATH, loginBody(email, PASSWORD, "/events/12/booking"),
-                    browser.csrfToken());
+                    browser.csrfToken(LOGIN_PATH));
             assertThat(login.statusCode()).isEqualTo(200);
             assertThat(jsonMapper.readValue(login.body(), LogInAudienceResponse.class))
                     .isEqualTo(new LogInAudienceResponse("/events/12/booking"));
@@ -101,10 +98,10 @@ class AudienceLoginIntegrationTest {
             assertThat(jsonMapper.readValue(account.body(), MyAudienceAccountResponse.class)).isEqualTo(
                     new MyAudienceAccountResponse("한서윤", email, "01022220001", false, List.of()));
 
-            expectError(browser.get("/api/organizer/events"), 403, "ACCESS_DENIED");
+            expectError(browser.get("/api/organizer/events"), 401, "UNAUTHENTICATED");
 
             String sessionBeforeLogout = browser.sessionCookie().orElseThrow();
-            HttpResponse<String> logout = browser.post(LOGOUT_PATH, null, browser.csrfToken());
+            HttpResponse<String> logout = browser.post(LOGOUT_PATH, null, browser.csrfToken(LOGOUT_PATH));
             assertThat(logout.statusCode()).isEqualTo(204);
 
             expectError(browser.get(ACCOUNT_PATH), 401, "UNAUTHENTICATED");
@@ -120,7 +117,7 @@ class AudienceLoginIntegrationTest {
             String email = "renew@example.com";
             browser.signUp(email, "010-2222-0002");
             browser.verifyEmail(email);
-            String tokenBeforeLogin = browser.csrfToken();
+            String tokenBeforeLogin = browser.csrfToken(LOGIN_PATH);
             String sessionBeforeLogin = browser.sessionCookie().orElseThrow();
 
             assertThat(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), tokenBeforeLogin).statusCode())
@@ -145,7 +142,7 @@ class AudienceLoginIntegrationTest {
             String principalName = "AUDIENCE:" + accountIdOf(email);
             assertThat(sessionCountOf(principalName)).isEqualTo(2);
 
-            assertThat(phone.post(LOGOUT_PATH, null, phone.csrfToken()).statusCode()).isEqualTo(204);
+            assertThat(phone.post(LOGOUT_PATH, null, phone.csrfToken(LOGOUT_PATH)).statusCode()).isEqualTo(204);
 
             expectError(phone.get(ACCOUNT_PATH), 401, "UNAUTHENTICATED");
             assertThat(laptop.get(ACCOUNT_PATH).statusCode()).isEqualTo(200);
@@ -162,9 +159,9 @@ class AudienceLoginIntegrationTest {
             browser.verifyEmail(email);
 
             HttpResponse<String> wrongPassword = browser.post(LOGIN_PATH, loginBody(email, "seoyun12345", null),
-                    browser.csrfToken());
+                    browser.csrfToken(LOGIN_PATH));
             HttpResponse<String> unknownEmail = browser.post(LOGIN_PATH,
-                    loginBody("nobody@example.com", PASSWORD, null), browser.csrfToken());
+                    loginBody("nobody@example.com", PASSWORD, null), browser.csrfToken(LOGIN_PATH));
 
             expectLoginFailed(wrongPassword);
             expectLoginFailed(unknownEmail);
@@ -172,7 +169,7 @@ class AudienceLoginIntegrationTest {
             expectError(browser.get(ACCOUNT_PATH), 401, "UNAUTHENTICATED");
 
             assertThat(browser.post(LOGIN_PATH, loginBody("SAME-ANSWER@Example.com", PASSWORD, null),
-                    browser.csrfToken()).statusCode()).isEqualTo(200);
+                    browser.csrfToken(LOGIN_PATH)).statusCode()).isEqualTo(200);
         }
     }
 
@@ -250,10 +247,10 @@ class AudienceLoginIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         Optional<String> sessionCookie() {
@@ -274,7 +271,7 @@ class AudienceLoginIntegrationTest {
             body.put("personalInformationCollectionAgreed", true);
             body.put("minimumAgeConfirmed", true);
             body.put("marketingAgreed", false);
-            assertThat(post("/api/auth/audience/signup", body, csrfToken()).statusCode()).isEqualTo(201);
+            assertThat(post("/api/auth/audience/signup", body, csrfToken("/api/auth/audience/signup")).statusCode()).isEqualTo(201);
         }
 
         /** 가입 때 만든 인증 링크 값으로 인증을 마친다. */
@@ -283,12 +280,12 @@ class AudienceLoginIntegrationTest {
                     SELECT t.token FROM audience_email_verification_token t
                     JOIN audience_account a ON a.id = t.audience_account_id
                     WHERE a.email = ?""", String.class, email);
-            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken()).statusCode())
+            assertThat(post("/api/auth/audience/email-verification", Map.of("token", token), csrfToken("/api/auth/audience/email-verification")).statusCode())
                     .isEqualTo(204);
         }
 
         void logIn(String email) throws Exception {
-            assertThat(post(LOGIN_PATH, loginBody(email, PASSWORD, null), csrfToken()).statusCode()).isEqualTo(200);
+            assertThat(post(LOGIN_PATH, loginBody(email, PASSWORD, null), csrfToken(LOGIN_PATH)).statusCode()).isEqualTo(200);
         }
 
         private HttpResponse<String> send(HttpRequest request) throws Exception {

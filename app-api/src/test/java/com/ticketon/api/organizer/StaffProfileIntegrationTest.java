@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.ticketon.api.account.MyStaffProfileResponse;
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.domain.account.NewPassword;
 import java.net.CookieManager;
@@ -24,7 +25,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -43,12 +43,9 @@ import tools.jackson.databind.json.JsonMapper;
  * 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("운영진 프로필 — 내 프로필 편집과 공개 조회 (진짜 PostgreSQL·실제 서버)")
 class StaffProfileIntegrationTest {
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -271,7 +268,7 @@ class StaffProfileIntegrationTest {
 
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. 본문이 없으면 null. */
         HttpResponse<String> post(String path, Object body) throws Exception {
-            HttpRequest.Builder request = HttpRequest.newBuilder(uri(path)).header(CSRF_HEADER, csrfToken());
+            HttpRequest.Builder request = HttpRequest.newBuilder(uri(path)).header(CSRF_HEADER, csrfToken(path));
             if (body == null) {
                 request.POST(HttpRequest.BodyPublishers.noBody());
             } else {
@@ -285,7 +282,7 @@ class StaffProfileIntegrationTest {
         /** 이 세션의 CSRF 토큰을 받아 싣고 JSON 본문으로 PUT한다. */
         HttpResponse<String> put(String path, Object body) throws Exception {
             HttpRequest request = HttpRequest.newBuilder(uri(path))
-                    .header(CSRF_HEADER, csrfToken())
+                    .header(CSRF_HEADER, csrfToken(path))
                     .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
                     .PUT(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body), StandardCharsets.UTF_8))
                     .build();
@@ -293,10 +290,10 @@ class StaffProfileIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {

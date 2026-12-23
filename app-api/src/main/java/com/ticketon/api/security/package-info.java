@@ -59,19 +59,22 @@
  * 보안 필터가 막은 요청도 {@link com.ticketon.api.error.ErrorResponse}로 응답한다
  * ({@link com.ticketon.api.security.SecurityErrorResponseHandler}).
  * <ul>
- *   <li>401 UNAUTHENTICATED — 로그인이 필요한 경로에 로그인 없이 왔다. 세션이 만료됐거나 끊긴 경우도 같다.</li>
+ *   <li>401 UNAUTHENTICATED — 그 영역에 로그인하지 않았다. 세션이 만료됐거나 끊긴 경우, 다른 영역에만 로그인한 경우도 같다.</li>
  *   <li>403 ACCESS_DENIED — 그 영역의 계정 종류가 아니다. CSRF 토큰이 없거나 틀려도 403이다.</li>
  * </ul>
  * 컨트롤러 안에서 Spring Security 예외(메서드 보안 등)가 나도 ApiExceptionHandler가 보안 필터로 되돌려 같은 401/403이 된다.
  *
  * <h2>세션 쿠키와 CSRF</h2>
  * <ul>
+ *   <li>로그인 쿠키는 영역마다 이름이 다르다({@link com.ticketon.api.security.LoginArea}). 한 브라우저에서 관객과 주최자로 함께
+ *       로그인해 둘 수 있고, 로그아웃은 그 영역만 끊는다. 어느 쿠키를 읽고 쓸지는 요청 주소가 정한다
+ *       (AreaCookieSerializer).</li>
  *   <li>세션 쿠키는 HttpOnly, SameSite=Lax이고 운영 프로필(prod)에서 Secure다(application.yml, application-prod.yml).</li>
  *   <li>비활성 만료는 계정 종류마다 다르다 — 관객 30일, 주최자 쪽 · 관리자 30분, 검표 계정은 없음(docs/01 "로그인 유지와 링크 유효 시간",
  *       {@link com.ticketon.api.security.SessionLogin}). 관객 · 검표 계정은 브라우저를 닫아도 쿠키가 남는다.</li>
- *   <li>쿠키로 로그인하므로 Spring Security 기본 CSRF 보호를 끄지 않는다. 토큰은 기본대로 세션에 둔다. 화면이 토큰을 받아 보내는
- *       방법은 화면과 서버의 연결 방식(같은 출처 프록시 / 별도 도메인)을 정할 때(#136) 함께 정한다.</li>
- *   <li>CORS는 열지 않는다(같은 출처만). 별도 도메인으로 정해지면 그때 허용 출처를 연다(#136).</li>
+ *   <li>쿠키로 로그인하므로 Spring Security 기본 CSRF 보호를 끄지 않는다. 토큰은 기본대로 세션에 두고, 화면은 영역마다
+ *       {@code /api/auth/<영역>/csrf-token}에서 받아 머리글로 싣는다({@link com.ticketon.api.security.CsrfTokenController}).</li>
+ *   <li>화면과 API는 같은 주소를 쓴다. 화면 서버가 {@code /api/*}를 넘긴다(docs/16 "서버와 연결"). 그래서 CORS는 열지 않는다.</li>
  * </ul>
  */
 package com.ticketon.api.security;

@@ -5,7 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.ticketon.api.account.AdminGradeCode;
 import com.ticketon.api.account.LogInAdminResponse;
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.domain.account.NewPassword;
 import java.net.CookieManager;
@@ -31,7 +32,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -46,12 +46,11 @@ import tools.jackson.databind.json.JsonMapper;
  * <p>
  * 테스트는 최고 관리자를 표에 바로 넣는다(비밀번호 해시는 서버의 해시 어댑터로 만든다).
  * 브라우저 하나를 쿠키를 기억하는 HTTP 클라이언트 하나로 흉내 낸다({@link Browser}). 상태를 바꾸는 요청에는 그 세션의 CSRF 토큰을 싣는다.
- * 화면이 토큰을 받는 실제 방법은 #136에서 정하므로 시험 전용 주소({@link LoginTestController})에서 받는다.
+ * 토큰은 화면처럼 그 영역의 토큰 주소({@link LoginArea#csrfTokenPath})에서 받는다.
  * <p>
  * 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일을 쓰고, 조작 기록은 그 테스트의 최고 관리자 것만 센다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("관리자 로그인·등급별 권한·계정 발급·조작 기록 (진짜 PostgreSQL·실제 서버)")
 class AdminAccountIntegrationTest {
@@ -61,8 +60,6 @@ class AdminAccountIntegrationTest {
     private static final String ADMIN_LOGOUT_PATH = "/api/auth/admin/logout";
 
     private static final String ISSUE_PATH = "/api/admin/super/admin-accounts";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -93,14 +90,14 @@ class AdminAccountIntegrationTest {
         String newAdminEmail = "new-admin@ticket-on.example";
         try (Browser superAdmin = new Browser()) {
             HttpResponse<String> login = superAdmin.post(ADMIN_LOGIN_PATH,
-                    loginBody("DOHYUN@ticket-on.example", SUPER_ADMIN_PASSWORD), superAdmin.csrfToken());
+                    loginBody("DOHYUN@ticket-on.example", SUPER_ADMIN_PASSWORD), superAdmin.csrfToken(ADMIN_LOGIN_PATH));
             assertThat(login.statusCode()).isEqualTo(200);
             assertThat(jsonMapper.readValue(login.body(), LogInAdminResponse.class))
                     .isEqualTo(new LogInAdminResponse("/admin", AdminGradeCode.SUPER_ADMIN));
             assertThat(sessionCountOf("ADMIN:" + superAdminId)).isEqualTo(1);
 
             HttpResponse<String> issued = superAdmin.post(ISSUE_PATH, issueBody(newAdminEmail, "ADMIN"),
-                    superAdmin.csrfToken());
+                    superAdmin.csrfToken(ISSUE_PATH));
             assertThat(issued.statusCode()).isEqualTo(201);
             assertThat(jsonMapper.readValue(issued.body(), IssueAdminAccountResponse.class))
                     .isEqualTo(new IssueAdminAccountResponse(newAdminEmail, AdminGradeCode.ADMIN));
@@ -119,21 +116,21 @@ class AdminAccountIntegrationTest {
 
             try (Browser admin = new Browser()) {
                 HttpResponse<String> adminLogin = admin.post(ADMIN_LOGIN_PATH, loginBody(newAdminEmail, NEW_ADMIN_PASSWORD),
-                        admin.csrfToken());
+                        admin.csrfToken(ADMIN_LOGIN_PATH));
                 assertThat(adminLogin.statusCode()).isEqualTo(200);
                 assertThat(jsonMapper.readValue(adminLogin.body(), LogInAdminResponse.class))
                         .isEqualTo(new LogInAdminResponse("/admin", AdminGradeCode.ADMIN));
                 assertThat(sessionCountOf("ADMIN:" + newAdminId)).isEqualTo(1);
 
-                expectError(admin.post(ISSUE_PATH, issueBody("by-admin@ticket-on.example", "ADMIN"), admin.csrfToken()),
+                expectError(admin.post(ISSUE_PATH, issueBody("by-admin@ticket-on.example", "ADMIN"), admin.csrfToken(ISSUE_PATH)),
                         403, "ACCESS_DENIED");
                 assertThat(adminCountWithEmail("by-admin@ticket-on.example")).isZero();
                 assertThat(operationRecordsBy(newAdminId)).isEmpty();
             }
 
-            assertThat(superAdmin.post(ADMIN_LOGOUT_PATH, null, superAdmin.csrfToken()).statusCode()).isEqualTo(204);
+            assertThat(superAdmin.post(ADMIN_LOGOUT_PATH, null, superAdmin.csrfToken(ADMIN_LOGOUT_PATH)).statusCode()).isEqualTo(204);
             expectError(superAdmin.post(ISSUE_PATH, issueBody("after-logout@ticket-on.example", "ADMIN"),
-                    superAdmin.csrfToken()), 401, "UNAUTHENTICATED");
+                    superAdmin.csrfToken(ISSUE_PATH)), 401, "UNAUTHENTICATED");
             assertThat(sessionCountOf("ADMIN:" + superAdminId)).isZero();
         }
         assertThat(operationRecordsBy(superAdminId)).hasSize(1);
@@ -145,17 +142,17 @@ class AdminAccountIntegrationTest {
         long firstSuperAdminId = storeSuperAdmin("first-super@ticket-on.example");
         try (Browser first = new Browser()) {
             first.logInAdmin("first-super@ticket-on.example", SUPER_ADMIN_PASSWORD);
-            assertThat(first.post(ISSUE_PATH, issueBody("second-super@ticket-on.example", "SUPER_ADMIN"), first.csrfToken())
+            assertThat(first.post(ISSUE_PATH, issueBody("second-super@ticket-on.example", "SUPER_ADMIN"), first.csrfToken(ISSUE_PATH))
                     .statusCode()).isEqualTo(201);
         }
         long secondSuperAdminId = adminAccountIdOf("second-super@ticket-on.example");
         try (Browser second = new Browser()) {
             HttpResponse<String> login = second.post(ADMIN_LOGIN_PATH,
-                    loginBody("second-super@ticket-on.example", NEW_ADMIN_PASSWORD), second.csrfToken());
+                    loginBody("second-super@ticket-on.example", NEW_ADMIN_PASSWORD), second.csrfToken(ADMIN_LOGIN_PATH));
             assertThat(jsonMapper.readValue(login.body(), LogInAdminResponse.class).grade())
                     .isEqualTo(AdminGradeCode.SUPER_ADMIN);
 
-            assertThat(second.post(ISSUE_PATH, issueBody("third-admin@ticket-on.example", "ADMIN"), second.csrfToken())
+            assertThat(second.post(ISSUE_PATH, issueBody("third-admin@ticket-on.example", "ADMIN"), second.csrfToken(ISSUE_PATH))
                     .statusCode()).isEqualTo(201);
         }
 
@@ -171,11 +168,11 @@ class AdminAccountIntegrationTest {
         long superAdminId = storeSuperAdmin("dup-super@ticket-on.example");
         try (Browser browser = new Browser()) {
             browser.logInAdmin("dup-super@ticket-on.example", SUPER_ADMIN_PASSWORD);
-            assertThat(browser.post(ISSUE_PATH, issueBody("dup-admin@ticket-on.example", "ADMIN"), browser.csrfToken())
+            assertThat(browser.post(ISSUE_PATH, issueBody("dup-admin@ticket-on.example", "ADMIN"), browser.csrfToken(ISSUE_PATH))
                     .statusCode()).isEqualTo(201);
 
             HttpResponse<String> duplicate = browser.post(ISSUE_PATH, issueBody("DUP-ADMIN@Ticket-On.example", "ADMIN"),
-                    browser.csrfToken());
+                    browser.csrfToken(ISSUE_PATH));
             expectError(duplicate, 409, "ADMIN_EMAIL_ALREADY_REGISTERED");
             assertThat(jsonMapper.readValue(duplicate.body(), ErrorResponse.class).message()).isEqualTo("이미 가입된 이메일입니다.");
         }
@@ -193,8 +190,8 @@ class AdminAccountIntegrationTest {
         try (Browser first = new Browser(); Browser second = new Browser()) {
             first.logInAdmin("race-super@ticket-on.example", SUPER_ADMIN_PASSWORD);
             second.logInAdmin("race-super@ticket-on.example", SUPER_ADMIN_PASSWORD);
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/admin");
+            String secondToken = second.csrfToken("/api/admin");
             Future<HttpResponse<String>> firstResponse = executor.submit(() -> {
                 start.await();
                 return first.post(ISSUE_PATH, issueBody("race-admin@ticket-on.example", "ADMIN"), firstToken);
@@ -223,9 +220,9 @@ class AdminAccountIntegrationTest {
         storeSuperAdmin("same-answer@ticket-on.example");
         try (Browser browser = new Browser()) {
             HttpResponse<String> wrongPassword = browser.post(ADMIN_LOGIN_PATH,
-                    loginBody("same-answer@ticket-on.example", "dohyun-admin-12345"), browser.csrfToken());
+                    loginBody("same-answer@ticket-on.example", "dohyun-admin-12345"), browser.csrfToken(ADMIN_LOGIN_PATH));
             HttpResponse<String> unknownEmail = browser.post(ADMIN_LOGIN_PATH,
-                    loginBody("nobody@ticket-on.example", SUPER_ADMIN_PASSWORD), browser.csrfToken());
+                    loginBody("nobody@ticket-on.example", SUPER_ADMIN_PASSWORD), browser.csrfToken(ADMIN_LOGIN_PATH));
 
             expectError(wrongPassword, 409, "ADMIN_LOGIN_FAILED");
             expectError(unknownEmail, 409, "ADMIN_LOGIN_FAILED");
@@ -317,14 +314,14 @@ class AdminAccountIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInAdmin(String email, String password) throws Exception {
-            assertThat(post(ADMIN_LOGIN_PATH, loginBody(email, password), csrfToken()).statusCode()).isEqualTo(200);
+            assertThat(post(ADMIN_LOGIN_PATH, loginBody(email, password), csrfToken(ADMIN_LOGIN_PATH)).statusCode()).isEqualTo(200);
         }
 
         private HttpResponse<String> send(HttpRequest request) throws Exception {

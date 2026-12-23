@@ -9,7 +9,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ticketon.api.error.ApiErrorCode;
@@ -25,6 +27,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,8 +66,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("로그인 세션 — DB 저장과 끊기 (진짜 PostgreSQL)")
 class LoginSessionIntegrationTest {
-
-    private static final String SESSION_COOKIE = "SESSION";
 
     @Container
     @ServiceConnection
@@ -168,7 +170,7 @@ class LoginSessionIntegrationTest {
         mockMvc.perform(logInRequest(AccountKind.AUDIENCE, 102))
                 .andExpect(status().isNoContent())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
-                        containsString(SESSION_COOKIE + "="),
+                        containsString("TICKETON_AUDIENCE="),
                         containsString("HttpOnly"),
                         containsString("SameSite=Lax"),
                         not(containsString("Secure")))));
@@ -192,6 +194,55 @@ class LoginSessionIntegrationTest {
         mockMvc.perform(get("/api/organizer/test").cookie(staff))
                 .andExpect(status().isOk())
                 .andExpect(content().string("STAFF:201"));
+    }
+
+    @Test
+    @DisplayName("한 브라우저에서 관객과 주최자로 함께 로그인해 두고, 로그아웃은 그 영역만 끊는다 (docs/01 \"같은 이메일로 양쪽 가입\")")
+    void audienceAndStaffStayLoggedInTogether() throws Exception {
+        Cookie audience = logIn(AccountKind.AUDIENCE, 401);
+        Cookie staff = logIn(AccountKind.STAFF, 401);
+
+        mockMvc.perform(get("/api/audience/test").cookie(audience, staff)).andExpect(content().string("AUDIENCE:401"));
+        mockMvc.perform(get("/api/organizer/test").cookie(audience, staff)).andExpect(content().string("STAFF:401"));
+
+        mockMvc.perform(post("/api/auth/audience/logout").cookie(audience, staff).with(csrf()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/audience/test").cookie(audience, staff)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/organizer/test").cookie(audience, staff)).andExpect(content().string("STAFF:401"));
+    }
+
+    @Test
+    @DisplayName("관객의 세션 값을 주최 쿠키에 옮겨 담아도 주최 영역에 들어가지 못한다 — 쿠키 이름이 아니라 계정 종류로 막는다")
+    void sessionOfAnotherKindIsForbiddenEvenUnderAreaCookie() throws Exception {
+        Cookie audience = logIn(AccountKind.AUDIENCE, 404);
+
+        mockMvc.perform(get("/api/organizer/test").cookie(new Cookie("TICKETON_ORGANIZER", audience.getValue())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("검표 화면은 검표 로그인이 없으면 주최자 로그인으로 열리고, 둘 다 있으면 검표 로그인이 먼저다 (docs/13)")
+    void checkinAreaFallsBackToStaffLogin() throws Exception {
+        Cookie staff = logIn(AccountKind.STAFF, 402);
+        Cookie tablet = logIn(AccountKind.CHECKIN, 402);
+
+        mockMvc.perform(get("/api/checkin/test").cookie(staff)).andExpect(content().string("STAFF:402"));
+        mockMvc.perform(get("/api/checkin/test").cookie(staff, tablet)).andExpect(content().string("CHECKIN:402"));
+    }
+
+    @Test
+    @DisplayName("영역의 CSRF 토큰은 그 영역의 쿠키와 함께 내려온다 — 다른 영역의 로그인은 건드리지 않는다")
+    void csrfTokenBelongsToArea() throws Exception {
+        Cookie audience = logIn(AccountKind.AUDIENCE, 403);
+
+        mockMvc.perform(get(LoginArea.ORGANIZER.csrfTokenPath()).cookie(audience))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.headerName").value("X-CSRF-TOKEN"))
+                .andExpect(jsonPath("$.token").isNotEmpty())
+                .andExpect(cookie().exists("TICKETON_ORGANIZER"))
+                .andExpect(cookie().doesNotExist("TICKETON_AUDIENCE"));
+        mockMvc.perform(get("/api/audience/test").cookie(audience)).andExpect(content().string("AUDIENCE:403"));
     }
 
     @Test
@@ -232,16 +283,21 @@ class LoginSessionIntegrationTest {
         MvcResult result = mockMvc.perform(logInRequest(kind, id))
                 .andExpect(status().isNoContent())
                 .andReturn();
-        Cookie sessionCookie = result.getResponse().getCookie(SESSION_COOKIE);
+        Cookie sessionCookie = result.getResponse().getCookie(areaOf(kind).cookieName());
         assertThat(sessionCookie).isNotNull();
         return sessionCookie;
     }
 
     private static RequestBuilder logInRequest(AccountKind kind, long id) {
-        return post("/api/auth/test/login")
+        String areaPath = areaOf(kind) == LoginArea.ORGANIZER ? "staff" : kind.name().toLowerCase(Locale.ROOT);
+        return post("/api/auth/" + areaPath + "/test/login")
                 .param("kind", kind.name())
                 .param("id", String.valueOf(id))
                 .with(csrf());
+    }
+
+    private static LoginArea areaOf(AccountKind kind) {
+        return Arrays.stream(LoginArea.values()).filter(area -> area.accountKind() == kind).findFirst().orElseThrow();
     }
 
     private long sessionRowCount() {

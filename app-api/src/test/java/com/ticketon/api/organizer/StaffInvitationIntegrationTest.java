@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.ticketon.api.error.ErrorResponse;
-import com.ticketon.api.security.LoginTestController;
+import com.ticketon.api.security.CsrfTokenResponse;
+import com.ticketon.api.security.LoginArea;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.application.notification.port.out.EmailSendPort;
 import com.ticketon.domain.account.NewPassword;
@@ -33,7 +34,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -52,7 +52,6 @@ import tools.jackson.databind.json.JsonMapper;
  * 쓴다. 메일은 '기록만' 어댑터를 그대로 두고 엿본다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 주최자명을 쓴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
-@Import(LoginTestController.class)
 @Testcontainers(disabledWithoutDocker = true)
 @DisplayName("운영자 초대·수락·거절·내보내기·나가기 (진짜 PostgreSQL·실제 서버)")
 class StaffInvitationIntegrationTest {
@@ -60,8 +59,6 @@ class StaffInvitationIntegrationTest {
     private static final String HOME_PATH = "/api/organizer/home";
 
     private static final String RECEIVED_INVITATION_PATH = "/api/organizer/staff-invitations/";
-
-    private static final String CSRF_TOKEN_PATH = "/api/auth/test/csrf";
 
     private static final String CSRF_HEADER = "X-CSRF-TOKEN";
 
@@ -317,8 +314,8 @@ class StaffInvitationIntegrationTest {
             first.logInStaff(dohyunEmail);
             second.logInStaff(dohyunEmail);
             long invitationId = invite(owner, dohyunEmail).invitationId();
-            String firstToken = first.csrfToken();
-            String secondToken = second.csrfToken();
+            String firstToken = first.csrfToken("/api/organizer");
+            String secondToken = second.csrfToken("/api/organizer");
             String acceptancePath = RECEIVED_INVITATION_PATH + invitationId + "/acceptance";
             Future<HttpResponse<String>> firstAcceptance = executor.submit(() -> {
                 start.await();
@@ -457,7 +454,7 @@ class StaffInvitationIntegrationTest {
 
         /** 이 세션의 CSRF 토큰을 받아 싣고 보낸다. */
         HttpResponse<String> post(String path, Object body) throws Exception {
-            return post(path, body, csrfToken());
+            return post(path, body, csrfToken(path));
         }
 
         /**
@@ -477,10 +474,10 @@ class StaffInvitationIntegrationTest {
         }
 
         /** 지금 세션의 CSRF 토큰. 세션이 없으면 서버가 세션을 만들어 쿠키를 내려 준다. */
-        String csrfToken() throws Exception {
-            HttpResponse<String> response = get(CSRF_TOKEN_PATH);
+        String csrfToken(String path) throws Exception {
+            HttpResponse<String> response = get(LoginArea.ofPath(path).csrfTokenPath());
             assertThat(response.statusCode()).isEqualTo(200);
-            return response.body();
+            return jsonMapper.readValue(response.body(), CsrfTokenResponse.class).token();
         }
 
         void logInStaff(String email) throws Exception {
