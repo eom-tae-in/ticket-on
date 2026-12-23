@@ -19,7 +19,7 @@ import org.jooq.DSLContext;
  */
 public final class OrganizerRows {
 
-    private static final Instant SIGNED_UP_AT = Instant.parse("2026-10-01T01:00:00Z");
+    public static final Instant SIGNED_UP_AT = Instant.parse("2026-10-01T01:00:00Z");
 
     private final DSLContext dsl;
 

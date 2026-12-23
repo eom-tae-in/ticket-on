@@ -249,7 +249,8 @@ class AdminApiDocsTest {
                 .andExpect(jsonPath("$.paths['/api/admin/organizer-applications/{applicationId}'].get.parameters[*].name",
                         containsInAnyOrder("applicationId")))
                 .andExpect(jsonPath("$.components.schemas.OrganizerApplicationReviewResponse.required",
-                        containsInAnyOrder("applicationId", "organizerId", "applicantStaffAccountId", "status",
+                        containsInAnyOrder("applicationId", "organizerId", "applicantStaffAccountId",
+                                "applicantNickname", "applicantSignedUpAt", "status",
                                 "submittedAt", "reviewDueDate", "form", "checklist", "rejectionReasonTemplates",
                                 "similarClosedOrganizers")))
                 .andExpect(jsonPath("$.components.schemas.ReviewedApplicationForm.required",

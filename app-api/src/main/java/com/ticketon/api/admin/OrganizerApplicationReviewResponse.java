@@ -28,6 +28,8 @@ import java.util.List;
  * @param applicationId            신청서 id
  * @param organizerId              심사받는 주최자 id
  * @param applicantStaffAccountId  신청한 사람의 운영진 계정 id
+ * @param applicantNickname        신청한 사람의 닉네임
+ * @param applicantSignedUpAt      신청한 사람이 가입한 일시 — 한국 시각
  * @param status                   신청서 상태
  * @param submittedAt              제출 일시 — 한국 시각
  * @param reviewDueDate            심사 목표일 — 한국 날짜
@@ -48,6 +50,13 @@ public record OrganizerApplicationReviewResponse(
 
         @Schema(description = "신청한 사람의 운영진 계정 id — 승인되면 소유자가 된다", example = "5", requiredMode = REQUIRED)
         long applicantStaffAccountId,
+
+        @Schema(description = "신청한 사람의 닉네임 — 본명은 보이지 않는다", example = "느린오후", requiredMode = REQUIRED)
+        String applicantNickname,
+
+        @Schema(description = "신청한 사람이 주최자 쪽 로그인을 만든 일시 — 한국 시각(+09:00)",
+                example = "2026-10-13T09:00:00+09:00", requiredMode = REQUIRED)
+        OffsetDateTime applicantSignedUpAt,
 
         @Schema(description = "신청서 상태 — 심사 중일 때만 승인·반려할 수 있다", requiredMode = REQUIRED)
         OrganizerApplicationStatusCode status,
@@ -88,6 +97,8 @@ public record OrganizerApplicationReviewResponse(
                 result.applicationId(),
                 result.organizerId(),
                 result.applicantStaffAccountId(),
+                result.applicant().nickname(),
+                koreanTime(result.applicant().signedUpAt()),
                 OrganizerApplicationStatusCode.from(result.status()),
                 koreanTime(result.submittedAt()),
                 result.reviewDueDate(),

@@ -1,9 +1,11 @@
 package com.ticketon.persistence.admin;
 
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
+import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.STAFF_MEMBERSHIP;
 
 import com.ticketon.application.admin.port.out.OrganizerApplicationReviewQueryPort;
+import com.ticketon.application.admin.query.OrganizerApplicant;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerStatus;
@@ -15,7 +17,7 @@ import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
- * 주최자 심사 화면의 이력 세탁 대조 어댑터 — 주최자 표(organizer)와 소속 표(staff_membership, V8)에서 같은 소유자 또는 같은 단체명의
+ * 주최자 심사 화면 조회 어댑터 — 신청한 사람을 운영진 계정 표(staff_account)에서 읽고, 주최자 표(organizer)와 소속 표(staff_membership, V8)에서 같은 소유자 또는 같은 단체명의
  * 닫힌 주최자를 찾는다. 도메인 객체를 만들지 않는다.
  * <p>
  * 같은 소유자는 신청한 사람에게 그 주최자의 소유자 소속이 한 줄이라도 있는지(끝난 소속 포함)로 본다 — 닫히면 운영진이 전원 빠져 소속이 모두
@@ -44,5 +46,13 @@ public class OrganizerApplicationReviewQueryPersistenceAdapter implements Organi
                 .and(ownedByApplicant.or(sameName))
                 .orderBy(ORGANIZER.ID)
                 .fetch(row -> new SimilarClosedOrganizer(row.value1(), row.value2(), row.value3(), row.value4()));
+    }
+
+    @Override
+    public OrganizerApplicant applicant(long applicantStaffAccountId) {
+        return dsl.select(STAFF_ACCOUNT.NICKNAME, STAFF_ACCOUNT.SIGNED_UP_AT)
+                .from(STAFF_ACCOUNT)
+                .where(STAFF_ACCOUNT.ID.eq(applicantStaffAccountId))
+                .fetchSingle(row -> new OrganizerApplicant(row.value1(), row.value2().toInstant()));
     }
 }

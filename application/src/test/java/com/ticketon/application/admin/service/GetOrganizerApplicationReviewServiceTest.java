@@ -64,6 +64,7 @@ class GetOrganizerApplicationReviewServiceTest {
         assertThat(review.applicationId()).isEqualTo(applicationId);
         assertThat(review.organizerId()).isEqualTo(organizerId);
         assertThat(review.applicantStaffAccountId()).isEqualTo(DOHYUN_STAFF);
+        assertThat(review.applicant()).isEqualTo(FakeOrganizerApplicationReviewQueryPort.APPLICANT);
         assertThat(review.status()).isEqualTo(OrganizerApplicationStatus.UNDER_REVIEW);
         assertThat(review.submittedAt()).isEqualTo(SUBMITTED_AT);
         assertThat(review.reviewedAt()).isNull();

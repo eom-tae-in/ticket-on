@@ -1,5 +1,6 @@
 package com.ticketon.application.admin.port.in;
 
+import com.ticketon.application.admin.query.OrganizerApplicant;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.domain.organizer.BusinessStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
@@ -18,6 +19,7 @@ import java.util.Objects;
  * @param applicationId            신청서 id
  * @param organizerId              심사받는 주최자 id
  * @param applicantStaffAccountId  신청한 사람의 운영진 계정 id — 승인되면 소유자가 된다
+ * @param applicant                신청한 사람의 닉네임과 가입 일시
  * @param status                   신청서 상태
  * @param submittedAt              제출 일시
  * @param reviewDueDate            심사 목표일 — 제출한 날부터 영업일 3일(한국 날짜)
@@ -29,11 +31,12 @@ import java.util.Objects;
  * @param similarClosedOrganizers  같은 소유자 또는 같은 단체명의 닫힌 주최자 — 없으면 빈 목록
  */
 public record OrganizerApplicationReviewResult(long applicationId, long organizerId, long applicantStaffAccountId,
-        OrganizerApplicationStatus status, Instant submittedAt, LocalDate reviewDueDate, Instant reviewedAt,
-        String rejectionReason, Form form, List<OrganizerReviewChecklistItem> checklist,
+        OrganizerApplicant applicant, OrganizerApplicationStatus status, Instant submittedAt,
+        LocalDate reviewDueDate, Instant reviewedAt, String rejectionReason, Form form, List<OrganizerReviewChecklistItem> checklist,
         List<String> rejectionReasonTemplates, List<SimilarClosedOrganizer> similarClosedOrganizers) {
 
     public OrganizerApplicationReviewResult {
+        Objects.requireNonNull(applicant, "applicant");
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(submittedAt, "submittedAt");
         Objects.requireNonNull(reviewDueDate, "reviewDueDate");

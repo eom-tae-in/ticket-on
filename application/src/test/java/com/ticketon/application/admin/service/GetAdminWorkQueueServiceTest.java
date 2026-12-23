@@ -31,7 +31,7 @@ class GetAdminWorkQueueServiceTest {
     }
 
     @Test
-    @DisplayName("2026-10-19(월) 기준 — 목표일이 오늘(14일 제출)·내일(15일 제출)이면 강조하고, 모레(16일 제출)면 아직이다")
+    @DisplayName("2026-10-19(월) 기준 — 목표일이 오늘(14일 제출)·내일(15일 제출)이면 강조하고, 모레(16일 제출)면 아직이다. 목표일도 함께 나온다")
     void highlightsApplicationsNearReviewTarget() {
         queryPort.add(application(1, "극단 봄날", LocalDateTime.of(2026, 10, 14, 11, 0)));
         queryPort.add(application(2, "극단 열두달", LocalDateTime.of(2026, 10, 15, 10, 0)));
@@ -40,9 +40,9 @@ class GetAdminWorkQueueServiceTest {
         AdminWorkQueueResult result = service.getWorkQueue();
 
         assertThat(result.items()).containsExactly(
-                item(1, "극단 봄날", LocalDateTime.of(2026, 10, 14, 11, 0), true),
-                item(2, "극단 열두달", LocalDateTime.of(2026, 10, 15, 10, 0), true),
-                item(3, "늦여름", LocalDateTime.of(2026, 10, 16, 18, 0), false));
+                item(1, "극단 봄날", LocalDateTime.of(2026, 10, 14, 11, 0), LocalDate.of(2026, 10, 19), true),
+                item(2, "극단 열두달", LocalDateTime.of(2026, 10, 15, 10, 0), LocalDate.of(2026, 10, 20), true),
+                item(3, "늦여름", LocalDateTime.of(2026, 10, 16, 18, 0), LocalDate.of(2026, 10, 21), false));
     }
 
     @Test
@@ -74,7 +74,7 @@ class GetAdminWorkQueueServiceTest {
                 transferredAt));
 
         assertThat(service.getWorkQueue().items()).containsExactly(new AdminWorkQueueResult.Item(
-                AdminWorkKind.OWNERSHIP_CHANGE, 9, "극단 열두달 · 조용한고래 → 푸른바람", transferredAt, false));
+                AdminWorkKind.OWNERSHIP_CHANGE, 9, "극단 열두달 · 조용한고래 → 푸른바람", transferredAt, null, false));
     }
 
     @Test
@@ -84,7 +84,7 @@ class GetAdminWorkQueueServiceTest {
         queryPort.add(new PendingAdminWork(AdminWorkKind.OWNERSHIP_CLAIM, 4, "극단 열두달 · 푸른바람", submittedAt));
 
         assertThat(service.getWorkQueue().items()).containsExactly(new AdminWorkQueueResult.Item(
-                AdminWorkKind.OWNERSHIP_CLAIM, 4, "극단 열두달 · 푸른바람", submittedAt, false));
+                AdminWorkKind.OWNERSHIP_CLAIM, 4, "극단 열두달 · 푸른바람", submittedAt, null, false));
     }
 
     @Test
@@ -95,7 +95,7 @@ class GetAdminWorkQueueServiceTest {
                 changedAt));
 
         assertThat(service.getWorkQueue().items()).containsExactly(new AdminWorkQueueResult.Item(
-                AdminWorkKind.ORGANIZER_NAME_CHANGE, 5, "극단 열두달 → 열두달 프로젝트", changedAt, false));
+                AdminWorkKind.ORGANIZER_NAME_CHANGE, 5, "극단 열두달 → 열두달 프로젝트", changedAt, null, false));
     }
 
     @Test
@@ -105,7 +105,7 @@ class GetAdminWorkQueueServiceTest {
         queryPort.add(new PendingAdminWork(AdminWorkKind.ORGANIZER_CHANGE_REQUEST, 8, "늦여름 · 정산 계좌 변경", requestedAt));
 
         assertThat(service.getWorkQueue().items()).containsExactly(new AdminWorkQueueResult.Item(
-                AdminWorkKind.ORGANIZER_CHANGE_REQUEST, 8, "늦여름 · 정산 계좌 변경", requestedAt, false));
+                AdminWorkKind.ORGANIZER_CHANGE_REQUEST, 8, "늦여름 · 정산 계좌 변경", requestedAt, null, false));
     }
 
     private static PendingAdminWork application(long applicationId, String name, LocalDateTime submittedAtKorea) {
@@ -114,9 +114,9 @@ class GetAdminWorkQueueServiceTest {
     }
 
     private static AdminWorkQueueResult.Item item(long applicationId, String name, LocalDateTime submittedAtKorea,
-            boolean highlighted) {
+            LocalDate dueDate, boolean highlighted) {
         Instant submittedAt = KoreanTime.toInstant(submittedAtKorea);
         return new AdminWorkQueueResult.Item(AdminWorkKind.ORGANIZER_APPLICATION, applicationId, name, submittedAt,
-                highlighted);
+                dueDate, highlighted);
     }
 }

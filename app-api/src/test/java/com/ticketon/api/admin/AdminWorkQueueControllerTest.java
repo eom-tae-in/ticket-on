@@ -18,6 +18,7 @@ import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AdminGrade;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -48,22 +49,22 @@ class AdminWorkQueueControllerTest {
     private GetAdminWorkQueueUseCase getAdminWorkQueueUseCase;
 
     @Test
-    @DisplayName("요청을 접수 순서 그대로 종류 · 대상 · 제목 · 접수 일시(한국 시각) · 강조로 돌려준다")
+    @DisplayName("요청을 접수 순서 그대로 종류 · 대상 · 제목 · 접수 일시(한국 시각) · 기한 · 강조로 돌려준다")
     void returnsItems() throws Exception {
         given(getAdminWorkQueueUseCase.getWorkQueue()).willReturn(new AdminWorkQueueResult(List.of(
                 new AdminWorkQueueResult.Item(AdminWorkKind.ORGANIZER_APPLICATION, 3, "극단 열두달",
-                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 15, 10, 0)), true),
+                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 15, 10, 0)), LocalDate.of(2026, 10, 20), true),
                 new AdminWorkQueueResult.Item(AdminWorkKind.ORGANIZER_APPLICATION, 4, "늦여름",
-                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 16, 18, 0)), false))));
+                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 16, 18, 0)), null, false))));
 
         mockMvc.perform(get(WORK_QUEUE_PATH).with(loggedInAsAdmin(4, AdminGrade.ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"items": [
                           {"kind": "ORGANIZER_APPLICATION", "targetId": 3, "title": "극단 열두달",
-                           "receivedAt": "2026-10-15T10:00:00+09:00", "highlighted": true},
+                           "receivedAt": "2026-10-15T10:00:00+09:00", "dueDate": "2026-10-20", "highlighted": true},
                           {"kind": "ORGANIZER_APPLICATION", "targetId": 4, "title": "늦여름",
-                           "receivedAt": "2026-10-16T18:00:00+09:00", "highlighted": false}
+                           "receivedAt": "2026-10-16T18:00:00+09:00", "dueDate": null, "highlighted": false}
                         ]}""", JsonCompareMode.STRICT));
     }
 
@@ -73,7 +74,7 @@ class AdminWorkQueueControllerTest {
     void everyKindHasApiName(AdminWorkKind kind) throws Exception {
         given(getAdminWorkQueueUseCase.getWorkQueue()).willReturn(new AdminWorkQueueResult(List.of(
                 new AdminWorkQueueResult.Item(kind, 5, "극단 열두달 → 열두달 프로젝트",
-                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 15, 10, 0)), false))));
+                        KoreanTime.toInstant(LocalDateTime.of(2026, 10, 15, 10, 0)), null, false))));
 
         mockMvc.perform(get(WORK_QUEUE_PATH).with(loggedInAsAdmin(4, AdminGrade.ADMIN)))
                 .andExpect(status().isOk())
