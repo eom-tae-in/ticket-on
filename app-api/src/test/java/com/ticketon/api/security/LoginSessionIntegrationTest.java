@@ -108,6 +108,26 @@ class LoginSessionIntegrationTest {
     }
 
     @Test
+    @DisplayName("탭 두 개가 같은 세션에 같은 이름의 값을 처음으로 함께 넣어도 실패하지 않는다 — CSRF 토큰을 동시에 받는 경우")
+    void concurrentFirstWritesOfSameAttribute() throws Exception {
+        logIn(AccountKind.AUDIENCE, 102);
+        String sessionId = sessionRepository.findByPrincipalName("AUDIENCE:102").values().iterator().next().getId();
+
+        writeFromTwoTabs(sessionRepository, sessionId);
+
+        assertThat(sessionRepository.findById(sessionId).<String>getAttribute("token")).isEqualTo("나중 탭");
+    }
+
+    private static <S extends Session> void writeFromTwoTabs(FindByIndexNameSessionRepository<S> repository, String sessionId) {
+        S first = repository.findById(sessionId);
+        S second = repository.findById(sessionId);
+        first.setAttribute("token", "먼저 탭");
+        second.setAttribute("token", "나중 탭");
+        repository.save(first);
+        repository.save(second);
+    }
+
+    @Test
     @DisplayName("비활성 만료는 관객 30일, 운영진 · 관리자 30분이고, 검표 계정은 없다 (docs/01)")
     void idleTimeoutFollowsAccountKind() throws Exception {
         logIn(AccountKind.AUDIENCE, 301);

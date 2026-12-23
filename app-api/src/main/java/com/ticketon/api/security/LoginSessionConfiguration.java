@@ -8,6 +8,7 @@ import org.springframework.boot.web.server.Cookie.SameSite;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCustomizer;
 import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.session.web.http.CookieSerializer;
 import org.springframework.session.web.http.DefaultCookieSerializer;
@@ -25,6 +26,15 @@ public class LoginSessionConfiguration {
     @Bean
     public SessionTimeout loginSessionTimeout() {
         return () -> TimePolicy.STAFF_AND_ADMIN_LOGIN_IDLE_TIMEOUT;
+    }
+
+    /**
+     * 같은 세션의 요청 둘이 같은 이름의 값을 처음으로 함께 저장하면 나중 값을 남긴다(PostgreSQL의 ON CONFLICT).
+     * 기본값은 중복 키 오류로 500이 된다 — 로그인 직후 탭 두 개가 CSRF 토큰을 받을 때 생긴다.
+     */
+    @Bean
+    public PostgreSqlJdbcIndexedSessionRepositoryCustomizer concurrentAttributeWrites() {
+        return new PostgreSqlJdbcIndexedSessionRepositoryCustomizer();
     }
 
     /**
