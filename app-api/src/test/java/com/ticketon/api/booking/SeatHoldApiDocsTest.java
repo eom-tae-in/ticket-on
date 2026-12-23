@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ticketon.api.security.SecurityConfiguration;
+import com.ticketon.application.booking.port.in.CancelUnconfirmedTicketsUseCase;
 import com.ticketon.application.booking.port.in.ChooseTicketQuantityUseCase;
+import com.ticketon.application.booking.port.in.ConfirmRegularPriceUseCase;
 import com.ticketon.application.booking.port.in.GetSeatHoldUseCase;
 import com.ticketon.application.booking.port.in.GetSeatSelectionUseCase;
 import com.ticketon.application.booking.port.in.HoldSeatUseCase;
@@ -55,6 +57,12 @@ class SeatHoldApiDocsTest {
     @MockitoBean
     private ChooseTicketQuantityUseCase chooseTicketQuantityUseCase;
 
+    @MockitoBean
+    private ConfirmRegularPriceUseCase confirmRegularPriceUseCase;
+
+    @MockitoBean
+    private CancelUnconfirmedTicketsUseCase cancelUnconfirmedTicketsUseCase;
+
     @Test
     @DisplayName("시작 · 고르기 · 놓기 · 매수는 고른 것 전체를, 선택 화면은 구역과 좌석을 돌려준다")
     void operations() throws Exception {
@@ -67,6 +75,8 @@ class SeatHoldApiDocsTest {
                 .andExpect(jsonPath(HOLD + "/seats/{seatId}'].put" + response).value(holdSchema))
                 .andExpect(jsonPath(HOLD + "/seats/{seatId}'].delete" + response).value(holdSchema))
                 .andExpect(jsonPath(HOLD + "/quantity'].put" + response).value(holdSchema))
+                .andExpect(jsonPath(HOLD + "/regular-price/confirm'].post" + response).value(holdSchema))
+                .andExpect(jsonPath(HOLD + "/regular-price/cancel'].post" + response).value(holdSchema))
                 .andExpect(jsonPath(HOLD + "/seat-selection'].get" + response).value("#/components/schemas/SeatSelectionResponse"));
     }
 

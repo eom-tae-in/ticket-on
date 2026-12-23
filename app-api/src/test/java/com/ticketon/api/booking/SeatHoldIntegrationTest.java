@@ -42,7 +42,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 서버 전체를 진짜 PostgreSQL로 띄우고 실제 HTTP 요청으로 좌석 · 매수 선택을 돌린다(#71 완료 조건). 극단 새벽(docs/15 박정훈)의 연극 — 이틀 저녁 회차, R석 2열 4번
+ * 서버 전체를 진짜 PostgreSQL로 띄우고 실제 HTTP 요청으로 좌석 · 매수 선택을 돌린다(#71 · #72 완료 조건). 극단 새벽(docs/15 박정훈)의 연극 — 이틀 저녁 회차, R석 2열 4번
  * 여덟 자리와 스탠딩 세 자리. 관객은 김서연과 친구들이다. Docker가 없는 환경에서는 건너뛴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -255,9 +255,7 @@ class SeatHoldIntegrationTest {
     @Test
     @DisplayName("조기예매가 한 자리 남았으면 첫 자리는 할인가, 둘째 자리는 정가다. 할인 자리를 놓으면 몫을 남은 자리가 이어받고 사용 수는 줄지 않는다")
     void earlyBirdShare() throws Exception {
-        junghoon.send("POST", eventPath + "/early-birds", Map.of("discount", Map.of("method", "RATE", "value", 30),
-                "period", Map.of("startsAt", "2026-01-01T00:00:00+09:00", "endsAt", "2027-05-01T00:00:00+09:00"), "quantity", 1,
-                "singleSessionExcluded", false, "excludedZoneIds", List.of(), "excludedBundleProductIds", List.of()), 201);
+        addEarlyBirdOfOne();
         openSales();
         Browser seoyeon = audience();
         long hold = start(seoyeon, saturday).get("holdId").asLong();
@@ -275,6 +273,70 @@ class SeatHoldIntegrationTest {
         assertThat(one.get("totalPrice").asLong()).isEqualTo(35_000);
         assertThat(one.get("awaitsRegularPriceConfirmation").asBoolean()).isFalse();
         assertThat(count("SELECT claimed_count FROM early_bird WHERE event_id = ?")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("방금 마감된 조기예매 — [계속]이면 정가로 확정돼 다음 좌석은 묻지 않고, [좌석 취소]면 묻던 좌석만 풀린다")
+    void regularPriceAnswer() throws Exception {
+        addEarlyBirdOfOne();
+        openSales();
+        Browser seoyeon = audience();
+        long hold = start(seoyeon, saturday).get("holdId").asLong();
+        seoyeon.send("PUT", seatPath(hold, seats.get(0)), null, 200);
+        seoyeon.send("PUT", seatPath(hold, seats.get(1)), null, 200);
+
+        JsonNode cancelled = seoyeon.send("POST", "/api/audience/seat-holds/" + hold + "/regular-price/cancel", null, 200);
+
+        assertThat(cancelled.get("totalPrice").asLong()).isEqualTo(35_000);
+        assertThat(cancelled.get("awaitsRegularPriceConfirmation").asBoolean()).isFalse();
+        assertThat(heldSeats()).isEqualTo(1);
+
+        seoyeon.send("PUT", seatPath(hold, seats.get(1)), null, 200);
+        JsonNode confirmed = seoyeon.send("POST", "/api/audience/seat-holds/" + hold + "/regular-price/confirm", null, 200);
+        assertThat(confirmed.get("totalPrice").asLong()).isEqualTo(85_000);
+        assertThat(confirmed.get("awaitsRegularPriceConfirmation").asBoolean()).isFalse();
+        assertThat(seoyeon.send("PUT", seatPath(hold, seats.get(2)), null, 200).get("awaitsRegularPriceConfirmation").asBoolean()).isFalse();
+        assertThat(count("SELECT claimed_count FROM early_bird WHERE event_id = ?")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("시간이 끝난 뒤의 요청은 시간 초과로 막히고, 정리 작업이 돌기 전이라도 다른 관객이 그 자리를 바로 잡는다")
+    void expiredHold() throws Exception {
+        openSales();
+        Browser seoyeon = audience();
+        long hold = start(seoyeon, saturday).get("holdId").asLong();
+        seoyeon.send("PUT", seatPath(hold, seats.getFirst()), null, 200);
+        jdbcTemplate.update("UPDATE seat_hold SET expires_at = now() - interval '1 second' WHERE id = ?", hold);
+
+        for (String path : List.of("/seats/" + seats.get(1), "/seats/" + seats.getFirst())) {
+            JsonNode refused = seoyeon.send("PUT", "/api/audience/seat-holds/" + hold + path, null, 409);
+            assertThat(refused.get("code").asString()).isEqualTo("SEAT_HOLD_EXPIRED");
+            assertThat(refused.get("message").asString()).isEqualTo("시간이 초과되어 좌석이 해제되었습니다");
+        }
+        Browser friend = audience();
+        long friendHold = start(friend, saturday).get("holdId").asLong();
+        assertThat(friend.send("PUT", seatPath(friendHold, seats.getFirst()), null, 200).get("tickets")).hasSize(1);
+        assertThat(seoyeon.send("GET", "/api/audience/seat-holds/" + hold, null, 409).get("code").asString()).isEqualTo("SEAT_HOLD_EXPIRED");
+        assertThat(start(seoyeon, saturday).get("tickets")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("결제창을 연 관객의 자리는 시간이 지났어도 다른 관객이 잡지 못한다")
+    void paymentKeepsSeat() throws Exception {
+        openSales();
+        Browser seoyeon = audience();
+        long hold = start(seoyeon, saturday).get("holdId").asLong();
+        chooseStanding(seoyeon, hold, 3, 200);
+        jdbcTemplate.update("UPDATE seat_hold SET timer_stage = 'PAYMENT', selection_time_left_millis = 1000, "
+                + "expires_at = now() - interval '1 minute' WHERE id = ?", hold);
+        Browser friend = audience();
+        long friendHold = start(friend, saturday).get("holdId").asLong();
+
+        assertThat(chooseStanding(friend, friendHold, 1, 409).get("code").asString()).isEqualTo("REMAINING_NOT_ENOUGH");
+
+        jdbcTemplate.update("UPDATE seat_hold SET timer_stage = 'SEAT_SELECTION', selection_time_left_millis = NULL WHERE id = ?", hold);
+        assertThat(chooseStanding(friend, friendHold, 1, 200).get("tickets")).hasSize(1);
+        assertThat(heldCount(saturday)).isEqualTo(1);
     }
 
     @Test
@@ -334,6 +396,13 @@ class SeatHoldIntegrationTest {
 
         new Browser().send("POST", holdsPath(), Map.of("sessionIds", List.of(saturday)), 401);
         assertThat(junghoon.exchange("POST", holdsPath(), Map.of("sessionIds", List.of(saturday))).statusCode()).isIn(401, 403);
+    }
+
+    /** 30% 할인, 한 장. */
+    private void addEarlyBirdOfOne() throws Exception {
+        junghoon.send("POST", eventPath + "/early-birds", Map.of("discount", Map.of("method", "RATE", "value", 30),
+                "period", Map.of("startsAt", "2026-01-01T00:00:00+09:00", "endsAt", "2027-05-01T00:00:00+09:00"), "quantity", 1,
+                "singleSessionExcluded", false, "excludedZoneIds", List.of(), "excludedBundleProductIds", List.of()), 201);
     }
 
     private void openSales() throws Exception {
