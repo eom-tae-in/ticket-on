@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+// 글꼴 파일을 화면과 함께 배포한다(IBM Plex Sans KR · Mono). 글자 범위별로 나뉘어 있어 화면에 나온 글자만 내려받는다
+import "@fontsource/ibm-plex-sans-kr/400.css";
+import "@fontsource/ibm-plex-sans-kr/500.css";
+import "@fontsource/ibm-plex-sans-kr/600.css";
+import "@fontsource/ibm-plex-sans-kr/700.css";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,7 +20,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body>{children}</body>
+      <body className="font-sans">{children}</body>
     </html>
   );
 }
