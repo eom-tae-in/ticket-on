@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException
 import com.ticketon.domain.policy.TimePolicy;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -78,6 +79,20 @@ class StaffEmailVerificationTokenTest {
             assertRejected(() -> token.verify(account, ISSUED_AT.plus(Duration.ofHours(24))),
                     AccountErrorCode.EMAIL_VERIFICATION_LINK_EXPIRED);
             assertThat(account.status()).isEqualTo(StaffAccountStatus.PENDING_VERIFICATION);
+        }
+
+        @Test
+        @DisplayName("새 링크로 대체된 앞의 링크는 유효 시간 안이든 밖이든 '더 최근에 보낸 링크' 문구다 — 이미 인증한 계정이면 '이미 인증'이 먼저다")
+        void rejectsReplacedLink() {
+            Instant replacedAt = ISSUED_AT.plus(Duration.ofHours(1));
+            StaffEmailVerificationToken replaced = new StaffEmailVerificationToken(TOKEN_VALUE, ACCOUNT_ID, ISSUED_AT,
+                    ISSUED_AT.plus(Duration.ofHours(24)), Optional.of(replacedAt));
+
+            assertRejected(() -> replaced.verify(storedPendingAccount(ACCOUNT_ID), replacedAt),
+                    AccountErrorCode.EMAIL_VERIFICATION_LINK_REPLACED);
+            assertRejected(() -> replaced.verify(storedPendingAccount(ACCOUNT_ID), ISSUED_AT.plus(Duration.ofDays(2))),
+                    AccountErrorCode.EMAIL_VERIFICATION_LINK_REPLACED);
+            assertRejected(() -> replaced.verify(storedActiveAccount(ACCOUNT_ID), replacedAt), AccountErrorCode.EMAIL_ALREADY_VERIFIED);
         }
 
         @Test

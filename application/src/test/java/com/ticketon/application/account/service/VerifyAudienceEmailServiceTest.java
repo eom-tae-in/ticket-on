@@ -124,13 +124,14 @@ class VerifyAudienceEmailServiceTest {
     }
 
     @Test
-    @DisplayName("발급한 적 없는 링크면 '인증 링크가 올바르지 않습니다'")
+    @DisplayName("발급한 적 없는 링크면 '사용할 수 없는 인증 링크입니다'")
     void rejectsUnknownToken() {
         assertThatExceptionOfType(NotFoundException.class)
                 .isThrownBy(() -> service.verifyEmail(new VerifyAudienceEmailCommand("unknownAAAAAAAAAAAAAAAAAAAAAAAAA")))
                 .extracting(DomainException::errorCode)
                 .isEqualTo(AccountErrorCode.EMAIL_VERIFICATION_LINK_NOT_FOUND);
-        assertThat(AccountErrorCode.EMAIL_VERIFICATION_LINK_NOT_FOUND.message()).isEqualTo("인증 링크가 올바르지 않습니다.");
+        assertThat(AccountErrorCode.EMAIL_VERIFICATION_LINK_NOT_FOUND.message())
+                .isEqualTo("사용할 수 없는 인증 링크입니다. 가입한 지 24시간이 지났다면 다시 가입해 주세요.");
         assertThat(sendNotificationUseCase.sentCommands()).isEmpty();
     }
 }

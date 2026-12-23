@@ -13,8 +13,9 @@ import com.ticketon.domain.error.RuleViolationException;
 public interface LogInStaffUseCase {
 
     /**
-     * @throws RuleViolationException 그 이메일의 운영진 로그인이 없거나, 비밀번호가 틀렸거나, 인증 대기·탈퇴 계정이면 —
+     * @throws RuleViolationException 그 이메일의 운영진 로그인이 없거나, 비밀번호가 틀렸거나, 탈퇴한 계정이면 —
      *                                까닭과 상관없이 같은 코드·문구(STAFF_LOGIN_FAILED)다. 가입 여부가 드러나지 않게.
+     *                                비밀번호까지 맞은 인증 대기 계정이면 STAFF_LOGIN_EMAIL_NOT_VERIFIED다.
      */
     LogInStaffResult logIn(LogInStaffCommand command);
 }

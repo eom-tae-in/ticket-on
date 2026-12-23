@@ -9,6 +9,7 @@ import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.StaffAccount;
+import com.ticketon.domain.account.StaffAccountStatus;
 import com.ticketon.domain.error.RuleViolationException;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -21,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
  * <b>실패는 관객 로그인과 같은 방식으로 한 가지로 알린다</b>({@link AccountErrorCode#STAFF_LOGIN_FAILED}). 문구뿐 아니라 걸리는 시간도
  * 같게 한다: 계정이 없으면 비교할 해시가 없어도 같은 만큼 시간을 들이고({@link PasswordHashPort#simulateMatching}), 상태는 비밀번호가
  * 맞은 뒤에 본다. 어느 경우에나 해시 비교는 꼭 한 번이다. 까닭은 로그에만 남긴다.
+ * 비밀번호까지 맞은 인증 대기 계정에만 인증이 필요하다고 따로 알린다({@link AccountErrorCode#STAFF_LOGIN_EMAIL_NOT_VERIFIED}).
  */
 @Service
 public class LogInStaffService implements LogInStaffUseCase {
@@ -45,6 +47,9 @@ public class LogInStaffService implements LogInStaffUseCase {
         long accountId = account.id().orElseThrow(() -> new IllegalStateException("저장소에서 읽은 운영진 계정에 id가 없습니다"));
         if (!passwordHashPort.matches(command.password(), account.passwordHash())) {
             throw loginFailed("운영진 계정 " + accountId + " 비밀번호 틀림");
+        }
+        if (account.status() == StaffAccountStatus.PENDING_VERIFICATION) {
+            throw new RuleViolationException(AccountErrorCode.STAFF_LOGIN_EMAIL_NOT_VERIFIED, "운영진 계정 " + accountId);
         }
         if (!account.canLogIn()) {
             throw loginFailed("운영진 계정 " + accountId + " 로그인할 수 없는 상태: " + account.status());

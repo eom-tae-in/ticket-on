@@ -11,6 +11,7 @@ import com.ticketon.domain.policy.TimePolicy;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -78,7 +79,22 @@ class EmailVerificationTokenTest {
             assertRejected(() -> token.verify(account, ISSUED_AT.plus(Duration.ofHours(24))),
                     AccountErrorCode.EMAIL_VERIFICATION_LINK_EXPIRED);
             assertThat(account.status()).isEqualTo(AudienceAccountStatus.PENDING_VERIFICATION);
-            assertThat(AccountErrorCode.EMAIL_VERIFICATION_LINK_EXPIRED.message()).isEqualTo("인증 링크의 유효 시간이 지났습니다.");
+            assertThat(AccountErrorCode.EMAIL_VERIFICATION_LINK_EXPIRED.message())
+                    .isEqualTo("인증 링크의 유효 시간이 지났습니다. 인증 메일을 다시 받아 주세요.");
+        }
+
+        @Test
+        @DisplayName("새 링크로 대체된 앞의 링크는 유효 시간 안이든 밖이든 '더 최근에 보낸 링크' 문구다 — 이미 인증한 계정이면 '이미 인증'이 먼저다")
+        void rejectsReplacedLink() {
+            Instant replacedAt = ISSUED_AT.plus(Duration.ofHours(1));
+            EmailVerificationToken replaced = new EmailVerificationToken(TOKEN_VALUE, ACCOUNT_ID, ISSUED_AT,
+                    ISSUED_AT.plus(Duration.ofHours(24)), Optional.of(replacedAt));
+
+            assertRejected(() -> replaced.verify(pendingAccount(), replacedAt),
+                    AccountErrorCode.EMAIL_VERIFICATION_LINK_REPLACED);
+            assertRejected(() -> replaced.verify(pendingAccount(), ISSUED_AT.plus(Duration.ofDays(2))),
+                    AccountErrorCode.EMAIL_VERIFICATION_LINK_REPLACED);
+            assertRejected(() -> replaced.verify(activeAccount(), replacedAt), AccountErrorCode.EMAIL_ALREADY_VERIFIED);
         }
 
         @Test
@@ -117,11 +133,11 @@ class EmailVerificationTokenTest {
     @Test
     @DisplayName("값이 비었거나, 계정 id가 0 이하이거나, 끝나는 일시가 보낸 일시보다 늦지 않으면 거부한다")
     void rejectsInvalidValues() {
-        assertThatThrownBy(() -> new EmailVerificationToken(" ", ACCOUNT_ID, ISSUED_AT, ISSUED_AT.plusSeconds(1)))
+        assertThatThrownBy(() -> new EmailVerificationToken(" ", ACCOUNT_ID, ISSUED_AT, ISSUED_AT.plusSeconds(1), Optional.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EmailVerificationToken(TOKEN_VALUE, 0, ISSUED_AT, ISSUED_AT.plusSeconds(1)))
+        assertThatThrownBy(() -> new EmailVerificationToken(TOKEN_VALUE, 0, ISSUED_AT, ISSUED_AT.plusSeconds(1), Optional.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new EmailVerificationToken(TOKEN_VALUE, ACCOUNT_ID, ISSUED_AT, ISSUED_AT))
+        assertThatThrownBy(() -> new EmailVerificationToken(TOKEN_VALUE, ACCOUNT_ID, ISSUED_AT, ISSUED_AT, Optional.empty()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

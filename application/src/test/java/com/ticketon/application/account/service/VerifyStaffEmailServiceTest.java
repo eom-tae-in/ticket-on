@@ -109,7 +109,7 @@ class VerifyStaffEmailServiceTest {
     }
 
     @Test
-    @DisplayName("발급한 적 없는 링크면 '인증 링크가 올바르지 않습니다'")
+    @DisplayName("발급한 적 없는 링크면 '사용할 수 없는 인증 링크입니다'")
     void rejectsUnknownToken() {
         assertThatExceptionOfType(NotFoundException.class)
                 .isThrownBy(() -> service.verifyEmail(new VerifyStaffEmailCommand("unknownAAAAAAAAAAAAAAAAAAAAAAAAA")))

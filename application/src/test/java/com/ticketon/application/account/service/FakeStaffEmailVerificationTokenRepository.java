@@ -2,6 +2,7 @@ package com.ticketon.application.account.service;
 
 import com.ticketon.application.account.port.out.StaffEmailVerificationTokenRepository;
 import com.ticketon.domain.account.StaffEmailVerificationToken;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,13 @@ final class FakeStaffEmailVerificationTokenRepository implements StaffEmailVerif
     @Override
     public void add(StaffEmailVerificationToken token) {
         tokens.add(token);
+    }
+
+    @Override
+    public void replaceTokensOf(long staffAccountId, Instant replacedAt) {
+        tokens.replaceAll(token -> token.staffAccountId() != staffAccountId || token.replacedAt().isPresent() ? token
+                : new StaffEmailVerificationToken(token.value(), token.staffAccountId(), token.issuedAt(), token.expiresAt(),
+                        Optional.of(replacedAt)));
     }
 
     @Override

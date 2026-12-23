@@ -12,7 +12,7 @@ import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
 /**
- * 운영진 로그인 이메일 인증 링크 저장소(staff_email_verification_token — V5) 어댑터.
+ * 운영진 로그인 이메일 인증 링크 저장소(staff_email_verification_token — V5, V31) 어댑터.
  */
 @Component
 public class StaffEmailVerificationTokenPersistenceAdapter implements StaffEmailVerificationTokenRepository {
@@ -30,6 +30,16 @@ public class StaffEmailVerificationTokenPersistenceAdapter implements StaffEmail
                 .set(STAFF_EMAIL_VERIFICATION_TOKEN.STAFF_ACCOUNT_ID, token.staffAccountId())
                 .set(STAFF_EMAIL_VERIFICATION_TOKEN.ISSUED_AT, toDatabaseTime(token.issuedAt()))
                 .set(STAFF_EMAIL_VERIFICATION_TOKEN.EXPIRES_AT, toDatabaseTime(token.expiresAt()))
+                .set(STAFF_EMAIL_VERIFICATION_TOKEN.REPLACED_AT, token.replacedAt().map(this::toDatabaseTime).orElse(null))
+                .execute();
+    }
+
+    @Override
+    public void replaceTokensOf(long staffAccountId, Instant replacedAt) {
+        dsl.update(STAFF_EMAIL_VERIFICATION_TOKEN)
+                .set(STAFF_EMAIL_VERIFICATION_TOKEN.REPLACED_AT, toDatabaseTime(replacedAt))
+                .where(STAFF_EMAIL_VERIFICATION_TOKEN.STAFF_ACCOUNT_ID.eq(staffAccountId))
+                .and(STAFF_EMAIL_VERIFICATION_TOKEN.REPLACED_AT.isNull())
                 .execute();
     }
 
@@ -39,7 +49,8 @@ public class StaffEmailVerificationTokenPersistenceAdapter implements StaffEmail
                 .where(STAFF_EMAIL_VERIFICATION_TOKEN.TOKEN.eq(value))
                 .fetchOptional()
                 .map(token -> new StaffEmailVerificationToken(token.getToken(), token.getStaffAccountId(),
-                        token.getIssuedAt().toInstant(), token.getExpiresAt().toInstant()));
+                        token.getIssuedAt().toInstant(), token.getExpiresAt().toInstant(),
+                        Optional.ofNullable(token.getReplacedAt()).map(OffsetDateTime::toInstant)));
     }
 
     @Override

@@ -121,10 +121,12 @@ class StaffEmailVerificationTokenPersistenceAdapterTest {
                 SIGNUP_TIME);
         long anotherAccountId = new StaffAccountPersistenceAdapter(dsl).add(another).id().getAsLong();
         adapter.add(StaffEmailVerificationToken.issue(TOKEN_VALUE, staffAccountId, SIGNUP_TIME));
+        adapter.replaceTokensOf(staffAccountId, SIGNUP_TIME.plusSeconds(60));
         adapter.add(StaffEmailVerificationToken.issue("staffBBBBBBBBBBBBBBBBBBBBBBBBBBB", staffAccountId,
                 SIGNUP_TIME.plusSeconds(60)));
         adapter.add(StaffEmailVerificationToken.issue("staffCCCCCCCCCCCCCCCCCCCCCCCCCCC", anotherAccountId, SIGNUP_TIME));
 
+        assertThat(adapter.findByValue(TOKEN_VALUE).orElseThrow().replacedAt()).contains(SIGNUP_TIME.plusSeconds(60));
         assertThat(adapter.deleteAllOf(staffAccountId)).isEqualTo(2);
 
         assertThat(adapter.findByValue(TOKEN_VALUE)).isEmpty();
