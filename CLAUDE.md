@@ -6,6 +6,7 @@
 
 - **정책·규칙**: `docs/` 기획 문서. 기능을 만들기 전에 해당 문서를 읽는다. 처음이면 `docs/README.md` → `docs/14-domain-model.md` → `docs/02-event-model.md` → `docs/07-ticket.md` 순서.
 - **화면**: Figma https://www.figma.com/design/LUBGZagmOrFkLjX892hEUT (페이지: 관객 / 검표 / 주최 / 관리자, 컴포넌트·토큰 페이지 따로)
+- **화면별 주소와 Figma 위치**: `docs/17-screens.md`
 - **기술 스택·구조**: `docs/16-architecture.md`
 - 문서와 Figma가 다르거나, 어디에도 없는 판단이 필요하면 **임의로 정하지 말고 사용자에게 묻는다.**
 
