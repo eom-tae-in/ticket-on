@@ -46,6 +46,13 @@ public class NotificationInboxPersistenceAdapter implements NotificationInboxRep
     }
 
     @Override
+    public int deleteSentBefore(Instant retainedFrom) {
+        return dsl.deleteFrom(AUDIENCE_NOTIFICATION_INBOX)
+                .where(AUDIENCE_NOTIFICATION_INBOX.SENT_AT.lt(toTimestamp(retainedFrom)))
+                .execute();
+    }
+
+    @Override
     public List<InboxNotification> findByAudienceAccountId(long audienceAccountId) {
         return dsl.selectFrom(AUDIENCE_NOTIFICATION_INBOX)
                 .where(AUDIENCE_NOTIFICATION_INBOX.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))

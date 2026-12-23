@@ -1,6 +1,9 @@
 package com.ticketon.domain.notification;
 
+import com.ticketon.common.KoreanTime;
+import com.ticketon.domain.policy.RecordRetentionPolicy;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
@@ -15,7 +18,7 @@ import java.util.OptionalLong;
  * <b>읽음은 목록 안에서만 구분한다.</b> 알림함을 열어 처음 본 순간 읽음이 되고({@link #markSeen}), "지난번에 본 뒤 새로 온 것"만
  * 새로 온 것이다({@link #isNew}). 안 읽은 개수(탭 배지)는 두지 않는다(docs/12, docs/99 D "알림함 읽음 표시").
  * <p>
- * 보관 기간은 아직 정하지 않았다(#32). 저장소에서 다시 읽을 때는 {@link #restore}를 쓴다. 저장 전 줄은 id가 없다.
+ * 받은 날부터 1년이 지나면 지운다({@link #retainedFrom}). 저장소에서 다시 읽을 때는 {@link #restore}를 쓴다. 저장 전 줄은 id가 없다.
  */
 public final class InboxNotification {
 
@@ -68,6 +71,14 @@ public final class InboxNotification {
             throw new IllegalArgumentException("알림함 id는 1 이상이어야 합니다: " + id);
         }
         return new InboxNotification(id, audienceAccountId, kind, content, sentAt, firstSeenAt);
+    }
+
+    /**
+     * 그날(한국 날짜) 보관하는 가장 이른 알림의 시각 — 받은 날부터 1년({@link RecordRetentionPolicy#NOTIFICATION_INBOX_RETENTION})이 지난 알림은 이보다
+     * 앞서고, 지운다. 2026-10-15에 받은 알림은 2027-10-15까지 보관하고 10-16에 지운다.
+     */
+    public static Instant retainedFrom(LocalDate today) {
+        return KoreanTime.startOfDay(today.minus(RecordRetentionPolicy.NOTIFICATION_INBOX_RETENTION));
     }
 
     /** 새로 온 것인지 — 지난번에 알림함을 연 뒤에 쌓여 아직 한 번도 보지 않았는지. 목록에서 굵게(점 표시) 보인다. */

@@ -3,7 +3,7 @@ package com.ticketon.batch.event;
 import com.ticketon.application.event.port.in.PurgeExpiredEventChangeHistoryResult;
 import com.ticketon.application.event.port.in.PurgeExpiredEventChangeHistoryUseCase;
 import com.ticketon.common.KoreanTime;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.LocalTime;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,7 +13,7 @@ import org.springframework.scheduling.support.CronTrigger;
 import org.springframework.stereotype.Component;
 
 /**
- * 보관 기간이 지난 행사 변경 이력 삭제 작업 — 매일 {@link ProposedPolicy#EVENT_CHANGE_HISTORY_PURGE_RUN_TIME}(한국 시각)에
+ * 보관 기간이 지난 행사 변경 이력 삭제 작업 — 매일 {@link TimePolicy#EXPIRED_RECORD_PURGE_RUN_TIME}(한국 시각)에
  * {@link PurgeExpiredEventChangeHistoryUseCase}를 부른다(docs/03 "보관은 행사가 끝난 날부터 6개월", docs/04 "행사가 끝난 뒤 일어나는 일 — 6개월").
  * <p>
  * 들어오는 어댑터라 유스케이스를 부르기만 한다 — 어느 행사의 보관 기간이 지났는지(행사가 끝난 날 + 6개월, 한국 날짜), 무엇을 지우는지는 유스케이스가
@@ -40,7 +40,7 @@ public class EventChangeHistoryPurgeJob implements SchedulingConfigurer {
 
     /** 매일 그 시각(한국 시각)에 깨우는 시각표. */
     static CronTrigger trigger() {
-        LocalTime runTime = ProposedPolicy.EVENT_CHANGE_HISTORY_PURGE_RUN_TIME;
+        LocalTime runTime = TimePolicy.EXPIRED_RECORD_PURGE_RUN_TIME;
         String everyDay = "%d %d %d * * *".formatted(runTime.getSecond(), runTime.getMinute(), runTime.getHour());
         return new CronTrigger(everyDay, KoreanTime.ZONE);
     }

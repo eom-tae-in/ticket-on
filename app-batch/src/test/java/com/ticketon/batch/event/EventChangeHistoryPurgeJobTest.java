@@ -24,7 +24,7 @@ class EventChangeHistoryPurgeJobTest {
     });
 
     @Test
-    @DisplayName("매일 오전 4시(한국 시각 — 제안값)에 깨운다 — 3:59면 그날 4시, 4시가 지났으면 다음 날 4시")
+    @DisplayName("매일 오전 4시(한국 시각)에 깨운다 — 3:59면 그날 4시, 4시가 지났으면 다음 날 4시")
     void runsEveryDayAtFourInKorea() {
         assertThat(nextRunAfter(LocalDateTime.of(2027, 4, 15, 3, 59)))
                 .isEqualTo(KoreanTime.toInstant(LocalDateTime.of(2027, 4, 15, 4, 0)));

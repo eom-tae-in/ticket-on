@@ -89,6 +89,19 @@ class NotificationSendRecordPersistenceAdapterTest {
     }
 
     @Test
+    @DisplayName("그 시각보다 먼저 보낸 이력만 지운다")
+    void deletesSentBefore() {
+        Instant retainedFrom = Instant.parse("2026-10-15T15:00:00Z");
+        adapter.add(new NotificationSendRecord(NotificationKind.BOOKING_COMPLETED, NotificationChannel.EMAIL, "seoyun@example.com",
+                SendResult.success(), retainedFrom.minusSeconds(1)));
+        adapter.add(new NotificationSendRecord(NotificationKind.BOOKING_COMPLETED, NotificationChannel.EMAIL, "seoyun@example.com",
+                SendResult.success(), retainedFrom));
+
+        assertThat(adapter.deleteSentBefore(retainedFrom)).isEqualTo(1);
+        assertThat(dsl.fetchCount(NOTIFICATION_SEND_RECORD)).isEqualTo(1);
+    }
+
+    @Test
     @DisplayName("실패인데 사유가 없는 줄은 표가 받지 않는다")
     void failureWithoutReasonRejected() {
         assertThatThrownBy(() -> dsl.insertInto(NOTIFICATION_SEND_RECORD)

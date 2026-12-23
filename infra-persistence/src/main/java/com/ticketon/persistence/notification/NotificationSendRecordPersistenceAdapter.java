@@ -4,6 +4,7 @@ import static com.ticketon.persistence.jooq.Tables.NOTIFICATION_SEND_RECORD;
 
 import com.ticketon.application.notification.port.out.NotificationSendRecordRepository;
 import com.ticketon.domain.notification.NotificationSendRecord;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
@@ -29,6 +30,13 @@ public class NotificationSendRecordPersistenceAdapter implements NotificationSen
                 .set(NOTIFICATION_SEND_RECORD.SUCCEEDED, record.succeeded())
                 .set(NOTIFICATION_SEND_RECORD.FAILURE_REASON, record.failureReason().orElse(null))
                 .set(NOTIFICATION_SEND_RECORD.SENT_AT, record.sentAt().atOffset(ZoneOffset.UTC))
+                .execute();
+    }
+
+    @Override
+    public int deleteSentBefore(Instant retainedFrom) {
+        return dsl.deleteFrom(NOTIFICATION_SEND_RECORD)
+                .where(NOTIFICATION_SEND_RECORD.SENT_AT.lt(retainedFrom.atOffset(ZoneOffset.UTC)))
                 .execute();
     }
 }
