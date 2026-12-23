@@ -6,6 +6,8 @@ const apiServerUrl = process.env.API_SERVER_URL ?? "http://localhost:8080";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // 서버에서 그리는 화면(shared/api/serverApi)도 같은 주소를 쓴다
+  env: { API_SERVER_URL: apiServerUrl },
   rewrites() {
     return [{ source: "/api/:path*", destination: `${apiServerUrl}/api/:path*` }];
   },
