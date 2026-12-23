@@ -24,7 +24,8 @@ import org.springframework.transaction.annotation.Transactional;
  *       없으므로 판매가 멈추고({@link BundleProduct#salesHalt}), 4단계 화면이 까닭을 보여 주최자가 날짜를 다시 고른다.</li>
  * </ul>
  * <b>발행한 유스케이스의 트랜잭션 안에서 동기로 돈다</b>(도메인 이벤트 규약, #42) — 함께 커밋되거나 함께 되돌려진다. 발행한 흐름이 이미 행사 줄을
- * FOR UPDATE로 쥐고 있어 가격 줄을 따로 잠그지 않는다. 바뀐 것이 없으면 쓰지 않는다.
+ * FOR UPDATE로 쥐고 있어 묶음권 줄은 따로 잠그지 않는다. 조기예매 줄은 관객의 선점이 행사 줄 없이 몫을 잡으므로 잠그고 읽는다. 바뀐 것이 없으면
+ * 쓰지 않는다.
  */
 @Component
 class PricingFollowsEventEdits {
@@ -55,7 +56,7 @@ class PricingFollowsEventEdits {
                 bundleProductRepository.update(bundleProduct);
             }
         }
-        for (EarlyBird earlyBird : earlyBirdRepository.findByEventId(notice.eventId()).all()) {
+        for (EarlyBird earlyBird : earlyBirdRepository.findByEventIdForUpdate(notice.eventId()).all()) {
             if (earlyBird.dropRemovedZone(notice.zoneId())) {
                 earlyBirdRepository.update(earlyBird);
             }
