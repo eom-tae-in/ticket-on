@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck } from "lucide-react";
+import type { ReactNode } from "react";
 import { QueryView } from "@/shared/layout/QueryView";
 import { eventsPage } from "@/shared/navigation/organizerPages";
 import { ButtonLink } from "@/shared/ui/Button";
@@ -10,6 +11,7 @@ import { BasicStep } from "./BasicStep";
 import { BookingStep } from "./BookingStep";
 import { EntranceStep } from "./EntranceStep";
 import { eventPartKey, getEventWizard, type EventPath, type EventWizard } from "./eventSetupApi";
+import { PricingStep } from "./PricingStep";
 import { ReviewStep } from "./ReviewStep";
 import { ScheduleStep } from "./ScheduleStep";
 import { SeatMapStep } from "./SeatMapStep";
@@ -17,16 +19,17 @@ import { NEW_EVENT_ID, type SetupStep } from "./setupSteps";
 
 export type StepProps = { path: EventPath; wizard: EventWizard };
 
-const STEPS = {
+const STEPS: Record<SetupStep, (props: StepProps) => ReactNode> = {
   BASIC_INFORMATION: BasicStep,
   SCHEDULE: ScheduleStep,
   SEATING: SeatMapStep,
+  PRICING: PricingStep,
   BOOKING_SETTINGS: BookingStep,
   ENTRANCES_AND_CHECKIN_ACCOUNTS: EntranceStep,
   REVIEW: ReviewStep,
 };
 
-type EventSetupProps = { organizerId: string; eventId: string; step: keyof typeof STEPS & SetupStep };
+type EventSetupProps = { organizerId: string; eventId: string; step: SetupStep };
 
 /** 행사 만들기의 한 단계 */
 export function EventSetup({ organizerId, eventId, step }: EventSetupProps) {

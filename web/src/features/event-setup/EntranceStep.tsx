@@ -12,7 +12,7 @@ import { TextField } from "@/shared/ui/TextField";
 import type { StepProps } from "./EventSetup";
 import { addEntrance, eventKey, eventPartKey, getEntrances, removeEntrance, renameEntrance, type Entrance } from "./eventSetupApi";
 import { FormDialog } from "./FormDialog";
-import { SetupFrame, StepSection, StepTitle } from "./SetupFrame";
+import { SectionNote, SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 
 /** 6단계 입구 */
 export function EntranceStep({ path, wizard }: StepProps) {
@@ -74,9 +74,7 @@ export function EntranceStep({ path, wizard }: StepProps) {
                   ))}
                 </ul>
               ) : (
-                <p className="rounded-lg border border-border-default bg-bg-subtle p-md text-body-small text-text-secondary">
-                  아직 입구가 없습니다. 정문, 2층 입구처럼 검표할 자리를 적어 주세요.
-                </p>
+                <SectionNote>아직 입구가 없습니다. 정문, 2층 입구처럼 검표할 자리를 적어 주세요.</SectionNote>
               )
             }
           </QueryView>

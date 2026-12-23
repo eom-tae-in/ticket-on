@@ -23,6 +23,17 @@ export type Seat = SeatBlock["seats"][number];
 export type SeatAttribute = Seat["attribute"];
 export type SeatingTemplate = Schemas["SeatingTemplateResponse"];
 export type NewZone = Schemas["AddZoneRequest"];
+export type Pricing = Schemas["PricingStepResponse"];
+export type SessionPrices = Pricing["sessions"][number];
+export type PriceAdjustment = Schemas["SessionPriceAdjustmentRequest"];
+export type Discount = Schemas["DiscountRequest"];
+export type DiscountPeriod = Schemas["DiscountPeriodRequest"];
+export type EarlyBird = Pricing["earlyBirds"][number];
+export type NewEarlyBird = Schemas["EarlyBirdRequest"];
+export type Coupon = Pricing["coupons"][number];
+export type NewCoupon = Schemas["IssueCouponRequest"];
+export type BundleProduct = Pricing["bundleProducts"][number];
+export type NewBundleProduct = Schemas["BundleProductRequest"];
 export type Entrance = Schemas["EntranceResponse"];
 export type SalesStartGap = Schemas["SalesStartGapResponse"];
 
@@ -223,6 +234,57 @@ export async function changeZone(path: EventPath & { zoneId: number }, body: Sch
 
 export async function removeZone(path: EventPath & { zoneId: number }): Promise<void> {
   await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/zones/{zoneId}", { params: { path } }));
+}
+
+export function getPricing(path: EventPath): Promise<Pricing> {
+  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/pricing", { params: { path } }));
+}
+
+export async function changePriceAdjustment(path: EventPath & { sessionId: number }, body: PriceAdjustment): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/schedule/sessions/{sessionId}/price-adjustment", {
+      params: { path },
+      body,
+    }),
+  );
+}
+
+export async function addEarlyBird(path: EventPath, body: NewEarlyBird): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/early-birds", { params: { path }, body }));
+}
+
+export async function changeEarlyBird(path: EventPath & { earlyBirdId: number }, body: NewEarlyBird): Promise<void> {
+  await call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/early-birds/{earlyBirdId}", { params: { path }, body }));
+}
+
+export async function removeEarlyBird(path: EventPath & { earlyBirdId: number }): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/early-birds/{earlyBirdId}", { params: { path } }));
+}
+
+export async function issueCoupon(path: EventPath, body: NewCoupon): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/coupons", { params: { path }, body }));
+}
+
+export async function changeCoupon(path: EventPath & { couponId: number }, body: Schemas["ChangeCouponRequest"]): Promise<void> {
+  await call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/coupons/{couponId}", { params: { path }, body }));
+}
+
+export async function removeCoupon(path: EventPath & { couponId: number }): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/coupons/{couponId}", { params: { path } }));
+}
+
+export async function addBundleProduct(path: EventPath, body: NewBundleProduct): Promise<void> {
+  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/bundle-products", { params: { path }, body }));
+}
+
+export async function changeBundleProduct(path: EventPath & { bundleProductId: number }, body: NewBundleProduct): Promise<void> {
+  await call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/bundle-products/{bundleProductId}", { params: { path }, body }),
+  );
+}
+
+export async function removeBundleProduct(path: EventPath & { bundleProductId: number }): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/bundle-products/{bundleProductId}", { params: { path } }));
 }
 
 export async function getEntrances(path: EventPath): Promise<Entrance[]> {
