@@ -152,6 +152,13 @@ public enum AccountErrorCode implements ErrorCode {
     OAUTH_LOGIN_EMAIL_NOT_VERIFIED("이메일 인증을 마쳐야 로그인할 수 있습니다. 가입할 때 받은 메일의 인증 링크를 열어 주세요."),
 
     /**
+     * 같은 계정에 같은 접속 주소로 이어서 여러 번 틀려 잠시 막혔다(docs/01 "로그인 시도 제한"). 관객 · 운영진 · 관리자 로그인이 함께 쓴다. 가입한
+     * 적 없는 이메일도 똑같이 막으므로 가입 여부가 드러나지 않는다.
+     */
+    LOGIN_TEMPORARILY_BLOCKED("로그인에 " + QuantityPolicy.LOGIN_FAILURE_LIMIT + "번 연속 실패해 "
+            + TimePolicy.LOGIN_BLOCK_DURATION.toMinutes() + "분 동안 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요."),
+
+    /**
      * 관리자 로그인 실패 — 그 이메일의 관리자 계정이 없거나 비밀번호가 틀렸다.
      * <p>
      * 관객 로그인 실패({@link #AUDIENCE_LOGIN_FAILED})와 같은 까닭으로 까닭마다 문구를 나누지 않는다. 관리자 계정은 최고 관리자가 발급해

@@ -100,6 +100,12 @@ public final class TimePolicy {
     /** 주최자 쪽 · 관리자 로그인 비활성 만료 — 돈과 개인정보를 다루는 화면이라 짧게 둔다. 검표 계정은 만료가 없다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "로그인 유지" */
     public static final Duration STAFF_AND_ADMIN_LOGIN_IDLE_TIMEOUT = Duration.ofMinutes(30);
 
+    /** 로그인을 이어서 여러 번 틀렸을 때 막는 시간. docs/01 "로그인 시도 제한", docs/99 C "로그인 시도 제한" */
+    public static final Duration LOGIN_BLOCK_DURATION = Duration.ofMinutes(15);
+
+    /** 로그인 시도 기록 보관 기간 — 접속 주소가 들어 있어 오래 두지 않는다. 지우면 이어서 틀린 횟수도 처음부터 센다. docs/99 C "로그인 시도 제한" */
+    public static final Duration LOGIN_ATTEMPT_RETENTION = Duration.ofHours(24);
+
     /** 가입 이메일 인증 링크 유효 시간 — 주최자 쪽 가입도 같다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "가입 이메일 인증 링크" */
     public static final Duration EMAIL_VERIFICATION_LINK_VALIDITY = Duration.ofHours(24);
 

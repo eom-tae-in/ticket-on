@@ -8,12 +8,15 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.ticketon.application.account.port.in.LogInStaffCommand;
 import com.ticketon.application.account.port.in.LogInStaffResult;
+import com.ticketon.common.MutableClock;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import com.ticketon.domain.error.RuleViolationException;
+import java.time.LocalDateTime;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,7 +33,10 @@ class LogInStaffServiceTest {
     private final FakePasswordHashPort passwordHashPort = new FakePasswordHashPort();
     private final StoredStaffAccounts accounts = new StoredStaffAccounts(accountRepository);
 
-    private final LogInStaffService service = new LogInStaffService(accountRepository, passwordHashPort);
+    private final MutableClock clock = MutableClock.at(LocalDateTime.of(2026, 10, 16, 10, 0));
+
+    private final LogInStaffService service = new LogInStaffService(accountRepository, passwordHashPort,
+            new LoginAttemptGuard(new FakeLoginAttemptRepository(), clock));
 
     @Nested
     @DisplayName("로그인된다")
@@ -189,6 +195,7 @@ class LogInStaffServiceTest {
     }
 
     private static LogInStaffCommand command(String email, String rawPassword) {
-        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(rawPassword));
+        return new LogInStaffCommand(EmailAddress.of(email), new EnteredPassword(rawPassword),
+                ClientAddress.of("203.0.113.7"));
     }
 }

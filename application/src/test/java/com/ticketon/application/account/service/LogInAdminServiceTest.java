@@ -8,10 +8,12 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.ticketon.application.account.port.in.LogInAdminCommand;
 import com.ticketon.application.account.port.in.LogInAdminResult;
 import com.ticketon.common.KoreanTime;
+import com.ticketon.common.MutableClock;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AdminGrade;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import com.ticketon.domain.error.RuleViolationException;
@@ -34,7 +36,10 @@ class LogInAdminServiceTest {
     private final FakeAdminAccountRepository accountRepository = new FakeAdminAccountRepository();
     private final FakePasswordHashPort passwordHashPort = new FakePasswordHashPort();
 
-    private final LogInAdminService service = new LogInAdminService(accountRepository, passwordHashPort);
+    private final MutableClock clock = MutableClock.at(LocalDateTime.of(2026, 10, 16, 10, 0));
+
+    private final LogInAdminService service = new LogInAdminService(accountRepository, passwordHashPort,
+            new LoginAttemptGuard(new FakeLoginAttemptRepository(), clock));
 
     @Nested
     @DisplayName("로그인된다")
@@ -157,6 +162,7 @@ class LogInAdminServiceTest {
     }
 
     private static LogInAdminCommand command(String email, String rawPassword) {
-        return new LogInAdminCommand(EmailAddress.of(email), new EnteredPassword(rawPassword));
+        return new LogInAdminCommand(EmailAddress.of(email), new EnteredPassword(rawPassword),
+                ClientAddress.of("203.0.113.7"));
     }
 }

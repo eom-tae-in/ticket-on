@@ -8,12 +8,16 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.ticketon.application.account.port.in.LogInAudienceCommand;
 import com.ticketon.application.account.port.in.LogInAudienceResult;
+import com.ticketon.common.MutableClock;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import com.ticketon.domain.error.RuleViolationException;
+import java.time.Duration;
+import java.time.LocalDateTime;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -30,7 +34,10 @@ class LogInAudienceServiceTest {
     private final FakePasswordHashPort passwordHashPort = new FakePasswordHashPort();
     private final StoredAudienceAccounts accounts = new StoredAudienceAccounts(accountRepository);
 
-    private final LogInAudienceService service = new LogInAudienceService(accountRepository, passwordHashPort);
+    private final MutableClock clock = MutableClock.at(LocalDateTime.of(2026, 10, 16, 10, 0));
+
+    private final LogInAudienceService service = new LogInAudienceService(accountRepository, passwordHashPort,
+            new LoginAttemptGuard(new FakeLoginAttemptRepository(), clock));
 
     @Nested
     @DisplayName("로그인된다")
@@ -227,7 +234,91 @@ class LogInAudienceServiceTest {
         }
     }
 
+    @Nested
+    @DisplayName("같은 계정에 같은 접속 주소로 10번 연속 틀리면 15분 막는다 (docs/01 \"로그인 시도 제한\")")
+    class AttemptLimit {
+
+        @Test
+        @DisplayName("10번째까지는 맞으면 로그인되고, 성공하면 처음부터 다시 센다")
+        void tenthAttemptMaySucceedAndResets() {
+            accounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+            failTimes(9, SEOYUN_EMAIL);
+            service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD));
+
+            failTimes(9, SEOYUN_EMAIL);
+
+            assertThat(service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD))).isNotNull();
+        }
+
+        @Test
+        @DisplayName("10번 틀리면 비밀번호가 맞아도 막히고 해시도 비교하지 않는다. 마지막 실패에서 15분이 되면 풀린다")
+        void blocksForFifteenMinutes() {
+            accounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+            failTimes(10, SEOYUN_EMAIL);
+            int comparisons = passwordHashPort.comparisons().size();
+
+            clock.advance(Duration.ofMinutes(15).minusSeconds(1));
+            assertBlocked(command(SEOYUN_EMAIL, RAW_PASSWORD));
+            assertThat(passwordHashPort.comparisons()).hasSize(comparisons);
+
+            clock.advance(Duration.ofSeconds(1));
+            assertThat(service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD))).isNotNull();
+        }
+
+        @Test
+        @DisplayName("다른 접속 주소의 본인은 막히지 않는다")
+        void otherAddressIsNotBlocked() {
+            accounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+            failTimes(10, SEOYUN_EMAIL);
+
+            assertThat(service.logIn(new LogInAudienceCommand(EmailAddress.of(SEOYUN_EMAIL), new EnteredPassword(RAW_PASSWORD),
+                    ClientAddress.of("198.51.100.20")))).isNotNull();
+        }
+
+        @Test
+        @DisplayName("가입한 적 없는 이메일도 똑같이 막힌다 — 막히는지를 보고 가입 여부를 알 수 없다. 대소문자를 바꿔도 같은 계정이다")
+        void unknownEmailIsBlockedToo() {
+            failTimes(5, "other@example.com");
+            failTimes(5, "OTHER@example.com");
+
+            assertBlocked(command("other@example.com", RAW_PASSWORD));
+        }
+
+        @Test
+        @DisplayName("비밀번호가 맞은 인증 대기 계정은 틀린 것으로 세지 않는다")
+        void pendingAccountIsNotFailure() {
+            accounts.pending(SEOYUN_EMAIL, SEOYUN_PHONE);
+
+            for (int attempt = 0; attempt < 11; attempt++) {
+                assertThatExceptionOfType(RuleViolationException.class)
+                        .isThrownBy(() -> service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD)))
+                        .satisfies(exception -> assertThat(exception.errorCode())
+                                .isEqualTo(AccountErrorCode.AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED));
+            }
+        }
+
+        private void failTimes(int times, String email) {
+            for (int attempt = 0; attempt < times; attempt++) {
+                assertThatExceptionOfType(RuleViolationException.class)
+                        .isThrownBy(() -> service.logIn(command(email, "wrong-password")))
+                        .satisfies(exception -> assertThat(exception.errorCode())
+                                .isEqualTo(AccountErrorCode.AUDIENCE_LOGIN_FAILED));
+            }
+        }
+
+        private void assertBlocked(LogInAudienceCommand command) {
+            assertThatExceptionOfType(RuleViolationException.class)
+                    .isThrownBy(() -> service.logIn(command))
+                    .satisfies(exception -> {
+                        assertThat(exception.errorCode()).isEqualTo(AccountErrorCode.LOGIN_TEMPORARILY_BLOCKED);
+                        assertThat(exception.errorCode().message())
+                                .isEqualTo("로그인에 10번 연속 실패해 15분 동안 로그인할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+                    });
+        }
+    }
+
     private static LogInAudienceCommand command(String email, String rawPassword) {
-        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(rawPassword));
+        return new LogInAudienceCommand(EmailAddress.of(email), new EnteredPassword(rawPassword),
+                ClientAddress.of("203.0.113.7"));
     }
 }

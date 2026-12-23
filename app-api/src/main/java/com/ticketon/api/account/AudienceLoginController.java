@@ -4,6 +4,7 @@ import com.ticketon.api.security.ReturnPath;
 import com.ticketon.api.security.SessionLogin;
 import com.ticketon.application.account.port.in.LogInAudienceResult;
 import com.ticketon.application.account.port.in.LogInAudienceUseCase;
+import com.ticketon.domain.account.ClientAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -40,12 +41,13 @@ public class AudienceLoginController {
 
     @Operation(summary = "로그인", description = "이메일·비밀번호로 로그인해 세션 쿠키를 받는다. 이메일 인증을 마쳐야 로그인되고, 이용 정지 중에도 로그인된다. "
             + "실패는 까닭(없는 이메일·틀린 비밀번호·탈퇴)과 상관없이 409 AUDIENCE_LOGIN_FAILED 하나다. "
+            + "같은 계정에 같은 접속 주소로 10번 연속 틀리면 15분 동안 409 LOGIN_TEMPORARILY_BLOCKED다. "
             + "비밀번호까지 맞았는데 인증을 마치지 않았으면 409 AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED — 화면은 인증 메일 다시 보내기를 보인다. "
             + "로그인 전에 받은 CSRF 토큰은 버려지므로 다음 상태 변경 요청 전에 새 토큰을 받는다.")
     @PostMapping("/login")
     public LogInAudienceResponse logIn(@Valid @RequestBody LogInAudienceRequest request, HttpServletRequest httpRequest,
             HttpServletResponse httpResponse) {
-        LogInAudienceResult result = logInAudienceUseCase.logIn(request.toCommand());
+        LogInAudienceResult result = logInAudienceUseCase.logIn(request.toCommand(ClientAddress.of(httpRequest.getRemoteAddr())));
         sessionLogin.logIn(result.account(), httpRequest, httpResponse);
         return new LogInAudienceResponse(ReturnPath.sameSiteOf(request.returnPath()).orElse(AUDIENCE_HOME_PATH));
     }

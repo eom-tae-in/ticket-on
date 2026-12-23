@@ -11,6 +11,7 @@ import com.ticketon.common.MutableClock;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EnteredPassword;
 import com.ticketon.domain.account.Nickname;
@@ -145,10 +146,12 @@ class WithdrawStaffAccountServiceTest {
     void withdrawnAccountCannotLogIn() {
         withdraw(dohyun);
 
-        LogInStaffService logInStaffService = new LogInStaffService(accountRepository, new FakePasswordHashPort());
+        LogInStaffService logInStaffService = new LogInStaffService(accountRepository, new FakePasswordHashPort(),
+                new LoginAttemptGuard(new FakeLoginAttemptRepository(), clock));
         assertThatExceptionOfType(RuleViolationException.class)
                 .isThrownBy(() -> logInStaffService.logIn(new LogInStaffCommand(EmailAddress.of(DOHYUN_EMAIL),
-                        new EnteredPassword(StoredStaffAccounts.RAW_PASSWORD))))
+                        new EnteredPassword(StoredStaffAccounts.RAW_PASSWORD),
+                        ClientAddress.of("203.0.113.7"))))
                 .satisfies(exception -> assertThat(exception.errorCode()).isEqualTo(AccountErrorCode.STAFF_LOGIN_FAILED));
     }
 
