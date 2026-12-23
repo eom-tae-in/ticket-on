@@ -31,7 +31,7 @@ class EventPricingStepTest {
     private static Event draftAtSeatingStep() {
         return Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.DRAFT, null, List.of(), EventWizardStep.SEATING, LAST_MODIFIED_AT);
+                EventStatus.DRAFT, null, null, List.of(), EventWizardStep.SEATING, LAST_MODIFIED_AT);
     }
 
     @Test
@@ -63,7 +63,7 @@ class EventPricingStepTest {
     void progressDoesNotGoBack() {
         Event event = Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.DRAFT, null, List.of(), EventWizardStep.BOOKING_SETTINGS, LAST_MODIFIED_AT);
+                EventStatus.DRAFT, null, null, List.of(), EventWizardStep.BOOKING_SETTINGS, LAST_MODIFIED_AT);
 
         event.savePricingStep(true, SAVED_AT);
 

@@ -34,7 +34,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 서버 전체를 진짜 PostgreSQL로 띄우고 실제 HTTP 요청으로 위저드 7단계의 검토 · 미리보기 링크 · 판매 시작을 돌린다(#58 완료 조건). 늦여름(docs/15
+ * 서버 전체를 진짜 PostgreSQL로 띄우고 실제 HTTP 요청으로 위저드 7단계의 검토 · 미리보기 링크 · 판매 시작과 행사 운영의 판매 중단 · 재개를 돌린다(#58 · #59 완료 조건). 늦여름(docs/15
  * 이도현)의 3일 페스티벌이다. 포스터는 파일을 올리지 않고 표에 열쇠만 넣는다. Docker가 없는 환경에서는 건너뛴다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -167,6 +167,52 @@ class EventSalesStartIntegrationTest {
         assertThat(send("GET", path + "/sales-start", null, 403).get("code").asString()).isEqualTo("NOT_ORGANIZER_STAFF");
         send("POST", path + "/sales-start", null, 403);
         send("POST", path + "/preview-link", null, 403);
+    }
+
+    @Test
+    @DisplayName("판매를 멈추면 사유와 함께 멈춘 상태가 되고 재개하면 다시 판매 중이며, 중단 이력과 조작 기록이 남는다")
+    void pausesAndResumes() throws Exception {
+        complete();
+        assertThat(send("GET", eventPath + "/sales", null, 200).get("pausable").asBoolean()).isFalse();
+        assertThat(send("POST", eventPath + "/sales/pause", Map.of(), 409).get("code").asString()).isEqualTo("SALES_NOT_PAUSABLE");
+        send("POST", eventPath + "/sales-start", null, 200);
+        assertThat(send("POST", eventPath + "/sales/resume", null, 409).get("code").asString()).isEqualTo("SALES_NOT_PAUSED");
+        send("POST", eventPath + "/sales/pause", Map.of("reason", "가".repeat(51)), 400);
+
+        JsonNode paused = send("POST", eventPath + "/sales/pause", Map.of("reason", " 좌석 배치를 다시 확인하고 있습니다 "), 200);
+
+        assertThat(paused.get("status").asString()).isEqualTo("SALES_PAUSED");
+        assertThat(paused.get("resumeOption").asString()).isEqualTo("AVAILABLE");
+        assertThat(paused.get("pauseReason").asString()).isEqualTo("좌석 배치를 다시 확인하고 있습니다");
+        assertThat(send("GET", eventPath + "/sales", null, 200)).isEqualTo(paused);
+        assertThat(send("POST", eventPath + "/sales/pause", Map.of(), 409).get("code").asString()).isEqualTo("SALES_ALREADY_PAUSED");
+
+        JsonNode resumed = send("POST", eventPath + "/sales/resume", null, 200);
+
+        assertThat(resumed.get("status").asString()).isEqualTo("ON_SALE");
+        assertThat(resumed.get("pausable").asBoolean()).isTrue();
+        assertThat(count("SELECT count(*) FROM event_sales_pause WHERE event_id = ? AND ended_at IS NOT NULL")).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM staff_operation_record WHERE target_id = ? AND summary IN ('판매 중단', '판매 재개')")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("관리자 조치로 멈춘 판매는 재개 버튼에 표시되고 주최자가 풀 수 없다")
+    void heldByAdmin() throws Exception {
+        complete();
+        send("POST", eventPath + "/sales-start", null, 200);
+        Long admin = jdbcTemplate.queryForObject("SELECT min(id) FROM admin_account", Long.class);
+        if (admin == null) {
+            admin = jdbcTemplate.queryForObject("""
+                    INSERT INTO admin_account (grade, email, email_lowercase, password_hash, issued_at)
+                    VALUES ('ADMIN', 'admin@example.com', 'admin@example.com', '{test}hashed', now()) RETURNING id""", Long.class);
+        }
+        jdbcTemplate.update("INSERT INTO event_sales_pause (event_id, sequence_number, cause, paused_by_admin_account_id, paused_at) "
+                + "VALUES (?, 0, 'ADMIN_PAGE_TAKEDOWN', ?, now())", eventId, admin);
+        jdbcTemplate.update("UPDATE event SET status = 'SALES_PAUSED' WHERE id = ?", eventId);
+
+        assertThat(send("GET", eventPath + "/sales", null, 200).get("resumeOption").asString()).isEqualTo("HELD_BY_ADMIN");
+        assertThat(send("POST", eventPath + "/sales/resume", null, 409).get("code").asString()).isEqualTo("SALES_HELD_BY_ADMIN");
+        assertThat(savedStatus()).isEqualTo("SALES_PAUSED");
     }
 
     /** 포스터, 종일형 5/3 · 5/4 · 5/5, 스탠딩A 800명 35,000원. */

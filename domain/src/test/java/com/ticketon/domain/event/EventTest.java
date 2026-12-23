@@ -83,7 +83,7 @@ class EventTest {
 
             Event event = Event.restore(7L, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(),
                     FIRST_POSTER, protectedSetting, adjustedBookingSettings(),
-                    FULL_REFUND_UNTIL_THREE_DAYS_BEFORE, EventStatus.ON_SALE, Instant.parse("2026-03-01T05:00:00Z"), List.of(),
+                    FULL_REFUND_UNTIL_THREE_DAYS_BEFORE, EventStatus.ON_SALE, Instant.parse("2026-03-01T05:00:00Z"), null, List.of(),
                     EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, Instant.parse("2026-02-10T12:00:00Z"));
 
             assertThat(event.id()).hasValue(7L);
@@ -104,7 +104,7 @@ class EventTest {
                     .isThrownBy(() -> Event.create(0L, ADDRESS, twelveMonthsSpringPlay(), CREATED_AT));
             assertThatIllegalArgumentException().isThrownBy(() -> Event.restore(0L, TWELVE_MONTHS_ORGANIZER, ADDRESS,
                     twelveMonthsSpringPlay(), null, EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(),
-                    CancellationPolicy.standard(), EventStatus.DRAFT, null, List.of(), EventWizardStep.BASIC_INFORMATION,
+                    CancellationPolicy.standard(), EventStatus.DRAFT, null, null, List.of(), EventWizardStep.BASIC_INFORMATION,
                     CREATED_AT));
         }
     }

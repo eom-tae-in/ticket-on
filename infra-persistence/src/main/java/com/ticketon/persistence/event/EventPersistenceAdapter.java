@@ -94,7 +94,7 @@ public class EventPersistenceAdapter implements EventRepository {
         saveSalesPauses(id, newEvent.salesPauses());
         return Event.restore(id, newEvent.organizerId(), newEvent.publicAddress(), newEvent.basicInformation(),
                 newEvent.poster().orElse(null), newEvent.visibility(), newEvent.bookingSettings(), newEvent.cancellationPolicy(), newEvent.status(),
-                newEvent.bookingOpenedAt().orElse(null), newEvent.salesPauses(), newEvent.wizardProgress(),
+                newEvent.bookingOpenedAt().orElse(null), newEvent.endedAt().orElse(null), newEvent.salesPauses(), newEvent.wizardProgress(),
                 newEvent.lastModifiedAt());
     }
 
@@ -160,6 +160,7 @@ public class EventPersistenceAdapter implements EventRepository {
         values.put(EVENT.REENTRY, settings.reentry().name());
         values.put(EVENT.MINIMUM_AGE, settings.ageRestriction().minimumAge());
         values.put(EVENT.BOOKING_OPENED_AT, toDatabaseTime(event.bookingOpenedAt().orElse(null)));
+        values.put(EVENT.ENDED_AT, toDatabaseTime(event.endedAt().orElse(null)));
         values.put(EVENT.WIZARD_PROGRESS_STEP, event.wizardProgress().name());
         values.put(EVENT.LAST_MODIFIED_AT, toDatabaseTime(event.lastModifiedAt()));
         return values;
@@ -229,7 +230,8 @@ public class EventPersistenceAdapter implements EventRepository {
         EventPoster poster = row.getPosterFileKey() == null ? null : new EventPoster(row.getPosterFileKey());
         return Event.restore(id, row.getOrganizerId(), new EventPublicAddress(row.getPublicAddress()), toBasicInformation(row),
                 poster, visibility, toBookingSettings(row), cancellationPolicyOf(id), EventStatus.valueOf(row.getStatus()),
-                toInstant(row.getBookingOpenedAt()), salesPausesOf(id), EventWizardStep.valueOf(row.getWizardProgressStep()),
+                toInstant(row.getBookingOpenedAt()), toInstant(row.getEndedAt()), salesPausesOf(id),
+                EventWizardStep.valueOf(row.getWizardProgressStep()),
                 row.getLastModifiedAt().toInstant());
     }
 

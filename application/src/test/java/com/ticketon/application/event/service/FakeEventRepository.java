@@ -98,6 +98,7 @@ final class FakeEventRepository implements EventRepository {
     private static Event copyOf(Event event, long id) {
         return Event.restore(id, event.organizerId(), event.publicAddress(), event.basicInformation(), event.poster().orElse(null),
                 event.visibility(), event.bookingSettings(), event.cancellationPolicy(), event.status(),
-                event.bookingOpenedAt().orElse(null), event.salesPauses(), event.wizardProgress(), event.lastModifiedAt());
+                event.bookingOpenedAt().orElse(null), event.endedAt().orElse(null), event.salesPauses(), event.wizardProgress(),
+                event.lastModifiedAt());
     }
 }

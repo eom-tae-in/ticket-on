@@ -65,7 +65,7 @@ class EventScheduleStepTest {
     private static Event draftAtFirstStep() {
         return Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.DRAFT, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
+                EventStatus.DRAFT, null, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
     }
 
     /** 늦여름 페스티벌 — 5/3 · 5/4 · 5/5 종일형, 기본 운영 시간 10:00~18:00. 회차 id는 201 · 202 · 203. */

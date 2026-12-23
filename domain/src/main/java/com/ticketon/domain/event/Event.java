@@ -74,14 +74,15 @@ public final class Event {
     private CancellationPolicy cancellationPolicy;
     private EventStatus status;
     private Instant bookingOpenedAt;
+    private Instant endedAt;
     private final List<SalesPause> salesPauses;
     private EventWizardStep wizardProgress;
     private Instant lastModifiedAt;
 
     private Event(Long id, long organizerId, EventPublicAddress publicAddress, EventBasicInformation basicInformation,
             EventPoster poster, EventVisibilitySetting visibility, BookingSettings bookingSettings,
-            CancellationPolicy cancellationPolicy, EventStatus status, Instant bookingOpenedAt, List<SalesPause> salesPauses,
-            EventWizardStep wizardProgress, Instant lastModifiedAt) {
+            CancellationPolicy cancellationPolicy, EventStatus status, Instant bookingOpenedAt, Instant endedAt,
+            List<SalesPause> salesPauses, EventWizardStep wizardProgress, Instant lastModifiedAt) {
         if (organizerId < 1) {
             throw new IllegalArgumentException("주최자 id는 1 이상이어야 합니다: " + organizerId);
         }
@@ -95,10 +96,12 @@ public final class Event {
         this.cancellationPolicy = Objects.requireNonNull(cancellationPolicy, "cancellationPolicy");
         this.status = Objects.requireNonNull(status, "status");
         this.bookingOpenedAt = bookingOpenedAt;
+        this.endedAt = endedAt;
         this.salesPauses = new ArrayList<>(salesPauses);
         this.wizardProgress = Objects.requireNonNull(wizardProgress, "wizardProgress");
         this.lastModifiedAt = Objects.requireNonNull(lastModifiedAt, "lastModifiedAt");
         requireConsistentBookingOpening();
+        requireConsistentEnding();
         requireConsistentSalesPauses();
     }
 
@@ -115,7 +118,7 @@ public final class Event {
     public static Event create(long organizerId, EventPublicAddress publicAddress, EventBasicInformation basicInformation,
             Instant now) {
         return new Event(null, organizerId, publicAddress, basicInformation, null, EventVisibilitySetting.publicByDefault(),
-                BookingSettings.defaults(), CancellationPolicy.standard(), EventStatus.DRAFT, null, List.of(),
+                BookingSettings.defaults(), CancellationPolicy.standard(), EventStatus.DRAFT, null, null, List.of(),
                 EventWizardStep.BASIC_INFORMATION, now);
     }
 
@@ -125,6 +128,7 @@ public final class Event {
      * @param poster      포스터. 아직 올리지 않았으면 null
      * @param status          저장된 행사 상태 — 시간이 지나 바뀌었어야 할 상태라도 그대로 되살린다. 지금 시각은 {@link #advanceByTime}이 반영한다
      * @param bookingOpenedAt 처음 판매 중이 된 시각({@link #bookingOpenedAt}). 예매가 열린 적이 없으면 null
+     * @param endedAt         행사가 끝난 시각({@link #endedAt}). 끝나지 않았으면 null
      * @param salesPauses     판매 중단 이력 — 멈춘 순서대로
      * @param wizardProgress  작성 진행 단계 — 저장한 가장 뒤의 위저드 단계({@link #wizardProgress})
      * @param lastModifiedAt  마지막 수정 시각({@link #lastModifiedAt})
@@ -134,13 +138,13 @@ public final class Event {
     public static Event restore(long id, long organizerId, EventPublicAddress publicAddress,
             EventBasicInformation basicInformation, EventPoster poster, EventVisibilitySetting visibility,
             BookingSettings bookingSettings, CancellationPolicy cancellationPolicy, EventStatus status, Instant bookingOpenedAt,
-            List<SalesPause> salesPauses, EventWizardStep wizardProgress, Instant lastModifiedAt) {
+            Instant endedAt, List<SalesPause> salesPauses, EventWizardStep wizardProgress, Instant lastModifiedAt) {
         if (id < 1) {
             throw new IllegalArgumentException("행사 id는 1 이상이어야 합니다: " + id);
         }
         Objects.requireNonNull(salesPauses, "salesPauses");
         return new Event(id, organizerId, publicAddress, basicInformation, poster, visibility, bookingSettings,
-                cancellationPolicy, status, bookingOpenedAt, salesPauses, wizardProgress, lastModifiedAt);
+                cancellationPolicy, status, bookingOpenedAt, endedAt, salesPauses, wizardProgress, lastModifiedAt);
     }
 
     /**
@@ -186,7 +190,7 @@ public final class Event {
                 basicInformation.venueDetails(), basicInformation.mapLink(), basicInformation.publicContact());
         return new Event(null, organizerId, newPublicAddress, copiedInformation, copiedPoster,
                 EventVisibilitySetting.publicByDefault(), bookingSettings.withoutBookingOpenTime(), cancellationPolicy, EventStatus.DRAFT,
-                null, List.of(), EventWizardStep.BASIC_INFORMATION, now);
+                null, null, List.of(), EventWizardStep.BASIC_INFORMATION, now);
     }
 
     /** 복제본에 붙일 포스터는 원본 포스터를 복사한 새 열쇠다 — 원본 열쇠를 같이 쓰지 않고, 원본에 없던 포스터를 만들지 않는다. */
@@ -1078,6 +1082,9 @@ public final class Event {
             return false;
         }
         moveTo(advanced, now);
+        if (advanced == EventStatus.ENDED) {
+            endedAt = schedule.eventEndsAt().orElseThrow();
+        }
         return true;
     }
 
@@ -1326,6 +1333,14 @@ public final class Event {
     }
 
     /**
+     * 행사가 끝난 시각 — 취소되지 않은 마지막 회차의 종료 시각이다. 상태를 바꾼 작업이 돈 시각이 아니다. 정산 기한과 보관 기간을 이 시각부터 센다
+     * (docs/11 "정산 시점은 행사 종료 후 영업일 7일 이내"). 끝나지 않았거나 취소된 행사면 비어 있다.
+     */
+    public Optional<Instant> endedAt() {
+        return Optional.ofNullable(endedAt);
+    }
+
+    /**
      * 위저드 1단계의 필수 항목이 모두 찼는지. 기본 정보는 저장할 때 이미 필수 항목을 확인했으므로 따로 올리는 포스터만 빠질 수 있다.
      * 판매를 시작하기 전에 확인한다(docs/03 "판매 시작 직전에 검증").
      */
@@ -1553,6 +1568,12 @@ public final class Event {
         status = next;
         if (next == EventStatus.ON_SALE && bookingOpenedAt == null) {
             bookingOpenedAt = now;
+        }
+    }
+
+    private void requireConsistentEnding() {
+        if (endedAt != null && status != EventStatus.ENDED && status != EventStatus.SETTLED) {
+            throw new IllegalArgumentException("끝나지 않은 행사에 끝난 시각이 있습니다: 행사 " + id + ", " + status);
         }
     }
 

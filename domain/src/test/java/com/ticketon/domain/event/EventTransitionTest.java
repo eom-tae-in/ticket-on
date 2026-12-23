@@ -555,4 +555,16 @@ class EventTransitionTest {
                     () -> springPlayIn(EventStatus.ON_SALE, opensAtMarchFirst(), List.of(), null));
         }
     }
+
+    @Test
+    @DisplayName("행사 종료로 넘어가면 작업이 돈 시각이 아니라 마지막 회차가 끝난 시각이 남는다 — 그 전에는 비어 있다")
+    void recordsWhenTheEventEnded() {
+        Event event = EventStatusFixtures.springPlayIn(EventStatus.ON_SALE, EventStatusFixtures.opensAtMarchFirst(), List.of());
+
+        event.advanceByTime(EventStatusFixtures.singlePerformance(), EventStatusFixtures.AFTER_SALES_CLOSED);
+        assertThat(event.endedAt()).isEmpty();
+        event.advanceByTime(EventStatusFixtures.singlePerformance(), EventStatusFixtures.AFTER_EVENT_ENDED);
+
+        assertThat(event.endedAt()).isEqualTo(EventStatusFixtures.singlePerformance().eventEndsAt()).isPresent();
+    }
 }

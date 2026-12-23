@@ -118,7 +118,7 @@ final class EventStatusFixtures {
     static Event springPlayIn(EventStatus status, BookingSettings bookingSettings, List<SalesPause> salesPauses,
             Instant bookingOpenedAt) {
         return Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), POSTER,
-                EventVisibilitySetting.publicByDefault(), bookingSettings, CancellationPolicy.standard(), status, bookingOpenedAt,
+                EventVisibilitySetting.publicByDefault(), bookingSettings, CancellationPolicy.standard(), status, bookingOpenedAt, null,
                 salesPauses, EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, LAST_MODIFIED_AT);
     }
 

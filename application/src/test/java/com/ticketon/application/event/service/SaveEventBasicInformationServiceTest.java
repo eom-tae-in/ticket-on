@@ -138,7 +138,7 @@ class SaveEventBasicInformationServiceTest {
         Event stored = scene.eventRepository.findById(springPlay).orElseThrow();
         scene.eventRepository.store(Event.restore(springPlay, stored.organizerId(), stored.publicAddress(),
                 stored.basicInformation(), null, stored.visibility(), stored.bookingSettings(), stored.cancellationPolicy(),
-                EventStatus.ON_SALE, NOW, stored.salesPauses(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, NOW));
+                EventStatus.ON_SALE, NOW, null, stored.salesPauses(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, NOW));
         EventBasicInformationItems items = springPlayItems();
         EventBasicInformationItems moved = new EventBasicInformationItems(items.title(), items.type(), items.categoryName(),
                 null, items.introduction(), new Venue("△△소극장", "서울특별시 강남구 테헤란로 7"), items.venueDetails(),

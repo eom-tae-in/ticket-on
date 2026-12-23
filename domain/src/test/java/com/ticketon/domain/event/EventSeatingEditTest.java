@@ -52,7 +52,7 @@ class EventSeatingEditTest {
     private static Event draftAtFirstStep() {
         return Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.DRAFT, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
+                EventStatus.DRAFT, null, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
     }
 
     /** 저장된 블록 — 격자의 모든 자리에 활성 · 일반 · 구역 없는 좌석이 있다. 좌석 id는 {@link #seatId}. */

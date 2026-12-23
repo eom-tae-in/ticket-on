@@ -307,7 +307,7 @@ final class EventWizardScene {
         boolean beforeOpening = status == EventStatus.DRAFT || status == EventStatus.AWAITING_OPEN;
         eventRepository.store(Event.restore(eventId, event.organizerId(), event.publicAddress(), event.basicInformation(),
                 event.poster().orElse(null), event.visibility(), event.bookingSettings(), event.cancellationPolicy(), status,
-                beforeOpening ? null : APPROVED_AT, List.of(), event.wizardProgress(), event.lastModifiedAt()));
+                beforeOpening ? null : APPROVED_AT, null, List.of(), event.wizardProgress(), event.lastModifiedAt()));
     }
 
     GetEventPosterFileService getEventPosterFileService() {

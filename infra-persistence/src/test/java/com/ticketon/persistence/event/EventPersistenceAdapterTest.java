@@ -430,7 +430,7 @@ class EventPersistenceAdapterTest {
     /** 그 id로 저장돼 있던 봄 정기공연 — 그 상태 · 예매가 열린 시각 · 판매 중단 이력으로. */
     private Event storedIn(long id, EventStatus status, Instant bookingOpenedAt, List<SalesPause> salesPauses) {
         return Event.restore(id, twelveMonths, SPRING_PLAY_ADDRESS, springPlay(), null, EventVisibilitySetting.publicByDefault(),
-                BookingSettings.defaults(), CancellationPolicy.standard(), status, bookingOpenedAt, salesPauses,
+                BookingSettings.defaults(), CancellationPolicy.standard(), status, bookingOpenedAt, null, salesPauses,
                 EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, SAVED_AT);
     }
 
