@@ -580,6 +580,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/events/{publicAddress}/unlock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 암호 보호 행사 열기
+         * @description 암호가 맞으면 이 브라우저의 세션에서 그 행사가 열린다. 로그인해도 이어지고, 주최자가 암호를 바꾸면 다시 묻는다. 틀리면 409 EVENT_PASSWORD_MISMATCH.
+         */
+        post: operations["unlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/staff-invitations/{invitationId}/declination": {
         parameters: {
             query?: never;
@@ -1551,7 +1571,7 @@ export interface paths {
         put?: never;
         /**
          * 좌석(매수) 선택 시작
-         * @description 선택 화면에 들어온 순간 부른다 — 10분이 돈다. 같은 회차로 다시 부르면 고른 좌석과 남은 시간이 이어지고, 다른 회차를 고르면 앞에서 고른 것이 풀린다. 없는 행사면 404 EVENT_NOT_FOUND. 다른 회차의 결제창을 열어 두었으면 409 SEAT_HOLD_IN_PAYMENT. 예매할 수 없는 관객 · 행사 · 회차면 409와 그 까닭(BOOKING_NOT_OPEN, SALES_PAUSED, BOOKING_CLOSED, SESSION_BOOKING_CLOSED, SESSION_CANCELLED, AGE_RESTRICTED, AUDIENCE_SUSPENDED, TICKETS_PER_PERSON_EXCEEDED_ON_DATE 등).
+         * @description 선택 화면에 들어온 순간 부른다 — 10분이 돈다. 같은 회차로 다시 부르면 고른 좌석과 남은 시간이 이어지고, 다른 회차를 고르면 앞에서 고른 것이 풀린다. 없는 행사면 404 EVENT_NOT_FOUND, 암호를 맞히지 않은 암호 보호 행사면 403 EVENT_PASSWORD_NEEDED. 다른 회차의 결제창을 열어 두었으면 409 SEAT_HOLD_IN_PAYMENT. 예매할 수 없는 관객 · 행사 · 회차면 409와 그 까닭(BOOKING_NOT_OPEN, SALES_PAUSED, BOOKING_CLOSED, SESSION_BOOKING_CLOSED, SESSION_CANCELLED, AGE_RESTRICTED, AUDIENCE_SUSPENDED, TICKETS_PER_PERSON_EXCEEDED_ON_DATE 등).
          */
         post: operations["start_1"];
         delete?: never;
@@ -1824,6 +1844,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 공개 행사 목록
+         * @description 공개 수준이 '공개'이고 판매 대기 · 판매 중 · 판매 중단이면서 아직 예매할 수 있는 회차가 남은 행사. 링크 전용 · 암호 보호 · 판매가 끝난 행사 · 취소된 행사는 나오지 않는다. 공연일순(기본)은 아직 예매할 수 있는 가장 가까운 회차 날짜부터, 최신 등록순은 판매 시작을 누른 시각이 늦은 것부터.
+         */
+        get: operations["list_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/events/{publicAddress}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 행사 상세
+         * @description 소개 · 회차 · 가격 · 잔여 · 취소 규정 · 판매자 정보. 끝났거나 취소된 행사는 가격과 잔여 없이 남는다. 링크 전용 행사는 주소를 알면 열린다. 없거나 작성 중이면 404 EVENT_NOT_FOUND, 지운 행사면 404 EVENT_DELETED("삭제된 행사입니다"), 암호 보호 행사를 암호 없이 열면 403 EVENT_PASSWORD_NEEDED — 암호를 받아 /unlock을 부른다. 미리보기 링크의 열쇠(preview)가 맞으면 작성 중이거나 암호가 걸린 행사도 열리고 응답의 preview가 true다. 예매는 되지 않는다.
+         */
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/public/event-categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 행사 카테고리
+         * @description 목록의 카테고리 필터에 쓰는 정식 카테고리를 유형마다 보여 줄 순서대로 돌려준다. 화면은 유형마다 끝에 otherCategoryName("기타")을 붙인다.
+         */
+        get: operations["categories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/seating-templates": {
         parameters: {
             query?: never;
@@ -1835,7 +1915,7 @@ export interface paths {
          * 좌석 템플릿 목록
          * @description 소극장형 100석 · 블랙박스형 150석 · 강당형 300석 · 대학 소공연장 500석 · 빈 캔버스. 이름 · 좌석 수와 얹는 블록의 모양을 돌려준다. 로그인한 운영진이면 누구나 본다.
          */
-        get: operations["get_1"];
+        get: operations["get_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1875,7 +1955,7 @@ export interface paths {
          * 위저드 값 보기 (이어서 하기)
          * @description 저장된 단계의 값과 작성 진행 단계를 돌려준다 — 나갔다 들어오면 이것으로 이어서 한다. 5단계를 건너뛰었으면 처음 값이 담긴다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1895,7 +1975,7 @@ export interface paths {
          * 일정 보기
          * @description 2단계를 열 때 회차 방식 · 기본 운영 시간 · 날짜(날짜 순) · 회차(시작 시각 순, 시간 · 출연 · 가격 조정)를 돌려준다. 회차 방식을 아직 고르지 않았으면 회차 방식이 null이고 날짜가 없다. 지운 날짜 · 회차는 빠진다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1915,7 +1995,7 @@ export interface paths {
          * 판매 상태 보기
          * @description 지금 시각을 반영한 행사 상태와 [판매 중단] · [재개] 버튼의 상태를 돌려준다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1935,7 +2015,7 @@ export interface paths {
          * 4단계 보기
          * @description 구역 기본가, 취소되지 않은 회차마다 구역별 회차 가격(기본가 + 회차 조정, 퍼센트 조정은 100원 내림), 조기예매(지금 상태 · 기간이 겹치는 다른 조기예매), 쿠폰, 묶음권 상품(시작 가격), 묶음권 할인율 기본값을 돌려준다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1955,7 +2035,7 @@ export interface paths {
          * 도면 전체 보기
          * @description 배치도 에디터를 열 때 구역(색 · 기본가) · 블록(위치 · 각도)과 그 좌석(열 · 번호 · 구역 · 속성 · 활성) · 무대 위치를 한 번에 돌려준다. 지운 구역 · 블록 · 좌석은 빠진다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2015,7 +2095,7 @@ export interface paths {
          * 정식 카테고리 목록
          * @description 위저드 1단계의 카테고리 목록을 유형마다 보여 줄 순서대로 돌려준다(docs/03 "카테고리"). 목록은 데이터라 관리자가 '기타' 장르명을 승격하면 늘어난다. 화면은 유형마다 끝에 otherCategoryName("기타")을 붙인다. 운영진으로 로그인하면 누구나 본다.
          */
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2195,7 +2275,7 @@ export interface paths {
          * 고른 좌석 · 매수와 남은 시간
          * @description 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND. 시간이 끝났으면 409 SEAT_HOLD_EXPIRED("시간이 초과되어 좌석이 해제되었습니다" — 좌석 선택부터 다시), 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED.
          */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3696,6 +3776,14 @@ export interface components {
              */
             phoneNumber: string;
         };
+        /** @description 암호 보호 행사 열기 */
+        UnlockEventRequest: {
+            /**
+             * @description 주최자에게 받은 암호
+             * @example dawn2026
+             */
+            password: string;
+        };
         /** @description 운영자 초대를 수락해 들어간 주최자 */
         AcceptStaffInvitationResponse: {
             /**
@@ -4580,6 +4668,393 @@ export interface components {
             /** @description 참여한 주최자 — 소속 한 건이 한 줄, 소속을 시작한 순서. 역할이 바뀌었으면 기간마다 한 줄. 나왔거나 닫힌 주최자도 활동 종료로 남고, 영구 정지된 주최자는 빠진다. 없으면 빈 목록 */
             participatedOrganizers: components["schemas"]["ParticipatedOrganizer"][];
         };
+        /** @description 행사 카드 */
+        PublicEventCard: {
+            /**
+             * @description 행사 페이지 주소에 쓰는 값
+             * @example Pq7rS2tU9vW4xY6zA1bC3dE5fG8hJ0kL
+             */
+            publicAddress: string;
+            /**
+             * @description 제목
+             * @example 2026 봄 정기공연 〈열두 번째 달〉
+             */
+            title: string;
+            /**
+             * @description 유형
+             * @enum {string}
+             */
+            type: "PERFORMANCE" | "EXHIBITION" | "FESTIVAL";
+            /** @description 포스터의 공개 주소. 없으면 null */
+            posterUrl?: string | null;
+            /**
+             * Format: date
+             * @description 첫 날짜 — 취소된 회차는 빼고
+             * @example 2026-03-10
+             */
+            firstDate: string;
+            /**
+             * Format: date
+             * @description 마지막 날짜 — 취소된 회차는 빼고
+             * @example 2026-03-22
+             */
+            lastDate: string;
+            /**
+             * @description 공연장 이름
+             * @example 새벽 소극장
+             */
+            venueName: string;
+            /**
+             * @description 주최자명
+             * @example 극단 열두달
+             */
+            organizerName: string;
+            /**
+             * @description 배지. 붙일 것이 없으면 null. 정확한 잔여는 싣지 않는다
+             * @enum {string|null}
+             */
+            badge?: "ALMOST_SOLD_OUT" | "SOLD_OUT" | "SALES_PAUSED" | null;
+        };
+        /** @description 공개 행사 목록의 한 쪽 */
+        PublicEventListResponse: {
+            /** @description 카드 */
+            events: components["schemas"]["PublicEventCard"][];
+            /**
+             * Format: int32
+             * @description 조건에 맞는 행사 전체의 수
+             * @example 24
+             */
+            totalCount: number;
+            /** @description 다음 쪽이 있는지 */
+            hasNext: boolean;
+        };
+        /** @description 묶음권 */
+        PublicBundle: {
+            /**
+             * Format: int64
+             * @description 묶음권 상품 id
+             * @example 5
+             */
+            bundleProductId: number;
+            /**
+             * @description 이름
+             * @example 3일권
+             */
+            name: string;
+            /** @description 묶은 날짜 — 차례대로 */
+            dates: string[];
+            /** @description 이 묶음권을 파는 구역 id */
+            zoneIds: number[];
+            /**
+             * Format: int32
+             * @description 할인율(%)
+             * @example 10
+             */
+            discountRate: number;
+            /**
+             * Format: int64
+             * @description 지금 살 수 있는 가장 싼 조합의 가격. 살 수 있는 조합이 없으면 null
+             * @example 108000
+             */
+            startingPrice?: number | null;
+        };
+        /** @description 사업자 판매자 정보 (docs/01 "통신판매중개자 의무") */
+        PublicBusiness: {
+            /**
+             * @description 상호
+             * @example 새벽컴퍼니
+             */
+            tradeName: string;
+            /**
+             * @description 대표자
+             * @example 박정훈
+             */
+            representativeName: string;
+            /**
+             * @description 사업장 주소
+             * @example 서울특별시 종로구 대학로 1
+             */
+            address: string;
+            /**
+             * @description 사업장 전화번호
+             * @example 02-1234-5678
+             */
+            phoneNumber: string;
+            /**
+             * @description 사업자등록번호
+             * @example 123-45-67890
+             */
+            registrationNumber: string;
+        };
+        /** @description 취소 공제 구간 — 다음 구간이 시작하기 전날까지 이어진다 */
+        PublicCancellationFeeTier: {
+            /**
+             * Format: int32
+             * @description 관람일 며칠 전부터인지. 0이면 관람일 당일
+             * @example 7
+             */
+            fromDaysBefore: number;
+            /**
+             * Format: int32
+             * @description 공제율(%)
+             * @example 10
+             */
+            deductionRate: number;
+        };
+        /** @description 행사 상세 */
+        PublicEventResponse: {
+            /**
+             * Format: date-time
+             * @description 서버의 지금 시각(한국 시각) — 오픈 카운트다운의 기준
+             * @example 2026-02-27T07:47:15+09:00
+             */
+            serverTime: string;
+            /** @description 미리보기 링크로 열었는지 — 상태와 상관없이 예매할 수 없다 */
+            preview: boolean;
+            /**
+             * @description 지금 시각을 반영한 행사 상태
+             * @enum {string}
+             */
+            status: "DRAFT" | "AWAITING_OPEN" | "ON_SALE" | "SALES_PAUSED" | "SALES_CLOSED" | "ENDED" | "SETTLED" | "CANCELLED";
+            /**
+             * Format: date-time
+             * @description 예매 오픈 시각(한국 시각). 정하지 않았으면 null
+             * @example 2026-03-01T10:00:00+09:00
+             */
+            bookingOpensAt?: string | null;
+            /**
+             * @description 판매 중단 중이고 주최자가 사유를 적었으면 그 사유
+             * @example 무대 점검이 길어지고 있습니다
+             */
+            pauseReason?: string | null;
+            /**
+             * Format: date
+             * @description 끝난 행사의 마지막 회차 날짜. 끝나지 않았으면 null
+             * @example 2026-03-22
+             */
+            endedOn?: string | null;
+            /**
+             * @description 행사 페이지 주소에 쓰는 값
+             * @example Pq7rS2tU9vW4xY6zA1bC3dE5fG8hJ0kL
+             */
+            publicAddress: string;
+            /**
+             * @description 제목
+             * @example 2026 봄 정기공연 〈열두 번째 달〉
+             */
+            title: string;
+            /**
+             * @description 유형
+             * @enum {string}
+             */
+            type: "PERFORMANCE" | "EXHIBITION" | "FESTIVAL";
+            /**
+             * @description 카테고리 — 기타면 주최자가 적은 장르명
+             * @example 연극
+             */
+            categoryName: string;
+            /** @description 포스터의 공개 주소. 없으면 null */
+            posterUrl?: string | null;
+            /** @description 소개 */
+            introduction: string;
+            /**
+             * @description 공연장 이름
+             * @example 새벽 소극장
+             */
+            venueName: string;
+            /**
+             * @description 공연장 주소
+             * @example 서울특별시 종로구 대학로 1
+             */
+            venueAddress: string;
+            /**
+             * @description 상세 안내. 없으면 null
+             * @example 건물 지하 1층
+             */
+            venueDetails?: string | null;
+            /** @description 지도 링크. 없으면 null */
+            mapLink?: string | null;
+            /** @description 공개용 연락처. 없으면 null */
+            publicContact?: string | null;
+            /**
+             * Format: int32
+             * @description 만 이 나이 이상만. 0이면 제한 없음
+             * @example 15
+             */
+            minimumAge: number;
+            /**
+             * Format: int32
+             * @description 한 번에 고를 수 있는 매수
+             * @example 4
+             */
+            maxSeatsPerSelection: number;
+            /**
+             * @description 회차 방식. 아직 고르지 않은 작성 중 행사의 미리보기면 null
+             * @enum {string|null}
+             */
+            sessionMode?: "TIMED" | "ALL_DAY" | null;
+            /** @description 종일형의 기본 운영 시간. 회차형이면 null */
+            defaultOperatingHours?: components["schemas"]["OperatingHoursResponse"];
+            /** @description 회차 — 날짜와 시각 차례 */
+            sessions: components["schemas"]["PublicSession"][];
+            /** @description 구역마다의 가격 안내. 끝났거나 취소된 행사는 비어 있다 */
+            zones: components["schemas"]["PublicZonePrice"][];
+            /** @description 지금 파는 묶음권 */
+            bundles: components["schemas"]["PublicBundle"][];
+            /** @description 취소 공제 구간 — 관람일이 가까운 것부터 */
+            cancellationFeeTiers: components["schemas"]["PublicCancellationFeeTier"][];
+            /**
+             * @description 주최자명
+             * @example 극단 열두달
+             */
+            organizerName: string;
+            /** @description 사업자 주최자의 판매자 정보. 비사업자면 null — 화면은 비사업자 안내 문구를 보인다 */
+            business?: components["schemas"]["PublicBusiness"];
+        };
+        /** @description 회차 */
+        PublicSession: {
+            /**
+             * Format: int64
+             * @description 회차 id
+             * @example 101
+             */
+            sessionId: number;
+            /**
+             * Format: date
+             * @description 날짜
+             * @example 2026-03-14
+             */
+            date: string;
+            /**
+             * @description 회차형의 시작 시각. 종일형이면 null
+             * @example 19:30
+             */
+            startTime?: string | null;
+            /**
+             * @description 회차형의 종료 시각. 비워 두었거나 종일형이면 null
+             * @example 21:30
+             */
+            endTime?: string | null;
+            /** @description 종일형의 그날 운영 시간. 회차형이면 null */
+            operatingHours?: components["schemas"]["OperatingHoursResponse"];
+            /**
+             * @description 출연. 없으면 null
+             * @example 김배우 · 박배우
+             */
+            performers?: string | null;
+            /**
+             * @description 회차 상태
+             * @enum {string}
+             */
+            status: "ON_SALE" | "SALES_CLOSED" | "ENDED" | "CANCELLED";
+            /**
+             * Format: int32
+             * @description 모든 구역의 잔여를 더한 것. 예매를 열기 전이거나 고를 수 없는 회차면 null
+             * @example 42
+             */
+            remaining?: number | null;
+            /**
+             * @description 잔여 표시. 없으면 null
+             * @enum {string|null}
+             */
+            badge?: "ALMOST_SOLD_OUT" | "SOLD_OUT" | null;
+            /** @description 구역마다의 이 회차 가격과 잔여. 고를 수 없는 회차는 비어 있다 */
+            zones: components["schemas"]["PublicSessionZone"][];
+        };
+        /** @description 한 회차 한 구역의 가격과 잔여 */
+        PublicSessionZone: {
+            /**
+             * Format: int64
+             * @description 구역 id
+             * @example 31
+             */
+            zoneId: number;
+            /**
+             * Format: int64
+             * @description 회차 가격 조정을 반영한 정가
+             * @example 66000
+             */
+            regularPrice: number;
+            /**
+             * Format: int64
+             * @description 지금 조기예매를 반영한 가격
+             * @example 56100
+             */
+            currentPrice: number;
+            /**
+             * Format: int32
+             * @description 잔여. 예매를 열기 전이면 null
+             * @example 12
+             */
+            remaining?: number | null;
+        };
+        /** @description 구역마다의 가격 안내 */
+        PublicZonePrice: {
+            /**
+             * Format: int64
+             * @description 구역 id
+             * @example 31
+             */
+            zoneId: number;
+            /**
+             * @description 지정형 · 수량형
+             * @enum {string}
+             */
+            kind: "DESIGNATED" | "QUANTITY";
+            /**
+             * @description 구역 이름
+             * @example R석
+             */
+            name: string;
+            /**
+             * @description 구역 색
+             * @example #8E4EC6
+             */
+            color: string;
+            /**
+             * Format: int64
+             * @description 회차 가운데 가장 낮은 정가
+             * @example 66000
+             */
+            lowestPrice: number;
+            /**
+             * Format: int64
+             * @description 회차 가운데 가장 높은 정가
+             * @example 77000
+             */
+            highestPrice: number;
+            /**
+             * Format: int64
+             * @description 지금 조기예매로 살 수 있는 가장 낮은 가격. 조기예매가 없으면 null
+             * @example 56100
+             */
+            earlyBirdPrice?: number | null;
+            /**
+             * @description 조기예매의 임박 단계. 남은 몫의 숫자는 싣지 않는다. 조기예매가 없으면 null
+             * @enum {string|null}
+             */
+            earlyBirdUrgency?: "NONE" | "RUNNING_LOW" | "ALMOST_GONE" | null;
+        };
+        /** @description 정식 카테고리 목록 */
+        EventCategoriesResponse: {
+            /** @description 유형마다의 정식 카테고리 — 유형 차례(공연 · 전시 · 페스티벌) */
+            types: components["schemas"]["EventTypeCategoriesResponse"][];
+            /**
+             * @description 모든 유형의 목록 끝에 붙는 선택의 이름 — 고르면 장르명을 자유 입력받는다
+             * @example 기타
+             */
+            otherCategoryName: string;
+        };
+        /** @description 한 유형의 정식 카테고리 */
+        EventTypeCategoriesResponse: {
+            /**
+             * @description 유형
+             * @enum {string}
+             */
+            type: "PERFORMANCE" | "EXHIBITION" | "FESTIVAL";
+            /** @description 정식 카테고리 이름 — 보여 줄 순서대로. "기타"는 담지 않는다 */
+            categoryNames: string[];
+        };
         /** @description 템플릿의 블록 — 좌석 한 칸을 20 × 20으로 보고 놓았다. 위치는 돌리기 전의 왼쪽 위 모서리, 각도는 블록 한가운데를 축으로 시계 방향 */
         SeatingTemplateBlockResponse: {
             /**
@@ -5108,26 +5583,6 @@ export interface components {
              * @example 극단 봄날
              */
             organizerName: string;
-        };
-        /** @description 정식 카테고리 목록 */
-        EventCategoriesResponse: {
-            /** @description 유형마다의 정식 카테고리 — 유형 차례(공연 · 전시 · 페스티벌) */
-            types: components["schemas"]["EventTypeCategoriesResponse"][];
-            /**
-             * @description 모든 유형의 목록 끝에 붙는 선택의 이름 — 고르면 장르명을 자유 입력받는다
-             * @example 기타
-             */
-            otherCategoryName: string;
-        };
-        /** @description 한 유형의 정식 카테고리 */
-        EventTypeCategoriesResponse: {
-            /**
-             * @description 유형
-             * @enum {string}
-             */
-            type: "PERFORMANCE" | "EXHIBITION" | "FESTIVAL";
-            /** @description 정식 카테고리 이름 — 보여 줄 순서대로. "기타"는 담지 않는다 */
-            categoryNames: string[];
         };
         /** @description 지금 소속된 주최자 하나 */
         MyAffiliation: {
@@ -8700,6 +9155,84 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AudiencePhoneNumberResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnlockEventRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {
@@ -13978,7 +14511,245 @@ export interface operations {
             };
         };
     };
+    list_3: {
+        parameters: {
+            query?: {
+                /** @description 유형 */
+                type?: "PERFORMANCE" | "EXHIBITION" | "FESTIVAL";
+                /** @description 카테고리 이름 — 정식 카테고리나 '기타' */
+                category?: string;
+                /** @description 행사명 · 주최자명에서 찾을 말 */
+                keyword?: string;
+                /** @description 정렬 */
+                sort?: "SESSION_DATE" | "NEWEST";
+                /** @description 몇째 쪽인지 — 1부터 */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_1: {
+        parameters: {
+            query?: {
+                /** @description 미리보기 링크의 열쇠 */
+                preview?: string;
+            };
+            header?: never;
+            path: {
+                publicAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicEventResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    categories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCategoriesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -14129,7 +14900,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -14207,7 +14978,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -14285,7 +15056,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -14363,7 +15134,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -14441,7 +15212,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -14670,7 +15441,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -15336,7 +16107,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;

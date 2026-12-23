@@ -54,3 +54,14 @@ export function addDays(date: string, days: number): string {
   const { year, month, day } = partsOf(date);
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
+
+/** 3.10 */
+export function formatDotDate(text: string): string {
+  const { month, day } = partsOf(text);
+  return `${month}.${day}`;
+}
+
+/** 3.10 – 3.22. 하루면 3.28 */
+export function formatDotPeriod(firstDate: string, lastDate: string): string {
+  return firstDate === lastDate ? formatDotDate(firstDate) : `${formatDotDate(firstDate)} – ${formatDotDate(lastDate)}`;
+}
