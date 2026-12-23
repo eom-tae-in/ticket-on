@@ -17,10 +17,9 @@ class BusinessDayCalculatorBeanTest {
     private BusinessDayCalculator businessDayCalculator;
 
     @Test
-    @DisplayName("공휴일 달력이 정해지기 전(#9)에는 토·일만 쉰다 — 2026-10-15(목) + 영업일 3일 = 2026-10-20(화)")
-    void countsWeekdaysOnlyUntilHolidaysAreDecided() {
-        assertThat(businessDayCalculator.plusBusinessDays(LocalDate.of(2026, 10, 15), 3))
-                .isEqualTo(LocalDate.of(2026, 10, 20));
-        assertThat(businessDayCalculator.isBusinessDay(LocalDate.of(2026, 10, 9))).isTrue();
+    @DisplayName("토 · 일과 공휴일을 쉰다 — 2026-10-08(목) + 영업일 3일 = 한글날(금)을 지나 2026-10-14(수)")
+    void skipsWeekendsAndHolidays() {
+        assertThat(businessDayCalculator.plusBusinessDays(LocalDate.of(2026, 10, 8), 3)).isEqualTo(LocalDate.of(2026, 10, 14));
+        assertThat(businessDayCalculator.isBusinessDay(LocalDate.of(2026, 10, 9))).isFalse();
     }
 }
