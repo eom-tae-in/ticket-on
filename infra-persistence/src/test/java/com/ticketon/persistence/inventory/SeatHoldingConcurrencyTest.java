@@ -9,13 +9,23 @@ import com.ticketon.domain.inventory.EventInventory;
 import com.ticketon.domain.inventory.QuantityZoneStock;
 import com.ticketon.domain.inventory.SeatSaleStatus;
 import com.ticketon.domain.inventory.SeatStock;
+import com.ticketon.domain.pricing.DiscountKind;
 import com.ticketon.domain.pricing.EarlyBirdUrgency;
+import com.ticketon.domain.pricing.Money;
+import com.ticketon.domain.pricing.SessionPrice;
+import com.ticketon.domain.pricing.TicketPrice;
+import com.ticketon.domain.ticket.QrKey;
+import com.ticketon.domain.ticket.Ticket;
+import com.ticketon.domain.ticket.TicketParentNumber;
+import com.ticketon.domain.ticket.TicketSession;
 import com.ticketon.persistence.event.FloorPlanPersistenceAdapter;
 import com.ticketon.persistence.pricing.EarlyBirdPersistenceAdapter;
+import com.ticketon.persistence.ticket.TicketPersistenceAdapter;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
@@ -178,10 +188,11 @@ class SeatHoldingConcurrencyTest {
         long first = seats.get(0);
         long second = seats.get(1);
         holding().holdSeats(evening, Set.of(first, second), 1);
+        long ticketId = ticketFor(first);
 
         assertThat(holding().releaseSeat(evening, first, 2)).isFalse();
-        assertThat(holding().sellSeat(evening, first, 2, 10)).isFalse();
-        assertThat(holding().sellSeat(evening, first, 1, 10)).isTrue();
+        assertThat(holding().sellSeat(evening, first, 2, ticketId)).isFalse();
+        assertThat(holding().sellSeat(evening, first, 1, ticketId)).isTrue();
         assertThat(holding().releaseSeats(1)).isEqualTo(1);
         assertThat(seatStatuses(SeatSaleStatus.SOLD)).containsExactly(first);
         assertThat(seatStatuses(SeatSaleStatus.HELD)).isEmpty();
@@ -202,6 +213,15 @@ class SeatHoldingConcurrencyTest {
             assertThat(stock.heldCount()).isZero();
             assertThat(stock.remaining()).isEqualTo(1);
         });
+    }
+
+    private long ticketFor(long seatId) {
+        long seatZone = new FloorPlanPersistenceAdapter(dsl).findByEventId(play).zones().getFirst().id().orElseThrow();
+        SessionPrice price = new SessionPrice(Money.of(50_000));
+        Ticket ticket = Ticket.issueForBooking(1, TicketParentNumber.of("T7K2M9Q4"), 1, seatZone, OptionalLong.of(seatId),
+                List.of(TicketSession.purchased(evening, price)), new TicketPrice(price.amount(), DiscountKind.NONE, Money.ZERO),
+                new QrKey("a".repeat(QrKey.LENGTH)));
+        return new TicketPersistenceAdapter(dsl).addAll(play, List.of(ticket)).getFirst().id().orElseThrow();
     }
 
     private static SeatHoldingPersistenceAdapter holding() {
