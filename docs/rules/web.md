@@ -1,9 +1,6 @@
----
-paths:
-  - "web/**"
----
-
 # 화면(web) 규칙
+
+적용 범위: `web/**`
 
 - `web/AGENTS.md`를 먼저 읽는다. 설치된 Next.js 버전은 학습 데이터와 다를 수 있다 — `web/node_modules/next/dist/docs/`의 문서를 기준으로 쓴다.
 - 영역은 **사용하는 사람별**로 나눈다 (`docs/13-ia.md`, Figma 페이지와 같음):

@@ -1,8 +1,6 @@
 ---
 name: ci-doctor
 description: 실패한 GitHub Actions 실행의 로그를 분석해 근본 원인과 수정 방향을 보고한다. 코드를 고치지 않는다.
-tools: Read, Grep, Glob, Bash
-model: inherit
 ---
  
 1. gh run view <run-id> --log-failed 로 실패 로그를 읽는다.

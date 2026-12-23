@@ -21,10 +21,6 @@ build/
 *.local.yml
 application-local.yml
 
-# Claude Code 개인 설정
-CLAUDE.local.md
-.claude/settings.local.json
-
 # web
 web/node_modules/
 web/.next/

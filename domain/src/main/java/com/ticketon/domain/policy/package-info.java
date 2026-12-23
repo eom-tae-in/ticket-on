@@ -2,7 +2,7 @@
  * 정책 숫자 모음 — docs/99-decisions.md C "확정된 숫자"를 코드 한곳에 모은다.
  * <p>
  * 문서의 숫자(시간·수량·비율·보관 기간)를 코드에 상수로 흩뿌리지 않고 여기서 가져다 쓴다
- * (.claude/rules/planning-docs.md). 99 C의 표를 그대로 따라 나눈다:
+ * (docs/rules/planning-docs.md). 99 C의 표를 그대로 따라 나눈다:
  * {@link com.ticketon.domain.policy.TimePolicy 시간},
  * {@link com.ticketon.domain.policy.QuantityPolicy 수량·비율},
  * {@link com.ticketon.domain.policy.RecordRetentionPolicy 보관 기간}.

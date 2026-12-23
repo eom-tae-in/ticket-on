@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * 컨트롤러 인자로 지금 로그인한 주체를 받는다. 컨트롤러는 이 값을 Command에 담아 유스케이스에 넘긴다
- * (.claude/rules/inbound-adapters.md "로그인 사용자 같은 값은 여기서 Command에 담는다").
+ * (docs/rules/inbound-adapters.md "로그인 사용자 같은 값은 여기서 Command에 담는다").
  * <pre>{@code
  * @PostMapping("/api/audience/bookings")
  * BookingResponse book(@CurrentAccount AccountRef account, @Valid @RequestBody BookingRequest request) {
