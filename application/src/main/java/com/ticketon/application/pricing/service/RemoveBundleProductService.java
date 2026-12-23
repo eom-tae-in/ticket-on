@@ -45,7 +45,7 @@ public class RemoveBundleProductService implements RemoveBundleProductUseCase {
 
         locked.event().savePricingStep(true, locked.now());
         bundleProductRepository.remove(eventId, command.bundleProductId(), locked.now());
-        for (EarlyBird earlyBird : earlyBirdRepository.findByEventId(eventId).all()) {
+        for (EarlyBird earlyBird : earlyBirdRepository.findByEventIdForUpdate(eventId).all()) {
             if (earlyBird.dropRemovedBundleProduct(command.bundleProductId())) {
                 earlyBirdRepository.update(earlyBird);
             }
