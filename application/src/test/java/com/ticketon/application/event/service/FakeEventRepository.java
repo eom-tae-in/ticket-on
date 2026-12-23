@@ -2,6 +2,7 @@ package com.ticketon.application.event.service;
 
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.domain.event.Event;
+import com.ticketon.domain.event.EventPublicAddress;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -41,6 +42,12 @@ final class FakeEventRepository implements EventRepository {
     @Override
     public Optional<Event> findById(long id) {
         return Optional.ofNullable(events.get(id)).map(event -> copyOf(event, id));
+    }
+
+    @Override
+    public Optional<Event> findByPublicAddress(EventPublicAddress publicAddress) {
+        return events.values().stream().filter(event -> event.publicAddress().equals(publicAddress)).findFirst()
+                .map(event -> copyOf(event, event.id().orElseThrow()));
     }
 
     /** 메모리 저장소에는 다른 트랜잭션이 없어 잠글 것이 없다 — 잠금 기록에 차례만 남기고 지금 저장된 값을 돌려준다. */

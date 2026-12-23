@@ -63,6 +63,7 @@ class SeatHoldingConcurrencyTest {
     private long evening;
     private long standing;
     private List<Long> seats;
+    private List<Long> holds;
 
     @BeforeAll
     static void migrate() {
@@ -87,6 +88,7 @@ class SeatHoldingConcurrencyTest {
         standing = rows.quantityZone(play, "스탠딩A", 5);
         new InventoryPersistenceAdapter(dsl).addSession(play, EventInventory.of(play, List.of())
                 .addSession(evening, new FloorPlanPersistenceAdapter(dsl).findByEventId(play)));
+        holds = rows.holds(play, evening, 20);
     }
 
     @Test
@@ -94,7 +96,7 @@ class SeatHoldingConcurrencyTest {
     void oneWinnerForOneSeat() throws Exception {
         long seat = seats.getFirst();
 
-        List<List<SeatStock>> results = race(20, index -> tx -> new SeatHoldingPersistenceAdapter(tx).holdSeats(evening, Set.of(seat), index + 1));
+        List<List<SeatStock>> results = race(20, index -> tx -> new SeatHoldingPersistenceAdapter(tx).holdSeats(evening, Set.of(seat), holds.get(index)));
 
         assertThat(results).filteredOn(List::isEmpty).hasSize(1);
         assertThat(results).filteredOn(lost -> !lost.isEmpty()).hasSize(19)
@@ -144,13 +146,13 @@ class SeatHoldingConcurrencyTest {
     @DisplayName("좌석 4개 중 1개를 뺏기면 나머지 3개도 잡지 않고, 뺏긴 좌석만 알려 준다")
     void allOrNothing() {
         long taken = seats.get(2);
-        holding().holdSeats(evening, Set.of(taken), 1);
+        holding().holdSeats(evening, Set.of(taken), holds.get(0));
 
-        List<SeatStock> lost = holding().holdSeats(evening, Set.copyOf(seats.subList(0, 4)), 2);
+        List<SeatStock> lost = holding().holdSeats(evening, Set.copyOf(seats.subList(0, 4)), holds.get(1));
 
         assertThat(lost).extracting(SeatStock::seatId).containsExactly(taken);
         assertThat(seatStatuses(SeatSaleStatus.HELD)).containsExactly(taken);
-        assertThat(holding().releaseSeats(2)).isZero();
+        assertThat(holding().releaseSeats(holds.get(1))).isZero();
     }
 
     @Test
@@ -158,7 +160,7 @@ class SeatHoldingConcurrencyTest {
     void overlappingSelectionsDoNotDeadlock() throws Exception {
         List<List<SeatStock>> results = race(16, index -> tx -> {
             Set<Long> selection = index % 2 == 0 ? Set.copyOf(seats.subList(0, 5)) : Set.copyOf(seats.subList(3, 8));
-            return new SeatHoldingPersistenceAdapter(tx).holdSeats(evening, selection, index + 1);
+            return new SeatHoldingPersistenceAdapter(tx).holdSeats(evening, selection, holds.get(index));
         });
 
         assertThat(results).filteredOn(List::isEmpty).hasSize(1);
@@ -168,9 +170,9 @@ class SeatHoldingConcurrencyTest {
     @Test
     @DisplayName("이미 잡은 좌석을 다시 잡으면 그대로 두고 성공으로 본다")
     void holdingAgainIsIdempotent() {
-        holding().holdSeats(evening, Set.of(seats.get(0)), 1);
+        holding().holdSeats(evening, Set.of(seats.get(0)), holds.get(0));
 
-        assertThat(holding().holdSeats(evening, Set.of(seats.get(0), seats.get(1)), 1)).isEmpty();
+        assertThat(holding().holdSeats(evening, Set.of(seats.get(0), seats.get(1)), holds.get(0))).isEmpty();
         assertThat(seatStatuses(SeatSaleStatus.HELD)).containsExactly(seats.get(0), seats.get(1));
     }
 
@@ -178,7 +180,7 @@ class SeatHoldingConcurrencyTest {
     @DisplayName("재고가 없는 좌석이 섞이면 예외이고 하나도 잡지 않는다")
     void unknownSeat() {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> holding().holdSeats(evening, Set.of(seats.getFirst(), 999_999L), 1));
+                .isThrownBy(() -> holding().holdSeats(evening, Set.of(seats.getFirst(), 999_999L), holds.get(0)));
         assertThat(seatStatuses(SeatSaleStatus.HELD)).isEmpty();
     }
 
@@ -187,13 +189,13 @@ class SeatHoldingConcurrencyTest {
     void releaseAndSellOwnSeatsOnly() {
         long first = seats.get(0);
         long second = seats.get(1);
-        holding().holdSeats(evening, Set.of(first, second), 1);
+        holding().holdSeats(evening, Set.of(first, second), holds.get(0));
         long ticketId = ticketFor(first);
 
-        assertThat(holding().releaseSeat(evening, first, 2)).isFalse();
-        assertThat(holding().sellSeat(evening, first, 2, ticketId)).isFalse();
-        assertThat(holding().sellSeat(evening, first, 1, ticketId)).isTrue();
-        assertThat(holding().releaseSeats(1)).isEqualTo(1);
+        assertThat(holding().releaseSeat(evening, first, holds.get(1))).isFalse();
+        assertThat(holding().sellSeat(evening, first, holds.get(1), ticketId)).isFalse();
+        assertThat(holding().sellSeat(evening, first, holds.get(0), ticketId)).isTrue();
+        assertThat(holding().releaseSeats(holds.get(0))).isEqualTo(1);
         assertThat(seatStatuses(SeatSaleStatus.SOLD)).containsExactly(first);
         assertThat(seatStatuses(SeatSaleStatus.HELD)).isEmpty();
     }

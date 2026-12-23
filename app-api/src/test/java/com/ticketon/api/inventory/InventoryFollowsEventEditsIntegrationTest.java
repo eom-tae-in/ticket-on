@@ -156,8 +156,8 @@ class InventoryFollowsEventEditsIntegrationTest {
         long session = addSession(14);
         long block = addBlock("1층", 1, 2);
         long standing = addStanding(50);
-        jdbcTemplate.update("UPDATE seat_stock SET status = 'HELD', hold_id = 1 WHERE session_id = ? AND seat_id = "
-                + "(SELECT min(seat_id) FROM seat_stock WHERE session_id = ?)", session, session);
+        jdbcTemplate.update("UPDATE seat_stock SET status = 'HELD', hold_id = ? WHERE session_id = ? AND seat_id = "
+                + "(SELECT min(seat_id) FROM seat_stock WHERE session_id = ?)", addHold(), session, session);
         jdbcTemplate.update("UPDATE quantity_zone_stock SET held_count = 1 WHERE zone_id = ?", standing);
 
         assertBlocked(InventoryErrorCode.TAKEN_INVENTORY_NOT_REMOVABLE,
@@ -189,6 +189,21 @@ class InventoryFollowsEventEditsIntegrationTest {
     private static void assertBlocked(InventoryErrorCode expected, ThrowingCallable edit) {
         assertThatExceptionOfType(RuleViolationException.class).isThrownBy(edit)
                 .satisfies(exception -> assertThat(exception.errorCode()).isEqualTo(expected));
+    }
+
+    private long addHold() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        Long audience = jdbcTemplate.queryForObject("""
+                INSERT INTO audience_account (status, name, birth_date, email, email_lowercase, phone_number, password_hash, signed_up_at,
+                    email_verified_at)
+                VALUES ('ACTIVE', '김서연', '1999-05-01', ?, ?, '01012345678', '{test}hashed-password', now(), now())
+                RETURNING id""", Long.class, suffix + "@example.com", suffix + "@example.com");
+        Long hold = jdbcTemplate.queryForObject("""
+                INSERT INTO seat_hold (event_id, audience_account_id, status, timer_stage, expires_at)
+                VALUES (?, ?, 'ACTIVE', 'SEAT_SELECTION', now() + interval '10 minutes')
+                RETURNING id""", Long.class, play, audience);
+        assertThat(hold).isNotNull();
+        return hold;
     }
 
     private long addSession(int dayOfMarch) {

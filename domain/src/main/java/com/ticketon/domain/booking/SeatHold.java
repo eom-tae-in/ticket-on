@@ -209,7 +209,7 @@ public final class SeatHold {
         if (holdsQuantity()) {
             throw new RuleViolationException(BookingErrorCode.SEATS_AND_QUANTITY_NOT_MIXED, describe());
         }
-        requireWithin(limit, tickets.size() + 1);
+        requireTicketCountWithin(limit, tickets.size() + 1);
         return add(1, zoneId, OptionalLong.of(seatId), basePrice, earlyBirds, now);
     }
 
@@ -246,10 +246,8 @@ public final class SeatHold {
         if (count < 0) {
             throw new IllegalArgumentException("매수는 0 이상이어야 합니다: " + count);
         }
-        if (!tickets.isEmpty() && !holdsQuantity()) {
-            throw new RuleViolationException(BookingErrorCode.SEATS_AND_QUANTITY_NOT_MIXED, describe());
-        }
-        requireWithin(limit, count);
+        requireNoSeats();
+        requireTicketCountWithin(limit, count);
         remove(tickets.stream().filter(ticket -> ticket.zoneId() != zoneId).toList());
         if (count < tickets.size()) {
             List<HeldTicket> regularLast = tickets.stream()
@@ -432,7 +430,12 @@ public final class SeatHold {
         return tickets.stream().anyMatch(ticket -> ticket.seatId().isEmpty());
     }
 
-    private void requireChangeableAt(Instant now) {
+    /**
+     * 좌석 · 매수를 바꿀 수 있어야 한다 — 자리를 잡기 전에 먼저 본다.
+     *
+     * @throws RuleViolationException {@link #requireActiveAt}와 같고, 결제창을 열었으면({@link BookingErrorCode#SEAT_HOLD_IN_PAYMENT})
+     */
+    public void requireChangeableAt(Instant now) {
         requireActiveAt(now);
         if (timer.stage() == SeatHoldTimerStage.PAYMENT) {
             throw new RuleViolationException(BookingErrorCode.SEAT_HOLD_IN_PAYMENT, describe());
@@ -445,10 +448,26 @@ public final class SeatHold {
         }
     }
 
-    private void requireWithin(SeatsPerSelectionLimit limit, int ticketCount) {
+    /**
+     * 담을 장수가 1회 선택 매수 안이어야 한다 — 자리를 잡기 전에 먼저 본다. 묶음권은 장수로 센다.
+     *
+     * @throws RuleViolationException 넘으면({@link BookingErrorCode#SEATS_PER_SELECTION_EXCEEDED})
+     */
+    public void requireTicketCountWithin(SeatsPerSelectionLimit limit, int ticketCount) {
         if (ticketCount > limit.maxSeats()) {
             throw new RuleViolationException(BookingErrorCode.SEATS_PER_SELECTION_EXCEEDED,
                     describe() + ", " + ticketCount + "매 > " + limit.maxSeats() + "매");
+        }
+    }
+
+    /**
+     * 지정석을 담고 있지 않아야 한다 — 수량형 자리를 잡기 전에 먼저 본다.
+     *
+     * @throws RuleViolationException 담고 있으면({@link BookingErrorCode#SEATS_AND_QUANTITY_NOT_MIXED})
+     */
+    public void requireNoSeats() {
+        if (tickets.stream().anyMatch(ticket -> ticket.seatId().isPresent())) {
+            throw new RuleViolationException(BookingErrorCode.SEATS_AND_QUANTITY_NOT_MIXED, describe());
         }
     }
 

@@ -104,6 +104,11 @@ public class EventPersistenceAdapter implements EventRepository {
     }
 
     @Override
+    public Optional<Event> findByPublicAddress(EventPublicAddress publicAddress) {
+        return find(dsl.selectFrom(EVENT).where(EVENT.PUBLIC_ADDRESS.eq(publicAddress.value())).and(EVENT.DELETED_AT.isNull()));
+    }
+
+    @Override
     public Optional<Event> findByIdForUpdate(long id) {
         return find(eventRow(id).forUpdate());
     }
