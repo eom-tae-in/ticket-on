@@ -2,6 +2,7 @@ package com.ticketon.domain.event;
 
 import com.ticketon.domain.error.RuleViolationException;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * 행사의 공개 수준 설정 — 공개 수준과, 암호 보호일 때의 암호 해시(docs/03 "공개 수준 3단계").
@@ -66,5 +67,19 @@ public record EventVisibilitySetting(EventVisibility visibility, EventPasswordHa
     /** 열려면 암호가 필요한지({@link EventVisibility#requiresPassword}). */
     public boolean requiresPassword() {
         return visibility.requiresPassword();
+    }
+
+    /** 암호를 맞힌 관객에게 줄 열람 허용. 암호 보호가 아니면 비어 있다. */
+    public Optional<EventViewingPass> viewingPass() {
+        return Optional.ofNullable(passwordHash).map(EventViewingPass::of);
+    }
+
+    /**
+     * 관객이 행사 페이지를 열 수 있는지 — 공개 · 링크 전용은 주소를 알면 열고, 암호 보호는 지금 암호를 맞힌 허용이 있어야 한다.
+     *
+     * @param pass 관객이 가진 열람 허용. 없으면 null
+     */
+    public boolean isViewableWith(EventViewingPass pass) {
+        return !requiresPassword() || viewingPass().filter(required -> required.equals(pass)).isPresent();
     }
 }

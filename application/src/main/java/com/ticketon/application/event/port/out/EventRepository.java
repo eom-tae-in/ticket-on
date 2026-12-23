@@ -31,6 +31,9 @@ public interface EventRepository {
     /** 지우지 않은 행사를 공개 주소로 읽는다 — 관객 화면은 주소로만 행사를 가리킨다(링크 전용 행사를 번호로 짐작해 열지 못하게). */
     Optional<Event> findByPublicAddress(EventPublicAddress publicAddress);
 
+    /** 그 공개 주소의 행사를 지웠는지 — 공유된 링크를 연 관객에게 없는 주소와 갈라 알린다. */
+    boolean isDeleted(EventPublicAddress publicAddress);
+
     /**
      * 지우지 않은 행사를 읽고, 이 트랜잭션이 끝날 때까지 그 줄을 다른 변경에서 잠근다(FOR UPDATE) — 위저드 단계처럼 읽고 고쳐 저장하는 일에 쓴다.
      * <p>

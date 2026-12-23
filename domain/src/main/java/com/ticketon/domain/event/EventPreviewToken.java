@@ -26,6 +26,11 @@ public record EventPreviewToken(String value) {
         }
     }
 
+    /** 미리보기 열쇠의 꼴인지. 링크로 들어온 값을 저장소에 묻기 전에 거르려고 둔다. */
+    public static boolean isValid(String input) {
+        return input != null && FORM.matcher(input).matches();
+    }
+
     @Override
     public String toString() {
         return "EventPreviewToken[****]";
