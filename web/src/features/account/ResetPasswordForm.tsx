@@ -11,8 +11,8 @@ import { Form } from "@/shared/ui/Form";
 import { TextField } from "@/shared/ui/TextField";
 import { resetPassword, type EmailAccountKind } from "./accountApi";
 import { FORGOT_PASSWORD_PAGE, LOGIN_PAGE } from "./accountPages";
-import { textOf } from "./fieldValues";
-import { FormError } from "./FormError";
+import { textOf } from "@/shared/lib/fieldValues";
+import { FormError } from "@/shared/ui/FormError";
 
 const PASSWORDS_DIFFER_MESSAGE = "위에 적은 비밀번호와 다릅니다.";
 

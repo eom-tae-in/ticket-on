@@ -15,6 +15,7 @@ import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.StaffInvitationStatus;
 import com.ticketon.domain.organizer.StaffRole;
+import com.ticketon.persistence.jooq.tables.StaffAccount;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -71,18 +72,20 @@ public class OrganizerHomeQueryPersistenceAdapter implements OrganizerHomeQueryP
     /** 답을 기다리고, 그 순간에 유효 기간이 남았고, 초대한 주최자가 활동 중인 초대 — 보낸 순서(같으면 저장한 순서). */
     @Override
     public List<ReceivedOrganizerInvitation> receivedInvitationsOf(long staffAccountId, Instant now) {
-        return dsl.select(STAFF_INVITATION.ID, STAFF_INVITATION.ORGANIZER_ID, ORGANIZER.NAME, STAFF_INVITATION.INVITED_AT,
-                        STAFF_INVITATION.EXPIRES_AT)
+        StaffAccount inviter = STAFF_ACCOUNT.as("inviter");
+        return dsl.select(STAFF_INVITATION.ID, STAFF_INVITATION.ORGANIZER_ID, ORGANIZER.NAME, inviter.NICKNAME,
+                        STAFF_INVITATION.INVITED_AT, STAFF_INVITATION.EXPIRES_AT)
                 .from(STAFF_INVITATION)
                 .join(STAFF_ACCOUNT).on(STAFF_ACCOUNT.EMAIL_LOWERCASE.eq(STAFF_INVITATION.INVITEE_EMAIL_LOWERCASE))
                 .join(ORGANIZER).on(ORGANIZER.ID.eq(STAFF_INVITATION.ORGANIZER_ID))
+                .join(inviter).on(inviter.ID.eq(STAFF_INVITATION.INVITED_BY_STAFF_ACCOUNT_ID))
                 .where(STAFF_ACCOUNT.ID.eq(staffAccountId))
                 .and(STAFF_INVITATION.STATUS.eq(StaffInvitationStatus.PENDING.name()))
                 .and(STAFF_INVITATION.EXPIRES_AT.gt(now.atOffset(ZoneOffset.UTC)))
                 .and(ORGANIZER.STATUS.eq(OrganizerStatus.ACTIVE.name()))
                 .orderBy(STAFF_INVITATION.INVITED_AT, STAFF_INVITATION.ID)
                 .fetch(row -> new ReceivedOrganizerInvitation(row.value1(), row.value2(), row.value3(),
-                        row.value4().toInstant(), row.value5().toInstant()));
+                        row.value4(), row.value5().toInstant(), row.value6().toInstant()));
     }
 
     @Override

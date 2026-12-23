@@ -99,6 +99,7 @@ class OrganizerApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.RejectedOrganizerApplication.required", containsInAnyOrder(
                         "applicationId", "organizerName", "submittedAt", "rejectedAt", "rejectionReason")))
                 .andExpect(jsonPath("$.components.schemas.ReceivedOrganizerInvitation.required", containsInAnyOrder(
-                        "invitationId", "organizerId", "organizerName", "invitedAt", "expiresAt")));
+                        "invitationId", "organizerId", "organizerName", "inviterNickname", "invitedAt",
+                        "expiresAt")));
     }
 }

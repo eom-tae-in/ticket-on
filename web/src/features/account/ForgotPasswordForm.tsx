@@ -11,8 +11,8 @@ import { RadioField } from "@/shared/ui/RadioField";
 import { TextField } from "@/shared/ui/TextField";
 import { requestPasswordReset, type EmailAccountKind } from "./accountApi";
 import { LOGIN_PAGE } from "./accountPages";
-import { textOf } from "./fieldValues";
-import { FormError } from "./FormError";
+import { textOf } from "@/shared/lib/fieldValues";
+import { FormError } from "@/shared/ui/FormError";
 
 /** 비밀번호 찾기. 같은 이메일로 두 계정이 있을 수 있어 어느 쪽인지 묻고, 가입 여부와 상관없이 같은 안내를 보인다(docs/01) */
 export function ForgotPasswordForm({ initialKind }: { initialKind: EmailAccountKind }) {

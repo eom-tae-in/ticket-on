@@ -107,13 +107,14 @@ class OrganizerHomeControllerTest {
     }
 
     @Test
-    @DisplayName("소속은 역할 이름과 함께, 받은 초대는 초대 id·주최자·보낸 일시·유효 기간(한국 시각)으로, 다시 열 수 있는 주최자는 id·이름으로 돌려준다")
+    @DisplayName("소속은 역할 이름과 함께, 받은 초대는 초대 id·주최자·보낸 사람 닉네임·보낸 일시·유효 기간(한국 시각)으로, 다시 열 수 있는 주최자는 id·이름으로 돌려준다")
     void affiliationsInvitationsAndReopenable() throws Exception {
         given(getOrganizerHomeUseCase.getHome(any())).willReturn(new OrganizerHomeResult(
                 List.of(new Affiliation(12, "극단 열두달", StaffRole.OWNER, REVIEWED_AT),
                         new Affiliation(30, "늦여름", StaffRole.OPERATOR, REVIEWED_AT)),
                 null, null,
-                List.of(new ReceivedInvitation(51, 41, "새 극단", SUBMITTED_AT, SUBMITTED_AT.plus(Duration.ofDays(7)))),
+                List.of(new ReceivedInvitation(51, 41, "새 극단", "조용한고래", SUBMITTED_AT,
+                        SUBMITTED_AT.plus(Duration.ofDays(7)))),
                 List.of(new ReopenableOrganizer(8, "극단 봄날"))));
 
         mockMvc.perform(get(HOME_PATH).with(loggedInAs(JUNGHOON)))
@@ -126,6 +127,7 @@ class OrganizerHomeControllerTest {
                              "since": "2026-10-17T15:00:00+09:00"}],
                          "applicationUnderReview": null, "rejectedApplication": null,
                          "receivedInvitations": [{"invitationId": 51, "organizerId": 41, "organizerName": "새 극단",
+                                                  "inviterNickname": "조용한고래",
                                                   "invitedAt": "2026-10-15T10:00:00+09:00",
                                                   "expiresAt": "2026-10-22T10:00:00+09:00"}],
                          "reopenableOrganizers": [{"organizerId": 8, "organizerName": "극단 봄날"}]}""",

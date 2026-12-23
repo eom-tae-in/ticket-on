@@ -114,13 +114,14 @@ class GetOrganizerHomeServiceTest {
     @DisplayName("받은 초대와 다시 열 수 있는 닫힌 주최자를 조회 포트가 돌려준 그대로 담는다 — 받은 초대의 유효 기간은 지금 시각으로 본다")
     void invitationsAndReopenableOrganizers() {
         Instant expiresAt = SUBMITTED_AT.plus(Duration.ofDays(7));
-        homeQueryPort.addInvitation(JUNGHOON.id(), new ReceivedOrganizerInvitation(51, 30, "늦여름", SUBMITTED_AT, expiresAt));
+        homeQueryPort.addInvitation(JUNGHOON.id(), new ReceivedOrganizerInvitation(51, 30, "늦여름", "조용한고래",
+                SUBMITTED_AT, expiresAt));
         homeQueryPort.addReopenableOrganizer(JUNGHOON.id(), new ReopenableClosedOrganizer(8, "극단 봄날"));
 
         OrganizerHomeResult home = service.getHome(new GetOrganizerHomeQuery(JUNGHOON));
 
         assertThat(home.receivedInvitations())
-                .containsExactly(new ReceivedInvitation(51, 30, "늦여름", SUBMITTED_AT, expiresAt));
+                .containsExactly(new ReceivedInvitation(51, 30, "늦여름", "조용한고래", SUBMITTED_AT, expiresAt));
         assertThat(home.reopenableOrganizers()).containsExactly(new ReopenableOrganizer(8, "극단 봄날"));
         assertThat(homeQueryPort.lastInvitationQueryTime()).isEqualTo(NOW);
     }

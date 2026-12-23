@@ -140,7 +140,7 @@ class OrganizerHomeQueryPersistenceAdapterTest {
     }
 
     @Test
-    @DisplayName("받은 초대는 운영진 로그인 이메일(대소문자 무시)로 와서 답을 기다리고 유효 기간이 남은 것만, 활동 중인 주최자의 것만 보낸 순서로 나온다")
+    @DisplayName("받은 초대는 운영진 로그인 이메일(대소문자 무시)로 와서 답을 기다리고 유효 기간이 남은 것만, 활동 중인 주최자의 것만 보낸 사람 닉네임과 함께 보낸 순서로 나온다")
     void receivedInvitations() {
         long dohyun = rows.staffAccount("dohyun@example.com");
         long twelveMonths = rows.organizer("극단 열두달", OrganizerStatus.ACTIVE);
@@ -164,9 +164,9 @@ class OrganizerHomeQueryPersistenceAdapterTest {
                 SUBMITTED_AT.plus(Duration.ofDays(7)), StaffInvitationStatus.PENDING);
 
         assertThat(adapter.receivedInvitationsOf(junghoon, now)).containsExactly(
-                new ReceivedOrganizerInvitation(fromTwelveMonths, twelveMonths, "극단 열두달", SUBMITTED_AT,
+                new ReceivedOrganizerInvitation(fromTwelveMonths, twelveMonths, "극단 열두달", "dohyun", SUBMITTED_AT,
                         SUBMITTED_AT.plus(Duration.ofDays(7))),
-                new ReceivedOrganizerInvitation(fromLateSummer, lateSummer, "늦여름", lateSummerInvitedAt,
+                new ReceivedOrganizerInvitation(fromLateSummer, lateSummer, "늦여름", "dohyun", lateSummerInvitedAt,
                         lateSummerInvitedAt.plus(Duration.ofDays(7))));
         assertThat(adapter.receivedInvitationsOf(dohyun, now)).isEmpty();
     }

@@ -11,8 +11,8 @@ import { signUpAudience } from "./accountApi";
 import { LOGIN_PAGE, withReturnPath } from "./accountPages";
 import { areRequiredConsentsAgreed, ConsentFields, NO_CONSENTS } from "./ConsentFields";
 import { BirthDateField, PhoneNumberField } from "./DigitsFields";
-import { areAllFilled, textOf } from "./fieldValues";
-import { FormError } from "./FormError";
+import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
+import { FormError } from "@/shared/ui/FormError";
 import { FIELD_OF_SIGN_UP_ERROR } from "./signUpErrors";
 import { VerificationMailSent } from "./VerificationMailSent";
 
