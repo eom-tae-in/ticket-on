@@ -51,12 +51,6 @@ const WIZARD: EventWizard = {
 describe("행사 만들기", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true;
-    };
-    HTMLDialogElement.prototype.close = function () {
-      this.open = false;
-    };
     vi.mocked(setupApi.getEventWizard).mockResolvedValue(WIZARD);
     vi.mocked(setupApi.getEventCategories).mockResolvedValue({
       types: [{ type: "PERFORMANCE", categoryNames: ["연극", "뮤지컬"] }],

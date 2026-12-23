@@ -37,10 +37,6 @@ const LISTED: ListedEvent = {
 describe("내 행사", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    // jsdom에는 창을 여는 기능이 없다
-    HTMLDialogElement.prototype.showModal = function () {
-      this.open = true;
-    };
   });
 
   it("작성 중 행사는 멈춘 단계의 다음부터 이어서 쓴다", async () => {
