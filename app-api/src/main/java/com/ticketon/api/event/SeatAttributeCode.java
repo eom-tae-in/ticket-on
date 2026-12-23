@@ -24,7 +24,7 @@ public enum SeatAttributeCode {
         this.attribute = attribute;
     }
 
-    static SeatAttributeCode from(SeatAttribute attribute) {
+    public static SeatAttributeCode from(SeatAttribute attribute) {
         for (SeatAttributeCode code : values()) {
             if (code.attribute == attribute) {
                 return code;
