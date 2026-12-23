@@ -4,6 +4,8 @@ import com.ticketon.application.booking.port.in.SeatHoldResult;
 import com.ticketon.application.booking.port.in.StartSeatHoldCommand;
 import com.ticketon.application.booking.port.in.StartSeatHoldUseCase;
 import com.ticketon.domain.booking.SeatHold;
+import com.ticketon.domain.error.PermissionDeniedException;
+import com.ticketon.domain.event.EventErrorCode;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,9 @@ public class StartSeatHoldService implements StartSeatHoldUseCase {
     @Override
     public SeatHoldResult start(StartSeatHoldCommand command) {
         EventForSale sale = eventForSaleReader.read(command.publicAddress());
+        if (!sale.event().visibility().isViewableWith(command.viewingPass())) {
+            throw new PermissionDeniedException(EventErrorCode.EVENT_PASSWORD_NEEDED, "행사 " + sale.eventId());
+        }
         SeatHold hold = seatHoldWriter.start(sale, command.account().id(), sale.selection(command.sessionIds(), command.bundleProductId()));
         return SeatHoldResults.of(hold, sale.event(), clock.instant());
     }

@@ -1,5 +1,6 @@
 package com.ticketon.api.booking;
 
+import com.ticketon.api.event.EventViewingPasses;
 import com.ticketon.api.security.CurrentAccount;
 import com.ticketon.application.booking.port.in.CancelUnconfirmedTicketsCommand;
 import com.ticketon.application.booking.port.in.CancelUnconfirmedTicketsUseCase;
@@ -22,6 +23,7 @@ import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventPublicAddress;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -73,15 +75,17 @@ public class SeatHoldController {
     }
 
     @Operation(summary = "좌석(매수) 선택 시작", description = "선택 화면에 들어온 순간 부른다 — 10분이 돈다. 같은 회차로 다시 부르면 고른 좌석과 남은 시간이 이어지고, "
-            + "다른 회차를 고르면 앞에서 고른 것이 풀린다. 없는 행사면 404 EVENT_NOT_FOUND. 다른 회차의 결제창을 열어 두었으면 409 SEAT_HOLD_IN_PAYMENT."
+            + "다른 회차를 고르면 앞에서 고른 것이 풀린다. 없는 행사면 404 EVENT_NOT_FOUND, 암호를 맞히지 않은 암호 보호 행사면 403 EVENT_PASSWORD_NEEDED. "
+            + "다른 회차의 결제창을 열어 두었으면 409 SEAT_HOLD_IN_PAYMENT."
             + ELIGIBILITY_REJECTIONS)
     @PostMapping("/events/{publicAddress}/seat-holds")
     public SeatHoldResponse start(@CurrentAccount AccountRef account, @PathVariable String publicAddress,
-            @Valid @RequestBody StartSeatHoldRequest request) {
+            @Valid @RequestBody StartSeatHoldRequest body, HttpServletRequest request) {
         if (!EventPublicAddress.isValid(publicAddress)) {
             throw new NotFoundException(EventErrorCode.EVENT_NOT_FOUND, "공개 주소의 꼴이 아님");
         }
-        return SeatHoldResponse.from(startSeatHoldUseCase.start(request.toCommand(account, new EventPublicAddress(publicAddress))));
+        EventPublicAddress address = new EventPublicAddress(publicAddress);
+        return SeatHoldResponse.from(startSeatHoldUseCase.start(body.toCommand(account, address, EventViewingPasses.find(request, address))));
     }
 
     @Operation(summary = "고른 좌석 · 매수와 남은 시간", description = HOLD_REJECTIONS)

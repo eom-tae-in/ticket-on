@@ -50,6 +50,11 @@ final class FakeEventRepository implements EventRepository {
                 .map(event -> copyOf(event, event.id().orElseThrow()));
     }
 
+    @Override
+    public boolean isDeleted(EventPublicAddress publicAddress) {
+        return false;
+    }
+
     /** 메모리 저장소에는 다른 트랜잭션이 없어 잠글 것이 없다 — 잠금 기록에 차례만 남기고 지금 저장된 값을 돌려준다. */
     @Override
     public Optional<Event> findByIdForUpdate(long id) {

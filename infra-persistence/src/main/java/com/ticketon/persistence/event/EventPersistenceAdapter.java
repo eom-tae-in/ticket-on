@@ -109,6 +109,11 @@ public class EventPersistenceAdapter implements EventRepository {
     }
 
     @Override
+    public boolean isDeleted(EventPublicAddress publicAddress) {
+        return dsl.fetchExists(EVENT, EVENT.PUBLIC_ADDRESS.eq(publicAddress.value()).and(EVENT.DELETED_AT.isNotNull()));
+    }
+
+    @Override
     public Optional<Event> findByIdForUpdate(long id) {
         return find(eventRow(id).forUpdate());
     }

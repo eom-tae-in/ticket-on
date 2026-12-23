@@ -6,6 +6,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 import com.ticketon.application.booking.port.in.StartSeatHoldCommand;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.event.EventPublicAddress;
+import com.ticketon.domain.event.EventViewingPass;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
@@ -38,8 +39,8 @@ public record StartSeatHoldRequest(
         return bundleProductId != null || sessionIds == null || sessionIds.size() <= 1;
     }
 
-    StartSeatHoldCommand toCommand(AccountRef account, EventPublicAddress publicAddress) {
-        return new StartSeatHoldCommand(account, publicAddress, sessionIds,
+    StartSeatHoldCommand toCommand(AccountRef account, EventPublicAddress publicAddress, EventViewingPass viewingPass) {
+        return new StartSeatHoldCommand(account, publicAddress, viewingPass, sessionIds,
                 bundleProductId == null ? OptionalLong.empty() : OptionalLong.of(bundleProductId));
     }
 }

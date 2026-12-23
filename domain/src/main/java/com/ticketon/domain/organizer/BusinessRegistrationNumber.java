@@ -39,6 +39,11 @@ public record BusinessRegistrationNumber(String digits) {
         return input != null && TEN_DIGITS.matcher(digitsOf(input)).matches();
     }
 
+    /** 흔히 적는 꼴 — {@code 123-45-67890}. */
+    public String formatted() {
+        return digits.substring(0, 3) + "-" + digits.substring(3, 5) + "-" + digits.substring(5);
+    }
+
     @Override
     public String toString() {
         return "BusinessRegistrationNumber[****]";

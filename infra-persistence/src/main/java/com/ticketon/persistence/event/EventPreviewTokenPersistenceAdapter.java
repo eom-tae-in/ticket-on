@@ -34,4 +34,9 @@ public class EventPreviewTokenPersistenceAdapter implements EventPreviewTokenRep
                 .fetchSingle()
                 .value1());
     }
+
+    @Override
+    public boolean matches(long eventId, EventPreviewToken token) {
+        return dsl.fetchExists(EVENT_PREVIEW_TOKEN, EVENT_PREVIEW_TOKEN.EVENT_ID.eq(eventId).and(EVENT_PREVIEW_TOKEN.TOKEN.eq(token.value())));
+    }
 }
