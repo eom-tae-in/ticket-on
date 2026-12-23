@@ -5,7 +5,7 @@ package com.ticketon.domain.error;
  * <p>
  * 예: 두 사람이 같은 좌석을 동시에 누르면 먼저 도달한 쪽이 갖고, 진 쪽은 "방금 다른 분이 선택했습니다"를 본다
  * (docs/06 "두 사람이 동시에 같은 자리를 눌렀다면"). 조건부 갱신이 기대한 줄 수를 바꾸지 못했을 때 던진다
- * (.claude/rules/persistence.md "동시성 — SQL에 드러나게"). 조용히 실패하지 않고 알려야 관객이 같은 자리를 계속 누르지 않는다.
+ * (docs/rules/persistence.md "동시성 — SQL에 드러나게"). 조용히 실패하지 않고 알려야 관객이 같은 자리를 계속 누르지 않는다.
  */
 public final class ConflictException extends DomainException {
 

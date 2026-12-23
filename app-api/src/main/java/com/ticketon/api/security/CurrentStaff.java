@@ -8,7 +8,7 @@ import java.lang.annotation.Target;
 
 /**
  * 주최 관리 컨트롤러 인자로 "누가 어느 주최자로서 일하는지"({@code ActingStaff} — 로그인한 운영진 + 경로의 주최자 id)를 받는다. 컨트롤러는
- * 이 값을 Command·Query에 담아 유스케이스에 넘긴다(.claude/rules/inbound-adapters.md "로그인 사용자 같은 값은 여기서 Command에 담는다").
+ * 이 값을 Command·Query에 담아 유스케이스에 넘긴다(docs/rules/inbound-adapters.md "로그인 사용자 같은 값은 여기서 Command에 담는다").
  * <pre>{@code
  * @PostMapping("/api/organizer/organizers/{organizerId}/events/{eventId}/invitations")
  * IssueInvitationsResponse issue(@CurrentStaff ActingStaff actingStaff, @PathVariable @Positive long eventId,

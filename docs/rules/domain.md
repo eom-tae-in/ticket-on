@@ -1,9 +1,6 @@
----
-paths:
-  - "domain/**"
----
-
 # domain 모듈 규칙
+
+적용 범위: `domain/**`
 
 - **순수 자바만.** Spring, jOOQ, `jakarta.persistence`, 그 밖의 프레임워크를 import하지 않는다. 빌드 파일에도 추가하지 않는다.
 - application 패키지를 import하지 않는다 (도메인은 유스케이스를 모른다).

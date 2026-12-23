@@ -1,7 +1,7 @@
 /**
  * 오류 응답 형식과 공통 예외 처리 — 모든 오류는 {@link com.ticketon.api.error.ErrorResponse}(code, message, fieldErrors)로 응답한다.
  * <p>
- * 화면 타입은 Response에서 OpenAPI로 생성되므로(.claude/rules/inbound-adapters.md) 오류 모양을 하나로 둔다.
+ * 화면 타입은 Response에서 OpenAPI로 생성되므로(docs/rules/inbound-adapters.md) 오류 모양을 하나로 둔다.
  * 화면은 code로 분기하고 message를 그대로 띄운다.
  *
  * <h2>상태 코드</h2>
