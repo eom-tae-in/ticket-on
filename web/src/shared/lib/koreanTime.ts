@@ -1,0 +1,39 @@
+/**
+ * 서버가 준 날짜(2026-03-10)와 일시(2026-03-10T14:02:00+09:00)를 화면 글자로 바꾼다.
+ *
+ * 서버는 늘 한국 시각으로 준다. 보는 사람의 휴대폰이 다른 시간대여도 공연 시각이 바뀌지 않게, 적힌 숫자를 그대로 읽는다.
+ */
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+function partsOf(text: string) {
+  const [year, month, day] = text.slice(0, 10).split("-").map(Number);
+  return { year, month, day };
+}
+
+/** 화 */
+export function weekdayOf(text: string): string {
+  const { year, month, day } = partsOf(text);
+  return WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+}
+
+/** 3/10 */
+export function formatMonthDay(text: string): string {
+  const { month, day } = partsOf(text);
+  return `${month}/${day}`;
+}
+
+/** 3/10 (화) */
+export function formatMonthDayWeekday(text: string): string {
+  return `${formatMonthDay(text)} (${weekdayOf(text)})`;
+}
+
+/** 14:02 */
+export function formatTime(text: string): string {
+  return text.slice(11, 16);
+}
+
+/** 2026.3.10 */
+export function formatFullDate(text: string): string {
+  const { year, month, day } = partsOf(text);
+  return `${year}.${month}.${day}`;
+}
