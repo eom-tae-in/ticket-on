@@ -12,9 +12,9 @@ type PageHeaderProps = {
 /** Figma Page Header — 주최·관리자 데스크톱 화면의 제목 줄 */
 export function PageHeader({ title, description, breadcrumb, actions }: PageHeaderProps) {
   return (
-    <header className="flex flex-wrap items-end justify-between gap-md pb-xl">
+    <header className="flex flex-wrap items-end justify-between gap-md pb-3xl">
       <div className="flex min-w-0 flex-col gap-2xs">
-        {breadcrumb && <div className="text-caption text-text-tertiary">{breadcrumb}</div>}
+        {breadcrumb && <div className="mb-md text-caption text-text-tertiary">{breadcrumb}</div>}
         <h1 className="text-heading-xl text-text-primary">{title}</h1>
         {description && <p className="text-body-medium text-text-secondary">{description}</p>}
       </div>

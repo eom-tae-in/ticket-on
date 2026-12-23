@@ -21,24 +21,13 @@ type SidebarProps = {
 export function Sidebar({ label, identity, footer, children }: SidebarProps) {
   return (
     <aside className="flex shrink-0 flex-col gap-2xs border-b border-border-default bg-bg-surface px-md py-xl lg:sticky lg:top-0 lg:h-dvh lg:w-[240px] lg:border-e lg:border-b-0">
-      <div className="px-sm">
-        <Logo />
-      </div>
-      {identity && <div className="mt-sm">{identity}</div>}
-      <nav aria-label={label} className="mt-sm flex flex-1 flex-col gap-2xs overflow-y-auto">
+      <p className="text-heading-large text-text-brand">ticket-on</p>
+      {identity && <div className="mt-lg">{identity}</div>}
+      <nav aria-label={label} className="mt-lg flex flex-1 flex-col gap-2xs overflow-y-auto">
         {children}
       </nav>
       {footer}
     </aside>
-  );
-}
-
-/** 글자로 쓴 로고 */
-export function Logo() {
-  return (
-    <p className="text-heading-large text-text-primary">
-      ticket-<span className="text-text-brand">on</span>
-    </p>
   );
 }
 
@@ -52,10 +41,20 @@ type SidebarItemProps = {
   count?: number;
 };
 
+type SidebarLinkProps = SidebarItemProps & {
+  href: string;
+  /** 이 메뉴의 화면인지. 주소가 href로 시작하지 않는 화면도 묶을 때만 준다 */
+  isSelected?: (pathname: string, href: string) => boolean;
+};
+
+function startsWithHref(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 /** Figma Sidebar Item — 지금 화면이나 그 아래 화면이면 고른 모양 */
-export function SidebarItem({ href, icon: Icon, count, children }: SidebarItemProps & { href: string }) {
+export function SidebarItem({ href, icon: Icon, count, isSelected = startsWithHref, children }: SidebarLinkProps) {
   const pathname = usePathname();
-  const selected = pathname === href || pathname.startsWith(`${href}/`);
+  const selected = isSelected(pathname, href);
 
   return (
     <Link
