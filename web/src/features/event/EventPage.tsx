@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { EventDetail } from "./EventDetail";
 import { EventPasswordForm } from "./EventPasswordForm";
 import { EventUnavailable } from "./EventUnavailable";
-import { loadEvent } from "./loadEvent";
+import { loadEvent } from "@/shared/event/loadEvent";
 
 type EventPageProps = { publicAddress: string; previewToken?: string };
 

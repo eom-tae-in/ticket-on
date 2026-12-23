@@ -1,5 +1,5 @@
 import { EventSection } from "./EventSection";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 /** 판매자 정보 — 전자상거래법에 따라 예매하기 전에 보여야 한다(docs/01 "통신판매중개자 의무") */
 export function SellerInformation({ event: { business, organizerName } }: { event: PublicEvent }) {

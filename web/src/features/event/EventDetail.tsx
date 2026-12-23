@@ -11,7 +11,7 @@ import { EventPrices } from "./EventPrices";
 import { EventSection } from "./EventSection";
 import { EventSessions } from "./EventSessions";
 import { EventTopBar } from "./EventTopBar";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 import { SellerInformation } from "./SellerInformation";
 
 /** 행사 상세 */

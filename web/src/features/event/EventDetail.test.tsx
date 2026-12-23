@@ -6,7 +6,7 @@ import { renderWithQuery } from "@/shared/test/renderWithQuery";
 import { unlockEvent } from "./eventApi";
 import { EventDetail } from "./EventDetail";
 import { EventPasswordForm } from "./EventPasswordForm";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
