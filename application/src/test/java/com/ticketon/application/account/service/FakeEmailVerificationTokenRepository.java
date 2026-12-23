@@ -2,6 +2,7 @@ package com.ticketon.application.account.service;
 
 import com.ticketon.application.account.port.out.EmailVerificationTokenRepository;
 import com.ticketon.domain.account.EmailVerificationToken;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,6 +19,13 @@ final class FakeEmailVerificationTokenRepository implements EmailVerificationTok
     @Override
     public void add(EmailVerificationToken token) {
         tokens.add(token);
+    }
+
+    @Override
+    public void replaceTokensOf(long audienceAccountId, Instant replacedAt) {
+        tokens.replaceAll(token -> token.audienceAccountId() != audienceAccountId || token.replacedAt().isPresent() ? token
+                : new EmailVerificationToken(token.value(), token.audienceAccountId(), token.issuedAt(), token.expiresAt(),
+                        Optional.of(replacedAt)));
     }
 
     @Override

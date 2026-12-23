@@ -107,11 +107,15 @@ class LogInAudienceServiceTest {
         }
 
         @Test
-        @DisplayName("이메일 인증 전(인증 대기) 계정 — 비밀번호가 맞아도")
+        @DisplayName("이메일 인증 전(인증 대기) 계정 — 비밀번호가 맞으면 인증이 필요하다고 알리고, 틀리면 다른 실패와 같다")
         void pendingAccount() {
             accounts.pending(SEOYUN_EMAIL, SEOYUN_PHONE);
 
-            assertLoginFailed(() -> service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD)));
+            assertThatExceptionOfType(RuleViolationException.class)
+                    .isThrownBy(() -> service.logIn(command(SEOYUN_EMAIL, RAW_PASSWORD)))
+                    .satisfies(exception -> assertThat(exception.errorCode())
+                            .isEqualTo(AccountErrorCode.AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED));
+            assertLoginFailed(() -> service.logIn(command(SEOYUN_EMAIL, "wrong-password")));
         }
 
         @Test
@@ -136,7 +140,7 @@ class LogInAudienceServiceTest {
                     .satisfies(exception -> {
                         assertThat(exception.errorCode()).isEqualTo(AccountErrorCode.AUDIENCE_LOGIN_FAILED);
                         assertThat(exception.errorCode().message())
-                                .isEqualTo("이메일 또는 비밀번호가 올바르지 않거나, 이메일 인증을 마치지 않은 계정입니다.");
+                                .isEqualTo("이메일 또는 비밀번호가 올바르지 않습니다.");
                     });
         }
     }

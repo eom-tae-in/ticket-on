@@ -327,7 +327,8 @@ class AudienceSignUpControllerTest {
 
             mockMvc.perform(verificationRequest("{\"token\":\"unknownAAAAAAAAAAAAAAAAAAAAAAAAA\"}"))
                     .andExpect(status().isNotFound())
-                    .andExpect(errorBody("EMAIL_VERIFICATION_LINK_NOT_FOUND", "인증 링크가 올바르지 않습니다."));
+                    .andExpect(errorBody("EMAIL_VERIFICATION_LINK_NOT_FOUND",
+                            "사용할 수 없는 인증 링크입니다. 가입한 지 24시간이 지났다면 다시 가입해 주세요."));
         }
 
         @Test
@@ -338,7 +339,8 @@ class AudienceSignUpControllerTest {
 
             mockMvc.perform(verificationRequest("{\"token\":\"verifyAAAAAAAAAAAAAAAAAAAAAAAAAA\"}"))
                     .andExpect(status().isConflict())
-                    .andExpect(errorBody("EMAIL_VERIFICATION_LINK_EXPIRED", "인증 링크의 유효 시간이 지났습니다."));
+                    .andExpect(errorBody("EMAIL_VERIFICATION_LINK_EXPIRED",
+                            "인증 링크의 유효 시간이 지났습니다. 인증 메일을 다시 받아 주세요."));
         }
 
         @Test

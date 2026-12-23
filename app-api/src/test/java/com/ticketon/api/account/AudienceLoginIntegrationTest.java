@@ -80,7 +80,8 @@ class AudienceLoginIntegrationTest {
             String email = "flow@example.com";
             browser.signUp(email, "010-2222-0001");
 
-            expectLoginFailed(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), browser.csrfToken(LOGIN_PATH)));
+            expectError(browser.post(LOGIN_PATH, loginBody(email, PASSWORD, null), browser.csrfToken(LOGIN_PATH)), 409,
+                    "AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED");
 
             browser.verifyEmail(email);
             HttpResponse<String> login = browser.post(LOGIN_PATH, loginBody(email, PASSWORD, "/events/12/booking"),

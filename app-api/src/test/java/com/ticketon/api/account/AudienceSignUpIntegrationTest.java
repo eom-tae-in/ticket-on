@@ -2,6 +2,7 @@ package com.ticketon.api.account;
 
 import static com.ticketon.api.error.ErrorResponseMatchers.errorBody;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.willReturn;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -275,8 +276,36 @@ class AudienceSignUpIntegrationTest {
 
         mockMvc.perform(verify(token))
                 .andExpect(status().isConflict())
-                .andExpect(errorBody("EMAIL_VERIFICATION_LINK_EXPIRED", "인증 링크의 유효 시간이 지났습니다."));
+                .andExpect(errorBody("EMAIL_VERIFICATION_LINK_EXPIRED",
+                            "인증 링크의 유효 시간이 지났습니다. 인증 메일을 다시 받아 주세요."));
         assertThat(statusOf("late@example.com")).isEqualTo("PENDING_VERIFICATION");
+    }
+
+    @Test
+    @DisplayName("인증 메일을 다시 받으면 앞의 링크는 409 '더 최근에 보낸 인증 링크'이고, 새 메일의 링크로 인증된다 (docs/01)")
+    void resentMailReplacesPreviousLink(CapturedOutput output) throws Exception {
+        mockMvc.perform(signUp(body("resend@example.com", "010-1111-0015", "1998-04-02"))).andExpect(status().isCreated());
+        String firstToken = tokenInMailTo("resend@example.com", output);
+        MUTABLE_CLOCK.advance(Duration.ofHours(1));
+
+        mockMvc.perform(resend("resend@example.com")).andExpect(status().isAccepted()).andExpect(content().string(""));
+
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                assertThat(tokenInMailTo("resend@example.com", output)).isNotEqualTo(firstToken));
+        String newToken = tokenInMailTo("resend@example.com", output);
+        mockMvc.perform(verify(firstToken))
+                .andExpect(status().isConflict())
+                .andExpect(errorBody("EMAIL_VERIFICATION_LINK_REPLACED",
+                        "더 최근에 보낸 인증 링크가 있습니다. 가장 최근에 받은 메일의 링크를 열어 주세요."));
+        mockMvc.perform(verify(newToken)).andExpect(status().isNoContent());
+        assertThat(statusOf("resend@example.com")).isEqualTo("ACTIVE");
+    }
+
+    @Test
+    @DisplayName("가입한 적 없는 이메일로 다시 받기를 눌러도 같은 202다 — 이메일 모양이 아니면 400")
+    void resendAnswersSameForUnknownEmail() throws Exception {
+        mockMvc.perform(resend("nobody@example.com")).andExpect(status().isAccepted()).andExpect(content().string(""));
+        mockMvc.perform(resend("nobody")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -284,7 +313,8 @@ class AudienceSignUpIntegrationTest {
     void unknownLinkFails() throws Exception {
         mockMvc.perform(verify("unknownAAAAAAAAAAAAAAAAAAAAAAAAA"))
                 .andExpect(status().isNotFound())
-                .andExpect(errorBody("EMAIL_VERIFICATION_LINK_NOT_FOUND", "인증 링크가 올바르지 않습니다."));
+                .andExpect(errorBody("EMAIL_VERIFICATION_LINK_NOT_FOUND",
+                            "사용할 수 없는 인증 링크입니다. 가입한 지 24시간이 지났다면 다시 가입해 주세요."));
     }
 
     private void expectPhoneNumberRejected(ResultActions response) throws Exception {
@@ -326,6 +356,13 @@ class AudienceSignUpIntegrationTest {
         return post("/api/auth/audience/signup")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(jsonMapper.writeValueAsString(body))
+                .with(csrf());
+    }
+
+    private RequestBuilder resend(String email) {
+        return post("/api/auth/audience/email-verification-mail")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(Map.of("email", email)))
                 .with(csrf());
     }
 

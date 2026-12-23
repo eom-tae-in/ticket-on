@@ -75,7 +75,7 @@ class StaffLoginControllerTest {
 
     private static final String WITHDRAWAL_PATH = "/api/organizer/account/withdrawal";
 
-    private static final String LOGIN_FAILED_MESSAGE = "이메일 또는 비밀번호가 올바르지 않거나, 이메일 인증을 마치지 않은 계정입니다.";
+    private static final String LOGIN_FAILED_MESSAGE = "이메일 또는 비밀번호가 올바르지 않습니다.";
 
     private static final AccountRef JUNGHOON = AccountRef.of(AccountKind.STAFF, 7);
 

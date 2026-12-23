@@ -103,6 +103,9 @@ public final class TimePolicy {
     /** 가입 이메일 인증 링크 유효 시간 — 주최자 쪽 가입도 같다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "가입 이메일 인증 링크" */
     public static final Duration EMAIL_VERIFICATION_LINK_VALIDITY = Duration.ofHours(24);
 
+    /** 제때 인증하지 않은 가입을 지우는 작업의 간격 — 다시 가입하려는 사람이 오래 기다리지 않게 자주 돈다. docs/99 C "인증하지 않은 가입 삭제" */
+    public static final Duration UNVERIFIED_SIGN_UP_PURGE_INTERVAL = Duration.ofMinutes(10);
+
     /** 비밀번호 재설정 링크 유효 시간 — 링크 하나로 비밀번호가 바뀌므로 짧게 둔다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "비밀번호 재설정 링크" */
     public static final Duration PASSWORD_RESET_LINK_VALIDITY = Duration.ofHours(1);
 

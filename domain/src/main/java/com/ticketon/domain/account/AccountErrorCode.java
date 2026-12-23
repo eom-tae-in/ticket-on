@@ -2,6 +2,7 @@ package com.ticketon.domain.account;
 
 import com.ticketon.domain.error.ErrorCode;
 import com.ticketon.domain.policy.QuantityPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 
 /**
  * 계정 도메인의 오류 코드. 문구는 화면에 그대로 나간다.
@@ -17,11 +18,18 @@ public enum AccountErrorCode implements ErrorCode {
     /** 같은 이메일의 관객 계정이 있다. 이메일이 로그인 아이디다(docs/01 "수집 정보 — 사용자"). */
     AUDIENCE_EMAIL_ALREADY_REGISTERED("이미 가입된 이메일입니다."),
 
-    /** 이메일 인증 링크의 값이 발급한 적 없는 값이다(잘렸거나 잘못 옮겨 적은 링크 등). */
-    EMAIL_VERIFICATION_LINK_NOT_FOUND("인증 링크가 올바르지 않습니다."),
+    /**
+     * 이메일 인증 링크의 값이 발급한 적 없는 값이다(잘렸거나 잘못 옮겨 적은 링크 등). 제때 인증하지 않아 지운 가입의 링크도 여기에 든다
+     * (docs/01 "인증 메일을 못 받았을 때") — 그래서 다시 가입하는 길을 함께 알린다.
+     */
+    EMAIL_VERIFICATION_LINK_NOT_FOUND("사용할 수 없는 인증 링크입니다. 가입한 지 "
+            + TimePolicy.EMAIL_VERIFICATION_LINK_VALIDITY.toHours() + "시간이 지났다면 다시 가입해 주세요."),
 
-    /** 이메일 인증 링크의 유효 시간이 지났다. */
-    EMAIL_VERIFICATION_LINK_EXPIRED("인증 링크의 유효 시간이 지났습니다."),
+    /** 이메일 인증 링크의 유효 시간이 지났다. 가입이 지워지기 전이면 인증 메일을 다시 받아 마칠 수 있다. */
+    EMAIL_VERIFICATION_LINK_EXPIRED("인증 링크의 유효 시간이 지났습니다. 인증 메일을 다시 받아 주세요."),
+
+    /** 이 링크를 보낸 뒤 인증 메일을 다시 받아 새 링크가 갔다. 가장 최근에 보낸 링크만 쓸 수 있다. */
+    EMAIL_VERIFICATION_LINK_REPLACED("더 최근에 보낸 인증 링크가 있습니다. 가장 최근에 받은 메일의 링크를 열어 주세요."),
 
     /** 가입일의 만 나이가 14세 미만이다(docs/01 "전화번호"의 만 14세 미만 차단). */
     AUDIENCE_UNDER_MINIMUM_AGE("만 " + QuantityPolicy.MINIMUM_SIGNUP_AGE + "세 미만은 가입할 수 없습니다."),
@@ -33,13 +41,18 @@ public enum AccountErrorCode implements ErrorCode {
     EMAIL_ALREADY_VERIFIED("이미 이메일 인증을 마친 계정입니다."),
 
     /**
-     * 관객 로그인 실패 — 그 이메일로 가입한 계정이 없거나, 비밀번호가 틀렸거나, 이메일 인증 전·탈퇴한 계정이다.
+     * 관객 로그인 실패 — 그 이메일로 가입한 계정이 없거나, 비밀번호가 틀렸거나, 탈퇴한 계정이다.
      * <p>
      * 까닭마다 문구를 나누지 않는다. 답이 다르면 이메일을 넣어 보며 가입자를 알아낼 수 있다 — 비밀번호 찾기가 가입 여부와 상관없이
-     * 같은 안내를 보내는 것과 같은 이유다(docs/01 "같은 이메일로 양쪽 가입"). 인증을 마치지 않고 로그인하려는 관객이 헷갈리지 않게
-     * 문구에 인증을 함께 적는다.
+     * 같은 안내를 보내는 것과 같은 이유다(docs/01 "같은 이메일로 양쪽 가입").
      */
-    AUDIENCE_LOGIN_FAILED("이메일 또는 비밀번호가 올바르지 않거나, 이메일 인증을 마치지 않은 계정입니다."),
+    AUDIENCE_LOGIN_FAILED("이메일 또는 비밀번호가 올바르지 않습니다."),
+
+    /**
+     * 비밀번호까지 맞았는데 이메일 인증을 마치지 않은 관객 계정이다. 비밀번호를 아는 사람에게만 알리므로 가입 여부가 드러나지 않는다. 화면은 이
+     * 코드를 받으면 인증 메일 다시 보내기를 보인다(docs/01 "인증 메일을 못 받았을 때").
+     */
+    AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED("이메일 인증을 마쳐야 로그인할 수 있습니다. 가입할 때 받은 메일의 인증 링크를 열어 주세요."),
 
     /** 탈퇴한 계정에는 아무것도 할 수 없다. */
     AUDIENCE_WITHDRAWN("탈퇴한 계정입니다."),
@@ -75,11 +88,14 @@ public enum AccountErrorCode implements ErrorCode {
     RANDOM_NICKNAME_EXHAUSTED("지금은 랜덤 닉네임을 만들 수 없습니다. 닉네임을 직접 정해 주세요."),
 
     /**
-     * 운영진 로그인 실패 — 그 이메일로 만든 운영진 로그인이 없거나, 비밀번호가 틀렸거나, 이메일 인증 전·탈퇴한 계정이다.
+     * 운영진 로그인 실패 — 그 이메일로 만든 운영진 로그인이 없거나, 비밀번호가 틀렸거나, 탈퇴한 계정이다.
      * <p>
      * 관객 로그인 실패({@link #AUDIENCE_LOGIN_FAILED})와 같은 까닭으로 까닭마다 문구를 나누지 않고, 문구도 관객 쪽과 같다.
      */
-    STAFF_LOGIN_FAILED("이메일 또는 비밀번호가 올바르지 않거나, 이메일 인증을 마치지 않은 계정입니다."),
+    STAFF_LOGIN_FAILED("이메일 또는 비밀번호가 올바르지 않습니다."),
+
+    /** 비밀번호까지 맞았는데 이메일 인증을 마치지 않은 운영진 로그인이다. 관객 쪽({@link #AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED})과 같다. */
+    STAFF_LOGIN_EMAIL_NOT_VERIFIED("이메일 인증을 마쳐야 로그인할 수 있습니다. 가입할 때 받은 메일의 인증 링크를 열어 주세요."),
 
     /** 탈퇴한 운영진 로그인에는 아무것도 할 수 없다. 문구는 관객 쪽과 같다. */
     STAFF_WITHDRAWN("탈퇴한 계정입니다."),

@@ -108,7 +108,7 @@ class StaffAccountIntegrationTest {
             assertThat(staffStatusOf(email)).isEqualTo("PENDING_VERIFICATION");
 
             expectError(browser.post(STAFF_LOGIN_PATH, loginBody(email, STAFF_PASSWORD), browser.csrfToken(STAFF_LOGIN_PATH)), 409,
-                    "STAFF_LOGIN_FAILED");
+                    "STAFF_LOGIN_EMAIL_NOT_VERIFIED");
 
             String token = staffTokenInMailTo(email, output);
             assertThat(browser.post(STAFF_VERIFICATION_PATH, Map.of("token", token), browser.csrfToken(STAFF_VERIFICATION_PATH)).statusCode())
