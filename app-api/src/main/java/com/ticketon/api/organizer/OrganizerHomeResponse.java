@@ -121,6 +121,7 @@ public record OrganizerHomeResponse(
      * @param invitationId  초대 id
      * @param organizerId   초대한 주최자 id
      * @param organizerName 초대한 주최자명
+     * @param inviterNickname 초대를 보낸 소유자의 닉네임
      * @param invitedAt     보낸 일시 — 한국 시각
      * @param expiresAt     유효 기간이 끝나는 일시 — 한국 시각
      */
@@ -135,6 +136,9 @@ public record OrganizerHomeResponse(
             @Schema(description = "초대한 주최자명", example = "늦여름", requiredMode = REQUIRED)
             String organizerName,
 
+            @Schema(description = "초대를 보낸 소유자의 닉네임 — 본명은 보이지 않는다", example = "조용한고래", requiredMode = REQUIRED)
+            String inviterNickname,
+
             @Schema(description = "보낸 일시 — 한국 시각(+09:00)", example = "2026-10-15T10:00:00+09:00", requiredMode = REQUIRED)
             OffsetDateTime invitedAt,
 
@@ -144,7 +148,8 @@ public record OrganizerHomeResponse(
 
         static ReceivedOrganizerInvitation from(OrganizerHomeResult.ReceivedInvitation invitation) {
             return new ReceivedOrganizerInvitation(invitation.invitationId(), invitation.organizerId(),
-                    invitation.organizerName(), koreanTime(invitation.invitedAt()), koreanTime(invitation.expiresAt()));
+                    invitation.organizerName(), invitation.inviterNickname(), koreanTime(invitation.invitedAt()),
+                    koreanTime(invitation.expiresAt()));
         }
     }
 

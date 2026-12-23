@@ -63,7 +63,8 @@ public class GetOrganizerHomeService implements GetOrganizerHomeUseCase {
     private List<ReceivedInvitation> receivedInvitationsOf(long staffAccountId, Instant now) {
         return homeQueryPort.receivedInvitationsOf(staffAccountId, now).stream()
                 .map(invitation -> new ReceivedInvitation(invitation.invitationId(), invitation.organizerId(),
-                        invitation.organizerName(), invitation.invitedAt(), invitation.expiresAt()))
+                        invitation.organizerName(), invitation.inviterNickname(), invitation.invitedAt(),
+                        invitation.expiresAt()))
                 .toList();
     }
 

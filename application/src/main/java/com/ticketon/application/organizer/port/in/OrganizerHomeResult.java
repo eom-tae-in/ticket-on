@@ -89,14 +89,16 @@ public record OrganizerHomeResult(List<Affiliation> affiliations, ApplicationUnd
      * @param invitationId  초대 id — 수락 · 거절할 때 쓴다
      * @param organizerId   초대한 주최자 id
      * @param organizerName 초대한 주최자명
+     * @param inviterNickname 초대를 보낸 소유자의 닉네임 — 본명은 담지 않는다
      * @param invitedAt     보낸 일시
      * @param expiresAt     이 순간부터 답할 수 없다
      */
-    public record ReceivedInvitation(long invitationId, long organizerId, String organizerName, Instant invitedAt,
-            Instant expiresAt) {
+    public record ReceivedInvitation(long invitationId, long organizerId, String organizerName,
+            String inviterNickname, Instant invitedAt, Instant expiresAt) {
 
         public ReceivedInvitation {
             Objects.requireNonNull(organizerName, "organizerName");
+            Objects.requireNonNull(inviterNickname, "inviterNickname");
             Objects.requireNonNull(invitedAt, "invitedAt");
             Objects.requireNonNull(expiresAt, "expiresAt");
         }
