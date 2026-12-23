@@ -1,6 +1,7 @@
 package com.ticketon.application.event.port.out;
 
 import com.ticketon.domain.event.Event;
+import com.ticketon.domain.event.EventPublicAddress;
 import java.util.Optional;
 
 /**
@@ -26,6 +27,9 @@ public interface EventRepository {
 
     /** 지우지 않은 행사를 읽는다. 없거나 지운 행사면 비어 있다. */
     Optional<Event> findById(long id);
+
+    /** 지우지 않은 행사를 공개 주소로 읽는다 — 관객 화면은 주소로만 행사를 가리킨다(링크 전용 행사를 번호로 짐작해 열지 못하게). */
+    Optional<Event> findByPublicAddress(EventPublicAddress publicAddress);
 
     /**
      * 지우지 않은 행사를 읽고, 이 트랜잭션이 끝날 때까지 그 줄을 다른 변경에서 잠근다(FOR UPDATE) — 위저드 단계처럼 읽고 고쳐 저장하는 일에 쓴다.

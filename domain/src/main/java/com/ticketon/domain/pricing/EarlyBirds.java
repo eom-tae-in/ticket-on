@@ -100,6 +100,18 @@ public final class EarlyBirds {
         return new EarlyBirdAllocation(basePrice, ticketCount, true, shares);
     }
 
+    /**
+     * 지금 그 구역의 그 상품 한 장을 담으면 낼 가격 — 좌석 선택 화면이 구역마다 보인다. 몫이 남은 조기예매 가운데 가장 싸지는 것을 적용하고, 없으면 기본
+     * 가격이다. 몫을 잡지 않으므로 담는 순간의 가격은 달라질 수 있다 — 그때는 정가로 진행할지 묻는다(docs/05 "31번째 사람").
+     */
+    public Money currentPrice(long zoneId, TicketProduct product, Money basePrice, Instant now) {
+        return earlyBirds.stream()
+                .filter(earlyBird -> earlyBird.covers(zoneId, product) && earlyBird.status(now) == EarlyBirdStatus.OPEN)
+                .map(earlyBird -> earlyBird.terms().discount().applyTo(basePrice))
+                .min(Comparator.naturalOrder())
+                .orElse(basePrice);
+    }
+
     /** 유리한 쪽(적용한 가격이 낮은 것) → 기간이 먼저 끝나는 것. 같으면 목록 순서 그대로(정렬이 안정적이다). */
     private static Comparator<EarlyBird> favorableFirst(Money basePrice) {
         return Comparator.<EarlyBird, Money>comparing(earlyBird -> earlyBird.terms().discount().applyTo(basePrice))
