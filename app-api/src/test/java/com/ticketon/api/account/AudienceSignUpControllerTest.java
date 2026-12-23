@@ -191,7 +191,8 @@ class AudienceSignUpControllerTest {
                 "phoneNumber | 010-1234-567          | 010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.",
                 "password    | abc1234               | 비밀번호는 8자 이상 입력해 주세요.",
                 "password    | ''                    | 비밀번호는 8자 이상 입력해 주세요.",
-                "birthDate   | 2026-10-16            | 생년월일을 확인해 주세요."})
+                "birthDate   | 2026-10-16            | 생년월일을 확인해 주세요.",
+                "birthDate   | 1998-13-40            | 형식이 올바르지 않습니다."})
         @DisplayName("칸이 비었거나(전각 공백 같은 유니코드 공백만 넣은 것 포함) 형식이 틀리면 그 칸과 문구를 알려 주고 유스케이스를 부르지 않는다")
         void rejectsInvalidField(String field, String value, String message) throws Exception {
             Map<String, Object> body = validBody();
