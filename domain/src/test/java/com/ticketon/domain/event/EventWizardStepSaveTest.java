@@ -163,7 +163,7 @@ class EventWizardStepSaveTest {
     private static Event startedEventStillAtFirstStep() {
         return Event.restore(EventStatusFixtures.EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.AWAITING_OPEN, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
+                EventStatus.AWAITING_OPEN, null, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
     }
 
     @Nested

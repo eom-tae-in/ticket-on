@@ -156,7 +156,7 @@ class DuplicateEventServiceTest {
         scene.eventRepository.store(Event.restore(eventId, event.organizerId(), event.publicAddress(), event.basicInformation(),
                 event.poster().orElse(null),
                 new EventVisibilitySetting(EventVisibility.LINK_ONLY, null), adjustedBookingSettings(), threeDaysFullRefund(),
-                status, opened ? OPENED_AT : null, List.of(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS,
+                status, opened ? OPENED_AT : null, null, List.of(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS,
                 event.lastModifiedAt()));
     }
 

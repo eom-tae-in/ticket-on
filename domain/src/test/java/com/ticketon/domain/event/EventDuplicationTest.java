@@ -57,7 +57,7 @@ class EventDuplicationTest {
         return Event.restore(ORIGINAL_EVENT, TWELVE_MONTHS_ORGANIZER, ORIGINAL_ADDRESS, twelveMonthsSpringPlay(),
                 ORIGINAL_POSTER,
                 new EventVisibilitySetting(EventVisibility.PASSWORD_PROTECTED, new EventPasswordHash("pbkdf2-hash")),
-                adjustedBookingSettings(), threeDaysFullRefund(), status, bookingOpened ? OPENED_AT : null, salesPauses,
+                adjustedBookingSettings(), threeDaysFullRefund(), status, bookingOpened ? OPENED_AT : null, null, salesPauses,
                 EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, CREATED_AT);
     }
 

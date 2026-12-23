@@ -51,7 +51,7 @@ class EventZoneAndEntranceStepTest {
     private static Event draftAtFirstStep() {
         return Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                 EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                EventStatus.DRAFT, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
+                EventStatus.DRAFT, null, null, List.of(), EventWizardStep.BASIC_INFORMATION, LAST_MODIFIED_AT);
     }
 
     /** 구역 R석(지정형, 5만원) · 스탠딩A(수량형 300, 3만원)이 있는 도면. */

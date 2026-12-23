@@ -197,7 +197,7 @@ final class BookingFixtures {
         boolean beforeOpening = status == EventStatus.DRAFT || status == EventStatus.AWAITING_OPEN;
         return Event.restore(eventId, 12L, new EventPublicAddress("Xb3kQ9-_mN2pL7vR4tY8wZ1aC5dE6fG" + eventId),
                 basicInformation, new EventPoster("Pq7rS2tU9vW4xY6zA1bC3dE5fG8hJ0kL.jpg"), EventVisibilitySetting.publicByDefault(),
-                bookingSettings, CancellationPolicy.standard(), status, beforeOpening ? null : OPENS_AT, List.of(),
+                bookingSettings, CancellationPolicy.standard(), status, beforeOpening ? null : OPENS_AT, null, List.of(),
                 EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, LAST_MODIFIED_AT);
     }
 

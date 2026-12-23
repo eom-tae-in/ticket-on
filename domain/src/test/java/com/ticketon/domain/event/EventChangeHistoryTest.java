@@ -193,7 +193,7 @@ class EventChangeHistoryTest {
                     .isThrownBy(() -> EventChangeHistory.firstVersions(springPlayIn(EventStatus.DRAFT), doubleCastSchedule()));
             Event withoutPoster = Event.restore(EVENT_ID, TWELVE_MONTHS_ORGANIZER, ADDRESS, twelveMonthsSpringPlay(), null,
                     EventVisibilitySetting.publicByDefault(), BookingSettings.defaults(), CancellationPolicy.standard(),
-                    EventStatus.AWAITING_OPEN, null, List.of(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, LAST_MODIFIED_AT);
+                    EventStatus.AWAITING_OPEN, null, null, List.of(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, LAST_MODIFIED_AT);
             assertThatIllegalStateException().isThrownBy(() -> EventChangeHistory.firstVersions(withoutPoster, doubleCastSchedule()));
         }
 
