@@ -9,7 +9,7 @@ import java.util.OptionalLong;
 /**
  * 플랫폼 관리자 계정 — 이메일(로그인 아이디), 비밀번호 해시, 등급(docs/01 "계정 4종", "관리자 2등급").
  * <p>
- * <b>자유 가입이 없고 최고 관리자가 발급한다</b>({@link #issue}). 맨 처음 최고 관리자를 만드는 방법은 따로 정한다(#22).
+ * <b>자유 가입이 없고 최고 관리자가 발급한다</b>({@link #issue}). 맨 처음 최고 관리자만 서버가 만든다({@link #firstSuperAdmin}).
  * 관객 계정·운영진 로그인과 별개이고, 로그인 주체도 {@code ADMIN:id}로 따로다({@link AccountRef}). 같은 이메일의 관객 계정이나 운영진 로그인이
  * 있어도 상관없다.
  * <p>
@@ -64,6 +64,14 @@ public final class AdminAccount {
             throw new RuleViolationException(AccountErrorCode.ADMIN_EMAIL_ALREADY_REGISTERED);
         }
         return new AdminAccount(null, email, passwordHash, grade, now);
+    }
+
+    /**
+     * 맨 처음 최고 관리자 — 발급해 줄 최고 관리자가 아직 없어 서버가 뜰 때 서버 설정으로 받은 값으로 만든다(docs/01 "맨 처음 최고 관리자는 서버
+     * 설정으로 만듭니다"). 최고 관리자가 한 명도 없을 때만 부른다.
+     */
+    public static AdminAccount firstSuperAdmin(EmailAddress email, PasswordHash passwordHash, Instant now) {
+        return new AdminAccount(null, email, passwordHash, AdminGrade.SUPER_ADMIN, now);
     }
 
     /** 저장소에서 읽은 값으로 계정을 되살린다. 발급 규칙은 다시 보지 않는다. */

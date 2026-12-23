@@ -145,7 +145,7 @@ public final class Event {
 
     /**
      * 이 행사를 복제한 새 행사를 만든다 — 정기공연 주최자가 매번 처음부터 만들지 않고, 날짜만 바꾸면 바로 판매를 시작할 수 있게 한다(docs/04 "행사
-     * 복제"). <b>상태와 상관없이 복제한다</b> — 종료된 행사든 진행 중인 행사든 된다. 확인 필요 (#223) — 작성 중 행사는 문서가 말하지 않지만 막을
+     * 복제"). <b>상태와 상관없이 복제한다</b> — 종료된 행사든 진행 중인 행사든 된다. 작성 중 행사도 막을
      * 까닭이 없어 함께 받는다.
      * <ul>
      *   <li><b>작성 중으로 시작한다.</b> 제목은 "○○공연 (복사본)"이다({@link EventTitle#copyTitle}). 판매 중단 이력 · 예매가 열린 시각은 없다.</li>
@@ -160,7 +160,7 @@ public final class Event {
      *       날짜만 바꾸고 바로 판매를 시작할 수 있다(docs/04 "행사 복제"). 원본의 열쇠를 같이 쓰지 않는다 — 포스터 열쇠는 행사마다 하나이고, 바꾸기
      *       전 포스터의 파일 정리와 변경 이력이 열쇠 단위라 같이 쓰면 한쪽이 포스터를 바꿀 때 다른 쪽의 파일이 지워진다. 파일을 복사하는 일은
      *       유스케이스가 한다. 원본에 포스터가 없으면 복제본에도 없다.</li>
-     *   <li>확인 필요 (#223) — <b>진행 단계는 1단계다.</b> 회차 방식은 가져오지만 날짜 · 회차가 비어 2단계를 마치지 않았으므로, 작성 중 행사
+     *   <li><b>진행 단계는 1단계다.</b> 회차 방식은 가져오지만 날짜 · 회차가 비어 2단계를 마치지 않았으므로, 작성 중 행사
      *       목록의 [이어서 작성]이 2단계를 연다(docs/04 "작성 중 행사 관리"). 그 화면은 가져온 회차 방식으로 열리고, 날짜 · 회차를 더하면 진행
      *       단계가 2단계로 오른다({@link #addTimedSession}, {@link #addAllDayDate}).</li>
      * </ul>
@@ -529,7 +529,7 @@ public final class Event {
      * 회차의 가격 조정을 바꾼다(docs/05 "회차별 가격 조정" — 위저드 화면에서는 4단계에 보이지만 회차에 붙는 값이라 회차와 함께 저장한다). 바뀔 때만
      * 가격의 수정 범위({@link EventEditTarget#PRICE})를 확인한다 — 예매가 열린 뒤에도 바꾸되 신규 예매부터 적용한다(이미 산 표의 금액은 티켓이 직접
      * 갖는다, docs/14 "무엇을 가리키고 무엇을 직접 갖나"). 바꾼 가격이 0원 이하가 되거나 묶음권 · 조기예매 · 쿠폰을 적용해 0원이 되는지는 바꾼 뒤
-     * 가격이 본다(pricing 서비스의 가격 점검, #51). 확인 필요 (#41) —
+     * 가격이 본다(pricing 서비스의 가격 점검, #51).
      * 진행 단계는 회차를 저장하는 2단계로 다룬다 — 2단계만 마친 행사가 가격 조정을 저장해도 4단계까지 마친 것으로 보이지 않게 한다. 마지막 수정
      * 시각은 {@link #changeSessionDateTime}과 같다.
      *
@@ -560,15 +560,14 @@ public final class Event {
      *       표의 금액 · 받은 할인은 티켓이 직접 갖는다, docs/14), 판매가 끝나면 고정이다(docs/04 "판매 종료는 공연이 끝난 때가 아닙니다").</li>
      *   <li>작성 중이면 진행 단계를 4단계까지로 올리고(내려가지 않는다), 바뀌었으면 마지막 수정 시각을 지금으로 한다.</li>
      * </ol>
-     * 확인 필요 (#223) — 묶음권 할인율 변경과, 판매 중에 조기예매 · 쿠폰 · 묶음권을 새로 만들고 지우는 것도 가격 변경으로 다룬다(예매가 열린 뒤
-     * 가능, 신규 예매부터). docs/04 표는 "가격"만 적었다 — 아티스트별 팬 쿠폰을 판매 중에 발급하는 이도현(docs/15)의 일을 막지 않게 했다.
+     * 묶음권 할인율 변경과, 판매 중에 조기예매 · 쿠폰 · 묶음권을 새로 만들고 지우는 것도 가격 변경으로 다룬다(예매가 열린 뒤
+     * 가능, 신규 예매부터). docs/99 E "가격 · 할인". 아티스트별 팬 쿠폰을 판매 중에 발급하는 이도현(docs/15)의 일을 막지 않게 했다.
      * <p>
      * {@link #requireEditable}처럼 저장된 상태로 판정한다. 막히면 예외를 던지고, 부르는 유스케이스의 트랜잭션이 되돌려져 그 사이 고친 가격 객체도
      * 저장되지 않는다. 같은 값을 다시 저장해 바뀐 것이 없으면 확인하지 않는다.
      * <p>
-     * 확인 필요 (#223) — 4단계는 조기예매 · 쿠폰 · 묶음권을 더하거나 고칠 때만 저장된다. 아무것도 더하지 않고 넘기면 저장된 것이 없어 진행 단계가
-     * 3단계에서 5단계로 건너뛴다(5단계를 저장하면). docs/03은 "단계를 넘길 때마다 저장"하고 "5~6단계는 건너뛸 수 있습니다"라 하고, docs/04는
-     * "4/7 단계 · 가격 설정까지 완료"를 보인다 — 4단계만 '넘기기'로 저장할지는 정하지 않았다.
+     * 4단계는 조기예매 · 쿠폰 · 묶음권을 더하거나 고칠 때만 저장된다. 아무것도 더하지 않고 넘기면 저장된 것이 없어 진행 단계가
+     * 3단계에서 5단계로 건너뛴다(5단계를 저장하면, docs/99 E "행사 · 배치도").
      *
      * @param pricingChanged 조기예매 · 쿠폰 · 묶음권 상품이 바뀌었는지(더하기 · 지우기는 늘 바뀐 것)
      * @return 바뀐 것(가격 · 진행 단계)이 있는지
@@ -721,6 +720,24 @@ public final class Event {
         SeatBlock added = floorPlan.addBlock(requestedName, size, position, angle);
         completeWizardStep(EventWizardStep.SEATING, true, now);
         return added;
+    }
+
+    /**
+     * 위저드 3단계에서 좌석 템플릿으로 시작한다({@link FloorPlan#applyTemplate}) — 지금 블록을 모두 지우고 템플릿의 블록을 얹는다. 도면의 수정 범위와 진행
+     * 단계 · 마지막 수정 시각은 {@link #addBlock} · {@link #removeBlock}과 같다. 블록이 없는 도면에 빈 캔버스를 고르면 바뀐 것이 없다.
+     *
+     * @param replaceBlocks 지금 배치를 지우는 것을 확인했는지
+     * @return 지운 블록(좌석 포함) — 재고에 알리는 데 쓴다
+     * @throws RuleViolationException   지금 상태에서 도면을 고칠 수 없거나({@link #requireEditable}과 같은 오류), 확인하지 않았거나, 이름이 구역과 겹치면
+     * @throws IllegalArgumentException 다른 행사의 도면이면
+     */
+    public List<SeatBlock> applySeatingTemplate(FloorPlan floorPlan, SeatingTemplate template, boolean replaceBlocks, Instant now) {
+        requireOwnFloorPlan(floorPlan);
+        Objects.requireNonNull(now, "now");
+        requireEditable(EventEditTarget.FLOOR_PLAN);
+        List<SeatBlock> removed = floorPlan.applyTemplate(template, replaceBlocks);
+        completeWizardStep(EventWizardStep.SEATING, !removed.isEmpty() || !floorPlan.blocks().isEmpty(), now);
+        return removed;
     }
 
     /**

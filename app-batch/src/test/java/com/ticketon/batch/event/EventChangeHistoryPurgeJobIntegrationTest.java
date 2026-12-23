@@ -242,15 +242,19 @@ class EventChangeHistoryPurgeJobIntegrationTest {
     }
 
     @Test
-    @DisplayName("회차가 모두 취소돼 끝난 날을 알 수 없는 행사의 이력은 지우지 않는다 (확인 필요 #46)")
-    void keepsHistoryOfAllCancelledEvent() {
+    @DisplayName("회차가 모두 취소된 행사의 이력은 마지막 회차가 취소된 날(10/20)부터 6개월이 지나야 지운다 — 4/20까지 두고 4/21에 지운다")
+    void purgesHistoryOfAllCancelledEventFromLastCancellation() {
         long band = publishedEvent("○○밴드 단독공연", NOVEMBER_14);
-        jdbcTemplate.update("UPDATE event_session SET cancelled_at = ? WHERE event_id = ?", Timestamp.from(CHANGED_AT), band);
+        jdbcTemplate.update("UPDATE event_session SET cancelled_at = ? WHERE event_id = ?",
+                Timestamp.from(korean(2026, 10, 20, 15, 0)), band);
 
-        MUTABLE_CLOCK.moveTo(korean(2030, 1, 1, 4, 0));
+        MUTABLE_CLOCK.moveTo(korean(2027, 4, 20, 4, 0));
         job.run();
-
         assertThat(historyCountOf(band)).isEqualTo(3);
+
+        MUTABLE_CLOCK.moveTo(korean(2027, 4, 21, 4, 0));
+        job.run();
+        assertThat(historyCountOf(band)).isZero();
     }
 
     @Test

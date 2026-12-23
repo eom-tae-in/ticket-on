@@ -69,7 +69,7 @@ class BundleDayPricesTest {
             assertThat(BundleDayPrices.of(price(50_000), price(60_000)).bundlePrice(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_TWO_DAYS))
                     .isEqualTo(Money.of(106_700));
             assertThat(BundleDayPrices.of(price(50_000), price(50_000), price(50_000), price(50_000))
-                    .bundlePrice(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS))
+                    .bundlePrice(QuantityPolicy.DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS_OR_MORE))
                     .isEqualTo(Money.of(180_000));
         }
 

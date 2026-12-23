@@ -21,6 +21,7 @@ import com.ticketon.domain.pricing.PricingErrorCode;
 import com.ticketon.domain.ticket.Ticket;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
@@ -50,8 +51,8 @@ import java.util.TreeMap;
  * <b>예매 설정(연령 제한 · 회차 선택 제약 · 매수 제한)은 지금 값</b>으로 본다 — 판매 중에 바꾸면 신규 예매부터 적용되고 이미 산 표는 그대로다
  * (docs/04 "예매가 열린 뒤(판매 중) 수정 범위"). 이미 가진 티켓을 세는 법은 {@link HeldBookingTickets}가 정한다.
  * <p>
- * 확인 필요 (#223) — 여러 까닭이 겹치면 미리보기 → 판매 상태 → 계정 → 회차 → 연령 → 회차 선택 제약 → 1인 총 매수 순서로 하나만 알린다
- * (행사 쪽 사정을 먼저, 관객 쪽 사정을 나중에). 문서는 순서를 정하지 않았다.
+ * 여러 까닭이 겹치면 미리보기 → 판매 상태 → 계정 → 회차 → 연령 → 회차 선택 제약 → 1인 총 매수 순서로 하나만 알린다
+ * (행사 쪽 사정을 먼저, 관객 쪽 사정을 나중에 — docs/99 E "예매 자격").
  * <p>
  * 현재 시각은 인자로 받는다.
  */
@@ -66,12 +67,17 @@ public final class BookingEligibilityJudge {
     private final Event event;
     private final EventSchedule schedule;
     private final AudienceAccount audience;
+
+    /** 이번에 고른 것과 함께 셀 티켓 — 가진 티켓에서 바꿀 티켓을 뺀 것. 새 예매면 가진 티켓 전부다. */
     private final HeldBookingTickets heldTickets;
+
+    /** 지금(변경 전) 가진 티켓 전부 — 변경이 지금보다 나빠지는지 견준다. */
+    private final HeldBookingTickets currentTickets;
     private final BookingAccess access;
     private final BookingPurpose purpose;
 
     private BookingEligibilityJudge(Event event, EventSchedule schedule, AudienceAccount audience, List<Ticket> heldTickets,
-            BookingAccess access, BookingPurpose purpose) {
+            List<Ticket> ticketsToReplace, BookingAccess access, BookingPurpose purpose) {
         this.event = Objects.requireNonNull(event, "event");
         this.schedule = Objects.requireNonNull(schedule, "schedule");
         this.audience = Objects.requireNonNull(audience, "audience");
@@ -81,24 +87,50 @@ public final class BookingEligibilityJudge {
         if (schedule.eventId() != eventId) {
             throw new IllegalArgumentException("행사 " + eventId + "에 다른 행사(" + schedule.eventId() + ")의 일정을 넘겼습니다");
         }
-        this.heldTickets = HeldBookingTickets.of(heldTickets, schedule);
+        this.currentTickets = HeldBookingTickets.of(heldTickets, schedule);
+        this.heldTickets = HeldBookingTickets.of(without(heldTickets, ticketsToReplace), schedule);
     }
 
     /**
-     * 판정을 준비한다.
+     * 새 예매의 판정을 준비한다.
      *
      * @param event       예매하려는 행사
      * @param schedule    그 행사의 일정
      * @param audience    예매하려는 관객의 계정
      * @param heldTickets 그 관객이 이 행사에서 이미 가진 예매 티켓 — 그 계정의 예매 건에 딸린 티켓. 취소된 티켓 · 초대권 티켓이 섞여 있어도 판정이
-     *                    걸러 낸다. 변경이면 바꿀 티켓은 빼고 넘긴다({@link BookingPurpose#CHANGE})
+     *                    걸러 낸다
      * @param access      관객 화면을 어떻게 열었는지 — 미리보기 링크면 막는다
-     * @param purpose     새 예매인지 변경인지
      * @throws IllegalArgumentException 저장 전 행사이거나, 다른 행사의 일정 · 티켓이면
      */
-    public static BookingEligibilityJudge of(Event event, EventSchedule schedule, AudienceAccount audience, List<Ticket> heldTickets,
-            BookingAccess access, BookingPurpose purpose) {
-        return new BookingEligibilityJudge(event, schedule, audience, heldTickets, access, purpose);
+    public static BookingEligibilityJudge forNewBooking(Event event, EventSchedule schedule, AudienceAccount audience,
+            List<Ticket> heldTickets, BookingAccess access) {
+        return new BookingEligibilityJudge(event, schedule, audience, heldTickets, List.of(), access, BookingPurpose.NEW_BOOKING);
+    }
+
+    /**
+     * 예매 변경의 판정을 준비한다 — 매수 · 회차 선택 제약은 지금보다 나빠지지 않으면 허용한다({@link BookingPurpose#CHANGE}).
+     *
+     * @param event            변경하려는 예매의 행사
+     * @param schedule         그 행사의 일정
+     * @param audience         변경하려는 관객의 계정
+     * @param heldTickets      그 관객이 이 행사에서 지금 가진 예매 티켓 전부 — 바꿀 티켓도 들어 있다
+     * @param ticketsToReplace 그중 바꿀 티켓 — 새 티켓으로 바뀌며 취소되므로 변경 뒤의 매수에서 뺀다
+     * @param access           관객 화면을 어떻게 열었는지 — 미리보기 링크면 막는다
+     * @throws IllegalArgumentException 저장 전 행사이거나, 다른 행사의 일정 · 티켓이거나, 바꿀 티켓이 가진 티켓에 없으면
+     */
+    public static BookingEligibilityJudge forChange(Event event, EventSchedule schedule, AudienceAccount audience,
+            List<Ticket> heldTickets, List<Ticket> ticketsToReplace, BookingAccess access) {
+        return new BookingEligibilityJudge(event, schedule, audience, heldTickets, ticketsToReplace, access, BookingPurpose.CHANGE);
+    }
+
+    private static List<Ticket> without(List<Ticket> heldTickets, List<Ticket> ticketsToReplace) {
+        List<Ticket> remaining = new ArrayList<>(heldTickets);
+        for (Ticket ticket : ticketsToReplace) {
+            if (!remaining.remove(ticket)) {
+                throw new IllegalArgumentException("바꿀 티켓이 가진 티켓에 없습니다: 티켓 " + ticket.number());
+            }
+        }
+        return remaining;
     }
 
     /**
@@ -129,8 +161,9 @@ public final class BookingEligibilityJudge {
      *       회차 티켓이 있으면 막고, '행사 전체에서 한 회차만'이면 고른 회차와 가진 티켓의 회차를 합쳐 둘 이상이면 막는다. 같은 회차를 더 사는 것은
      *       된다(그건 1인 총 매수가 본다). 초대권 티켓은 세지 않는다.</li>
      * </ol>
-     * 확인 필요 (#223) — '행사 전체에서 한 회차만'인 행사에서는 묶음권(회차 여럿)을 살 수 없다. 문서가 둘이 함께 걸린 경우를 말하지 않아 글자
-     * 그대로 따랐다.
+     * '행사 전체에서 한 회차만'과 묶음권은 설정할 때 함께 켤 수 없다(docs/06 "회차 선택 제약"). 그래도 묶음권을 고르면 회차가 여럿이라 여기서 막힌다.
+     * <p>
+     * 변경은 제약에 걸려도 고른 뒤의 회차 수가 지금보다 늘지 않으면 된다({@link BookingPurpose#CHANGE}).
      *
      * @throws NotFoundException      고른 회차가 일정에 없으면({@link EventErrorCode#SESSION_NOT_FOUND})
      * @throws RuleViolationException 묶음권의 회차가 묶은 날짜마다 하나씩이 아니면({@link PricingErrorCode#BUNDLE_SESSIONS_MISMATCH})
@@ -156,7 +189,8 @@ public final class BookingEligibilityJudge {
      *       세는 법은 묶음권 상품이 갖는다({@link BundleProduct#ticketsPerPersonCountByDate}, {@link BundleProduct#ticketsPerPersonCountInEvent}).</li>
      * </ul>
      * 판매 중에 한도를 낮추면 신규 예매부터 적용되지만 이미 산 표도 센다(docs/04 "예매가 열린 뒤(판매 중) 수정 범위") — 이미 3매를 가진 관객은
-     * 한도를 2매로 낮춘 뒤 더 살 수 없고, 산 3매는 그대로다.
+     * 한도를 2매로 낮춘 뒤 더 살 수 없고, 산 3매는 그대로다. 변경은 한도를 넘더라도 바꾼 뒤의 매수가 지금보다 늘지 않으면 된다 — 4매를 산 뒤
+     * 2매로 낮췄어도 4매를 같은 날 다른 자리로 바꿀 수 있고, 이미 4매를 가진 다른 날로 4매를 더 옮길 수는 없다(docs/06 "집계 기준").
      * <p>
      * 한 번에 담을 수 있는 수(1회 선택 매수, 묶음권은 장수)는 선점이 본다(#70). 지정석은 좌석을 하나씩 누를 때마다 그때까지 담은 좌석 수로 묻는다.
      *
@@ -259,7 +293,8 @@ public final class BookingEligibilityJudge {
             long dateId = dateIdOf(sessionId);
             Set<Long> otherSessionIds = new HashSet<>(heldTickets.sessionIdsOn(dateId));
             otherSessionIds.remove(sessionId);
-            if (!otherSessionIds.isEmpty()) {
+            int sessionCountAfter = otherSessionIds.size() + 1;
+            if (!otherSessionIds.isEmpty() && isWorseThanNow(sessionCountAfter, currentTickets.sessionCountOn(dateId))) {
                 String message = audienceSubject() + " " + BookingErrorCode.ONE_SESSION_PER_DATE.message()
                         + " 이 날짜의 다른 회차를 이미 예매했습니다.";
                 return Optional.of(new BookingRefusal(BookingErrorCode.ONE_SESSION_PER_DATE, message,
@@ -272,7 +307,7 @@ public final class BookingEligibilityJudge {
     private Optional<BookingRefusal> otherSessionInEventRefusal(BookingSelection selection) {
         Set<Long> sessionIds = new HashSet<>(heldTickets.sessionIds());
         sessionIds.addAll(selection.sessionIds());
-        if (sessionIds.size() <= 1) {
+        if (sessionIds.size() <= 1 || !isWorseThanNow(sessionIds.size(), currentTickets.sessionIds().size())) {
             return Optional.empty();
         }
         String message = audienceSubject() + " " + BookingErrorCode.ONE_SESSION_PER_EVENT.message();
@@ -297,7 +332,8 @@ public final class BookingEligibilityJudge {
         });
         for (Map.Entry<Long, Integer> requested : requestedByDate.entrySet()) {
             int held = heldTickets.countOn(requested.getKey());
-            if (held + requested.getValue() > maxTickets) {
+            int heldAfter = held + requested.getValue();
+            if (heldAfter > maxTickets && isWorseThanNow(heldAfter, currentTickets.countOn(requested.getKey()))) {
                 String message = audienceSubject() + " 한 사람이 하루에 " + maxTickets + "매까지 예매할 수 있습니다." + countingNote(selection);
                 return Optional.of(new BookingRefusal(BookingErrorCode.TICKETS_PER_PERSON_EXCEEDED_ON_DATE, message,
                         "날짜 " + requested.getKey() + ": 가진 " + held + "매 + 이번 " + requested.getValue() + "매 > " + maxTickets + "매"));
@@ -312,12 +348,17 @@ public final class BookingEligibilityJudge {
             case BookingSelection.Bundle(BundleProduct product, var _) -> product.ticketsPerPersonCountInEvent(ticketCount);
         };
         int held = heldTickets.countInEvent();
-        if (held + requested <= maxTickets) {
+        if (held + requested <= maxTickets || !isWorseThanNow(held + requested, currentTickets.countInEvent())) {
             return Optional.empty();
         }
         String message = audienceSubject() + " 한 사람이 " + maxTickets + "매까지 예매할 수 있습니다." + countingNote(selection);
         return Optional.of(new BookingRefusal(BookingErrorCode.TICKETS_PER_PERSON_EXCEEDED_IN_EVENT, message,
                 "행사 전체: 가진 " + held + "매 + 이번 " + requested + "매 > " + maxTickets + "매"));
+    }
+
+    /** 제한에 걸린 수가 지금보다 나빠지는지. 새 예매는 언제나 그렇다고 본다 — 제한을 넘으면 막는다. 변경은 지금 수보다 늘 때만이다. */
+    private boolean isWorseThanNow(int countAfter, int countNow) {
+        return purpose == BookingPurpose.NEW_BOOKING || countAfter > countNow;
     }
 
     /** 매수를 넘었다고 알릴 때 덧붙이는 세는 법 — 이미 산 표도 세고, 묶음권이 끼면 날짜마다 1매로 센다는 것까지. */

@@ -88,6 +88,12 @@ public final class TimePolicy {
     /** 작성 중 행사 알림을 보내는 시각 — 매일 오전 10시. 메일을 받는 사람이 일을 시작하는 때다. docs/99 C "작성 중 행사 알림" */
     public static final LocalTime DRAFT_EVENT_IDLE_NOTICE_RUN_TIME = LocalTime.of(10, 0);
 
+    /**
+     * 보관 기간이 지난 기록(행사 변경 이력 · 알림함 · 발송 이력)을 지우는 시각 — 매일 오전 4시(한국 시각). 사람에게 보내는 것이 없는 정리 작업이라 이용이
+     * 가장 적은 때에 돌린다. 지울지는 한국 날짜로 판정한다. docs/99 C "보관 기간이 지난 기록 삭제 작업"
+     */
+    public static final LocalTime EXPIRED_RECORD_PURGE_RUN_TIME = LocalTime.of(4, 0);
+
     /** 관객 로그인 비활성 만료 — 오픈 정각이나 입구에서 로그인 화면이 끼면 안 된다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "로그인 유지" */
     public static final Duration AUDIENCE_LOGIN_IDLE_TIMEOUT = Duration.ofDays(30);
 

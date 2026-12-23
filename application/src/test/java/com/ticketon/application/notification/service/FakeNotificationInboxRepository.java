@@ -31,6 +31,14 @@ final class FakeNotificationInboxRepository implements NotificationInboxReposito
                 notification.sentAt(), notification.firstSeenAt().orElse(null)));
     }
 
+    /** 지운 뒤에는 더 쌓지 않는 테스트에서만 쓴다 — id가 줄의 차례다. */
+    @Override
+    public int deleteSentBefore(Instant retainedFrom) {
+        int before = rows.size();
+        rows.removeIf(row -> row.sentAt().isBefore(retainedFrom));
+        return before - rows.size();
+    }
+
     @Override
     public List<InboxNotification> findByAudienceAccountId(long audienceAccountId) {
         return rows.stream()

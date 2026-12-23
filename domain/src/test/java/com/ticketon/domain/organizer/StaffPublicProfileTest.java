@@ -207,7 +207,7 @@ class StaffPublicProfileTest {
         }
 
         @Test
-        @DisplayName("탈퇴한 운영진 로그인은 프로필이 없다 — 소속 이력이 남아 있어도 (확인 필요 #28)")
+        @DisplayName("탈퇴한 운영진 로그인은 프로필이 없다 — 소속 이력이 남아 있어도")
         void withdrawn() {
             StaffAccount withdrawn = StaffAccount.restoreWithdrawn(JUNGHOON, Nickname.of("조용한고래"), MARCH_2019,
                     JANUARY_2026);

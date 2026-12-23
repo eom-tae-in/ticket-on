@@ -4,6 +4,7 @@ import static com.ticketon.domain.payment.PaymentHistoryFixtures.BOOKING;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.MAY_1;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.MAY_2;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.SESSION_MARCH_14;
+import static com.ticketon.domain.payment.PaymentHistoryFixtures.SESSION_MARCH_20;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.SESSION_MAY_4;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.ZONE_STANDING_A;
 import static com.ticketon.domain.payment.PaymentHistoryFixtures.undiscounted;
@@ -21,6 +22,7 @@ import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketSession;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -42,13 +44,15 @@ class PaymentHistoryDescriptionTest {
         PaymentHistory history = PaymentHistoryFixtures.documentExampleHistory();
         PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(
                 Map.of(1L, seat("12열 7번"), 2L, seat("12열 8번"), 3L, seat("1열 1번"), 4L, seat("12열 10번"), 5L, seat("15열 3번")),
-                noDiscount(1L, 2L, 3L, 4L, 5L), Map.of());
+                noDiscount(1L, 2L, 3L, 4L, 5L), onSession(SESSION_MARCH_20, 1L, 2L, 3L, 4L, 5L),
+                Map.of(SESSION_MARCH_20, LocalDate.of(2026, 3, 20)), Map.of(SESSION_MARCH_20, LocalTime.of(19, 30)));
 
         assertThat(history.entries()).extracting(entry -> entry.description(source)).containsExactly(
-                Optional.empty(),
-                Optional.of("2매 취소"),
-                Optional.of("12열 10번 변경"),
-                Optional.of("15열 3번"));
+                "12열 7번, 12열 8번, 1열 1번, 12열 10번 · 3/20 19:30",
+                "2매 취소",
+                "12열 10번 변경",
+                "15열 3번 · 3/20 19:30");
+        assertThat(history.appliedDiscountSummary(source)).isEqualTo("없음");
     }
 
     @Test
@@ -64,25 +68,35 @@ class PaymentHistoryDescriptionTest {
         PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(
                 Map.of(4L, PaymentHistoryTicketLabel.ofSeat(new SeatLabel("1층 12열 10번")),
                         6L, PaymentHistoryTicketLabel.ofQuantityTicket(standing.label(ZoneName.of("스탠딩A"), Optional.empty()))),
-                Map.of(), Map.of());
+                Map.of(), Map.of(), Map.of(), Map.of());
 
-        assertThat(designated.description(source)).contains("1층 12열 10번 변경");
-        assertThat(quantity.description(source)).contains("스탠딩A · 0091-2 변경");
+        assertThat(designated.description(source)).isEqualTo("1층 12열 10번 변경");
+        assertThat(quantity.description(source)).isEqualTo("스탠딩A · 0091-2 변경");
     }
 
     @Test
-    @DisplayName("적용된 할인을 결제 줄에 보인다 — 조기예매와 쿠폰 중 무엇이 적용됐는지 종류별 장수로")
+    @DisplayName("적용된 할인은 줄에 붙이지 않고 아래 요약에 종류별 장수로 한 줄 — 취소한 표도 세고, 변경은 새 표만 센다")
     void appliedDiscounts() {
-        PaymentHistoryEntry booking = entry(PaymentHistoryEntryKind.PAYMENT, PaymentHistoryCause.bookingPayment(), 1L, 2L, 3L, 4L);
-        PaymentHistoryEntry change = entry(PaymentHistoryEntryKind.PAYMENT, PaymentHistoryCause.changePayment(), 5L);
-        PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(
-                Map.of(5L, seat("15열 3번")),
-                Map.of(1L, DiscountKind.COUPON, 2L, DiscountKind.EARLY_BIRD, 3L, DiscountKind.EARLY_BIRD, 4L, DiscountKind.NONE,
+        PaymentHistory history = PaymentHistoryFixtures.documentExampleHistory();
+        PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(Map.of(),
+                Map.of(1L, DiscountKind.EARLY_BIRD, 2L, DiscountKind.EARLY_BIRD, 3L, DiscountKind.NONE, 4L, DiscountKind.COUPON,
                         5L, DiscountKind.COUPON),
-                Map.of());
+                Map.of(), Map.of(), Map.of());
 
-        assertThat(booking.description(source)).contains("조기예매 2매 · 쿠폰 1매");
-        assertThat(change.description(source)).contains("15열 3번 · 쿠폰 1매");
+        assertThat(history.appliedDiscountSummary(source)).isEqualTo("조기예매 2매 · 쿠폰 1매");
+        assertThatIllegalArgumentException().isThrownBy(() -> history.appliedDiscountSummary(emptySource()));
+    }
+
+    @Test
+    @DisplayName("묶음권 결제는 회차를 쉼표로 잇고, 시작 시각이 없는 종일형 회차는 날짜만 보인다")
+    void bundlePaymentListsSessions() {
+        PaymentHistoryEntry payment = entry(PaymentHistoryEntryKind.PAYMENT, PaymentHistoryCause.bookingPayment(), 6L, 7L);
+        PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(
+                Map.of(6L, new PaymentHistoryTicketLabel("스탠딩A · 0091-2"), 7L, new PaymentHistoryTicketLabel("스탠딩A · 0091-3")),
+                Map.of(), Map.of(6L, List.of(503L, 504L), 7L, List.of(503L, 504L)),
+                Map.of(503L, LocalDate.of(2026, 5, 3), 504L, LocalDate.of(2026, 5, 4)), Map.of());
+
+        assertThat(payment.description(source)).isEqualTo("스탠딩A · 0091-2, 스탠딩A · 0091-3 · 5/3, 5/4");
     }
 
     @Test
@@ -95,10 +109,10 @@ class PaymentHistoryDescriptionTest {
         PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(
                 Map.of(3L, seat("12열 9번"), 4L, seat("12열 10번"),
                         6L, new PaymentHistoryTicketLabel("스탠딩A · 0091-2"), 7L, new PaymentHistoryTicketLabel("스탠딩A · 0091-3")),
-                Map.of(), Map.of());
+                Map.of(), Map.of(), Map.of(), Map.of());
 
-        assertThat(refund.description(source)).contains("12열 9번, 12열 10번 변경");
-        assertThat(quantityRefund.description(source)).contains("스탠딩A · 0091-2, 스탠딩A · 0091-3 변경");
+        assertThat(refund.description(source)).isEqualTo("12열 9번, 12열 10번 변경");
+        assertThat(quantityRefund.description(source)).isEqualTo("스탠딩A · 0091-2, 스탠딩A · 0091-3 변경");
     }
 
     @ParameterizedTest(name = "{0} → {1}")
@@ -113,7 +127,7 @@ class PaymentHistoryDescriptionTest {
     void cancellationRefunds(TicketCancellationReason reason, String description) {
         PaymentHistoryEntry refund = entry(PaymentHistoryEntryKind.REFUND, PaymentHistoryCause.cancellation(reason), 1L, 2L);
 
-        assertThat(refund.description(emptySource())).contains(description);
+        assertThat(refund.description(emptySource())).isEqualTo(description);
     }
 
     @Test
@@ -134,11 +148,11 @@ class PaymentHistoryDescriptionTest {
         PaymentHistoryEntry refund = history.recordBundleDayRefund(List.of(pass), SESSION_MAY_4, MAY_2);
         PaymentHistoryEntry compensation = history.recordCompensation(PaymentHistoryCause.bundleDayShare(SESSION_MAY_4),
                 List.of(pass), Money.of(4_650), MAY_2);
-        PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(Map.of(), Map.of(),
-                Map.of(SESSION_MAY_4, LocalDate.of(2026, 5, 4)));
+        PaymentHistoryDescriptionSource source = new PaymentHistoryDescriptionSource(Map.of(), Map.of(), Map.of(),
+                Map.of(SESSION_MAY_4, LocalDate.of(2026, 5, 4)), Map.of());
 
-        assertThat(refund.description(source)).contains("5/4 그날 몫");
-        assertThat(compensation.description(source)).contains("5/4 그날 몫");
+        assertThat(refund.description(source)).isEqualTo("5/4 그날 몫");
+        assertThat(compensation.description(source)).isEqualTo("5/4 그날 몫");
     }
 
     @Test
@@ -146,7 +160,7 @@ class PaymentHistoryDescriptionTest {
     void delay() {
         PaymentHistoryEntry delay = entry(PaymentHistoryEntryKind.DELAY_REFUND, PaymentHistoryCause.performanceDelay(314), 1L);
 
-        assertThat(delay.description(emptySource())).contains("공연 지연 환급");
+        assertThat(delay.description(emptySource())).isEqualTo("공연 지연 환급");
     }
 
     @Test
@@ -157,17 +171,17 @@ class PaymentHistoryDescriptionTest {
         PaymentHistoryEntry dayShare = entry(PaymentHistoryEntryKind.REFUND, PaymentHistoryCause.bundleDayShare(504), 1L);
 
         PaymentHistoryDescriptionSource before = new PaymentHistoryDescriptionSource(
-                Map.of(4L, seat("1층 12열 10번")), Map.of(), Map.of(504L, LocalDate.of(2026, 5, 4)));
+                Map.of(4L, seat("1층 12열 10번")), Map.of(), Map.of(), Map.of(504L, LocalDate.of(2026, 5, 4)), Map.of());
         PaymentHistoryDescriptionSource after = new PaymentHistoryDescriptionSource(
-                Map.of(4L, seat("지상 1층 12열 10번")), Map.of(), Map.of(504L, LocalDate.of(2026, 5, 11)));
+                Map.of(4L, seat("지상 1층 12열 10번")), Map.of(), Map.of(), Map.of(504L, LocalDate.of(2026, 5, 11)), Map.of());
 
-        assertThat(refund.description(before)).contains("1층 12열 10번 변경");
-        assertThat(refund.description(after)).contains("지상 1층 12열 10번 변경");
-        assertThat(dayShare.description(after)).contains("5/11 그날 몫");
+        assertThat(refund.description(before)).isEqualTo("1층 12열 10번 변경");
+        assertThat(refund.description(after)).isEqualTo("지상 1층 12열 10번 변경");
+        assertThat(dayShare.description(after)).isEqualTo("5/11 그날 몫");
     }
 
     @Test
-    @DisplayName("설명에 쓰는 표기 · 할인 종류 · 회차 날짜가 빠졌으면 그리지 않는다")
+    @DisplayName("설명에 쓰는 표기 · 회차 · 회차 날짜가 빠졌으면 그리지 않는다")
     void missingSource() {
         PaymentHistoryEntry change = entry(PaymentHistoryEntryKind.PAYMENT, PaymentHistoryCause.changePayment(), 5L);
         PaymentHistoryEntry booking = entry(PaymentHistoryEntryKind.PAYMENT, PaymentHistoryCause.bookingPayment(), 1L);
@@ -192,7 +206,11 @@ class PaymentHistoryDescriptionTest {
         return Arrays.stream(ticketIds).collect(Collectors.toMap(Function.identity(), ticketId -> DiscountKind.NONE));
     }
 
+    private static Map<Long, List<Long>> onSession(long sessionId, Long... ticketIds) {
+        return Arrays.stream(ticketIds).collect(Collectors.toMap(Function.identity(), ticketId -> List.of(sessionId)));
+    }
+
     private static PaymentHistoryDescriptionSource emptySource() {
-        return new PaymentHistoryDescriptionSource(Map.of(), Map.of(), Map.of());
+        return new PaymentHistoryDescriptionSource(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
     }
 }

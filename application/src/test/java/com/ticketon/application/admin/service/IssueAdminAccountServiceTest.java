@@ -164,7 +164,7 @@ class IssueAdminAccountServiceTest {
         }
     }
 
-    /** 맨 처음 최고 관리자 — 만드는 방법은 #22가 정하므로 픽스처로 바로 넣는다. 이도현(docs/15). */
+    /** 맨 처음 최고 관리자 — 픽스처로 바로 넣는다. 이도현(docs/15). */
     private long storedSuperAdmin() {
         return accountRepository.store("dohyun@ticket-on.example", FakePasswordHashPort.hashOf("dohyun-admin-1234"),
                 AdminGrade.SUPER_ADMIN, FIRST_ISSUE_TIME);

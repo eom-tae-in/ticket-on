@@ -25,7 +25,7 @@ final class FakeAdminAccountRepository implements AdminAccountRepository {
     private boolean anotherIssueWinsNextAdd;
     private long nextId = 1;
 
-    /** 발급 없이 바로 넣는다 — 맨 처음 최고 관리자를 만드는 방법은 #22가 정하므로 테스트는 픽스처로 넣는다. */
+    /** 발급 없이 바로 넣는다 — 테스트는 최고 관리자를 픽스처로 넣는다. */
     long store(String email, PasswordHash passwordHash, AdminGrade grade, Instant issuedAt) {
         long id = nextId++;
         accounts.put(id, AdminAccount.restore(id, EmailAddress.of(email), passwordHash, grade, issuedAt));
@@ -57,6 +57,11 @@ final class FakeAdminAccountRepository implements AdminAccountRepository {
         }
         long id = store(newAccount.email().value(), newAccount.passwordHash(), newAccount.grade(), newAccount.issuedAt());
         return accounts.get(id);
+    }
+
+    @Override
+    public boolean existsSuperAdmin() {
+        return accounts.values().stream().anyMatch(account -> account.grade() == AdminGrade.SUPER_ADMIN);
     }
 
     @Override

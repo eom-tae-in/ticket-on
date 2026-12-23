@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 묶음권 상품 추가(위저드 4단계 · 판매 중) — 날짜 · 구역이 이 행사의 것이고 구역이 수량형인지, 가장 싼 조합이 0원이 되지 않는지는
- * {@link BundleProduct#create}가, 수정 범위 · 진행 단계는 {@link Event#savePricingStep}이 본다. 새 묶음권 가격에 조기예매 · 쿠폰을 적용해 0원이
+ * {@link BundleProduct#create}가, '행사 전체에서 한 회차만'과 겹치지 않는지는 {@link BundleProduct#requireSellableUnder}가, 수정 범위 · 진행 단계는 {@link Event#savePricingStep}이 본다. 새 묶음권 가격에 조기예매 · 쿠폰을 적용해 0원이
  * 되는지는 넣은 뒤의 가격표가 본다({@link EventPriceTable#requirePricesStayPositive}). 여기서는 줄을 잠가 읽은 뒤({@link PricingEditing}) 상품을
  * 넣고 행사를 저장하고 조작 기록을 남긴다.
  * <p>
@@ -48,6 +48,7 @@ public class AddBundleProductService implements AddBundleProductUseCase {
     public BundleProductResult add(AddBundleProductCommand command) {
         long eventId = command.eventId();
         LockedEvent locked = editing.lock(command.actingStaff(), eventId);
+        BundleProduct.requireSellableUnder(locked.event().bookingSettings().sessionChoice(), eventId);
         locked.event().savePricingStep(true, locked.now());
         BundleProduct created = BundleProduct.create(eventId, command.terms(), editing.requireSchedule(eventId),
                 editing.floorPlanRepository().findByEventId(eventId));

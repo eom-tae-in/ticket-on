@@ -185,8 +185,10 @@ public final class SessionInventory {
             return quantityZone(zoneId).remainingSeats();
         }
         List<Seat> zoneSeats = floorPlan.seatsIn(zoneId);
-        int available = (int) zoneSeats.stream().filter(seat -> seat(seat.id().orElseThrow()).isAvailable()).count();
-        return RemainingSeats.of(available, zoneSeats.size());
+        List<SeatStock> stocks = zoneSeats.stream().map(seat -> seat(seat.id().orElseThrow())).toList();
+        int available = (int) stocks.stream().filter(SeatStock::isAvailable).count();
+        int withheld = (int) stocks.stream().filter(SeatStock::isWithheldFromAudience).count();
+        return RemainingSeats.of(available, zoneSeats.size(), withheld);
     }
 
     /** 이 회차의 모든 구역 잔여를 더한 것. */

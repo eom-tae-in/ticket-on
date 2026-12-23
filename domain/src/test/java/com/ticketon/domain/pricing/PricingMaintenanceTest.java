@@ -72,7 +72,7 @@ class PricingMaintenanceTest {
         }
 
         @Test
-        @DisplayName("하나뿐인 대상 구역은 빼지 않고 지운 구역을 그대로 가리킨다 — 구역 삭제는 막지 않고, 팔 구역이 없어 시작 가격이 없다 (확인 필요 #223)")
+        @DisplayName("하나뿐인 대상 구역은 빼지 않고 지운 구역을 그대로 가리킨다 — 구역 삭제는 막지 않고, 팔 구역이 없어 시작 가격이 없다")
         void onlyZoneIsKept() {
             BundleProduct pass = BundleProduct.restore(71L, FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_4), Set.of(STANDING_A), 3));
             FloorPlan withoutStandingA = FloorPlan.restore(FESTIVAL_EVENT_ID, festivalFloorPlan().zones().stream()
@@ -81,7 +81,9 @@ class PricingMaintenanceTest {
             assertThat(pass.dropRemovedZone(STANDING_A)).isFalse();
 
             assertThat(pass.terms().zoneIds()).containsExactly(STANDING_A);
-            assertThat(pass.startingPrice(festivalSchedule(), withoutStandingA, Set.of(SESSION_MAY_3, SESSION_MAY_4))).isEmpty();
+            assertThat(pass.startingPrice(festivalSchedule(), withoutStandingA, Set.of(new SessionZone(SESSION_MAY_3, STANDING_A),
+                    new SessionZone(SESSION_MAY_4, STANDING_A)))).isEmpty();
+            assertThat(pass.salesHalt(festivalSchedule(), withoutStandingA)).contains(BundleSalesHalt.ZONE_REMOVED);
             assertThat(pass.leavesPositivePrice(festivalSchedule(), withoutStandingA)).isTrue();
         }
     }

@@ -172,7 +172,7 @@ class PaymentHistoryNetPaidAmountTest {
         Ticket ticket = seatTicket(1, 1, ZONE_R, 1207, undiscounted(50_000));
         PaymentHistory history = PaymentHistory.startWithBookingPayment(List.of(ticket), MARCH_1);
 
-        history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, Money.of(5_000), MARCH_15);
+        history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, MARCH_15);
 
         assertThat(history.totalOf(PaymentHistoryEntryKind.DELAY_REFUND)).isEqualTo(Money.of(5_000));
         assertThat(history.totalOf(PaymentHistoryEntryKind.REFUND)).isEqualTo(Money.ZERO);

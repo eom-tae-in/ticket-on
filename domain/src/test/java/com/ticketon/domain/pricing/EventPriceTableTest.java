@@ -217,7 +217,7 @@ class EventPriceTableTest {
         }
 
         @Test
-        @DisplayName("모든 구역을 끄거나, 1일권을 끄고 묶음권이 없으면 아무 티켓에도 닿지 않아 받지 않는다 (확인 필요 #223)")
+        @DisplayName("모든 구역을 끄거나, 1일권을 끄고 묶음권이 없으면 아무 티켓에도 닿지 않아 받지 않는다")
         void scopeMustReachSomeTicket() {
             Discount tenPercent = Discount.rate(Percent.of(10));
             EarlyBirdScope allZonesOff = EarlyBirdScope.everything().withoutZone(STANDING_A).withoutZone(STANDING_B)
@@ -289,7 +289,7 @@ class EventPriceTableTest {
         }
 
         @Test
-        @DisplayName("진행 중인 정액 3,000원 조기예매는 막고, 기간이 끝난 뒤에는 보지 않는다 (확인 필요 #223)")
+        @DisplayName("진행 중인 정액 3,000원 조기예매는 막고, 기간이 끝난 뒤에는 보지 않는다")
         void openEarlyBirdOnly() {
             EarlyBirds earlyBirds = EarlyBirds.of(List.of(EarlyBird.restore(5L, FESTIVAL_EVENT_ID,
                     earlyBird(Discount.fixedAmount(won(3_000)), EarlyBirdScope.everything()), 0, EarlyBirdUrgency.NONE)));

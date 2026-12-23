@@ -348,21 +348,20 @@ class PaymentHistoryRecordingTest {
         }
 
         @Test
-        @DisplayName("지연 환급은 그 회차를 가리키는 유효한 티켓에, 회차마다 한 번, 결제 금액 합 이하")
+        @DisplayName("지연 환급은 그 회차를 가리키는 유효한 티켓에, 회차마다 한 번, 결제 금액의 10%")
         void delayRefund() {
             Ticket ticket = seatTicket(1, 1, ZONE_R, 1207, undiscounted(50_000));
             Ticket otherSession = PaymentHistoryFixtures.seatTicketOn(2, 2, ZONE_R, 1208, SESSION_MARCH_15, undiscounted(50_000));
             PaymentHistory history = PaymentHistory.startWithBookingPayment(List.of(ticket, otherSession), MARCH_1);
 
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> history.recordDelayRefund(List.of(otherSession), SESSION_MARCH_14, Money.of(5_000), MARCH_15));
+                    .isThrownBy(() -> history.recordDelayRefund(List.of(otherSession), SESSION_MARCH_14, MARCH_15));
+            PaymentHistoryEntry delay = history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, MARCH_15);
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, Money.of(50_001), MARCH_15));
-            PaymentHistoryEntry delay = history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, Money.of(5_000), MARCH_15);
-            assertThatIllegalArgumentException()
-                    .isThrownBy(() -> history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, Money.of(5_000), MARCH_15));
+                    .isThrownBy(() -> history.recordDelayRefund(List.of(ticket), SESSION_MARCH_14, MARCH_15));
 
             assertThat(delay.kind()).isEqualTo(PaymentHistoryEntryKind.DELAY_REFUND);
+            assertThat(delay.amount()).isEqualTo(Money.of(5_000));
             assertThat(delay.cause()).isEqualTo(PaymentHistoryCause.performanceDelay(SESSION_MARCH_14));
         }
 
@@ -375,24 +374,44 @@ class PaymentHistoryRecordingTest {
             pass.recordPartialRefund(Money.of(46_500));
 
             assertThatIllegalArgumentException()
-                    .isThrownBy(() -> history.recordDelayRefund(List.of(pass), SESSION_MAY_4, Money.of(4_650), MAY_6));
-            assertThat(history.recordDelayRefund(List.of(pass), SESSION_MAY_3, Money.of(3_720), MAY_6).amount())
+                    .isThrownBy(() -> history.recordDelayRefund(List.of(pass), SESSION_MAY_4, MAY_6));
+            assertThat(history.recordDelayRefund(List.of(pass), SESSION_MAY_3, MAY_6).amount())
                     .isEqualTo(Money.of(3_720));
             assertThat(history.netPaidAmount()).isEqualTo(Money.of(79_980));
         }
 
         @Test
-        @DisplayName("확인 필요 (#223) — 지연 환급(4,650)을 받은 회차의 그날 몫은 지금은 그날 몫 전액(46,500)이다")
-        void bundleDayAfterDelayRefundIsFullShare() {
+        @DisplayName("지연 환급(4,650)을 받은 회차의 그날 몫은 그만큼 뺀 41,850이고, 배상은 그날 몫 전체의 10%(4,650)다 (docs/08 예시)")
+        void bundleDayAfterDelayRefundSubtractsIt() {
             Ticket pass = festivalPass(1, 1);
             PaymentHistory history = PaymentHistory.startWithBookingPayment(List.of(pass), MAY_1);
-            history.recordDelayRefund(List.of(pass), SESSION_MAY_4, Money.of(4_650), MAY_6);
-            pass.recordPartialRefund(Money.of(4_650));
+            pass.recordPartialRefund(history.recordDelayRefund(List.of(pass), SESSION_MAY_4, MAY_6).amount());
 
             PaymentHistoryEntry dayShare = history.recordBundleDayRefund(List.of(pass), SESSION_MAY_4, MAY_6);
+            history.recordCompensation(PaymentHistoryCause.bundleDayShare(SESSION_MAY_4), List.of(pass), Money.of(4_650), MAY_6);
+            pass.recordPartialRefund(dayShare.amount());
 
-            assertThat(dayShare.amount()).isEqualTo(Money.of(46_500));
-            assertThat(history.netPaidAmount()).isEqualTo(Money.of(79_050));
+            assertThat(dayShare.amount()).isEqualTo(Money.of(41_850));
+            assertThat(history.netPaidAmount()).isEqualTo(Money.of(83_700));
+            assertThat(pass.refundBaseAmount()).isEqualTo(Money.of(83_700));
+            history.recordCancellationRefund(List.of(cancelled(pass, TicketCancellationReason.AUDIENCE_CANCELLATION, MAY_6)),
+                    Money.of(83_700), MAY_6);
+            assertThat(history.netPaidAmount()).isEqualTo(Money.ZERO);
+        }
+
+        @Test
+        @DisplayName("지연 환급은 받은 티켓에서만, 그 회차 몫에서만 뺀다 — 입장하지 않은 3일권과 다른 날 몫은 전액")
+        void delayRefundIsSubtractedPerTicketAndSession() {
+            Ticket entered = festivalPass(1, 1);
+            Ticket absent = festivalPass(2, 2);
+            PaymentHistory history = PaymentHistory.startWithBookingPayment(List.of(entered, absent), MAY_1);
+            history.recordDelayRefund(List.of(entered), SESSION_MAY_4, MAY_6);
+
+            assertThat(history.bundleDayRefundOf(entered, SESSION_MAY_4)).isEqualTo(Money.of(41_850));
+            assertThat(history.bundleDayRefundOf(absent, SESSION_MAY_4)).isEqualTo(Money.of(46_500));
+            assertThat(history.recordBundleDayRefund(List.of(entered, absent), SESSION_MAY_4, MAY_6).amount())
+                    .isEqualTo(Money.of(88_350));
+            assertThat(history.bundleDayRefundOf(entered, SESSION_MAY_5)).isEqualTo(Money.of(46_500));
         }
     }
 
@@ -452,14 +471,14 @@ class PaymentHistoryRecordingTest {
         }
 
         @Test
-        @DisplayName("지연 환급은 그 티켓 혼자인 줄이면 정확히, 여럿인 줄이면 그 줄 금액까지로 대조한다")
+        @DisplayName("지연 환급은 여럿이 함께 받은 줄이어도 티켓마다 자기 몫(5,000원)으로 정확히 대조한다")
         void delayRefundLines() {
             Ticket alone = seatTicket(1, 1, ZONE_R, 1207, undiscounted(50_000));
             Ticket first = seatTicket(2, 2, ZONE_R, 1208, undiscounted(50_000));
             Ticket second = seatTicket(3, 3, ZONE_R, 1209, undiscounted(50_000));
             PaymentHistory history = PaymentHistory.startWithBookingPayment(List.of(alone, first, second), MARCH_1);
-            history.recordDelayRefund(List.of(alone), SESSION_MARCH_14, Money.of(5_000), MARCH_15);
-            history.recordDelayRefund(List.of(first, second), SESSION_MARCH_14, Money.of(10_000), MARCH_15);
+            history.recordDelayRefund(List.of(alone), SESSION_MARCH_14, MARCH_15);
+            history.recordDelayRefund(List.of(first, second), SESSION_MARCH_14, MARCH_15);
             first.recordPartialRefund(Money.of(5_000));
             second.recordPartialRefund(Money.of(5_000));
 

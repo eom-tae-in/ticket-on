@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
 import com.ticketon.application.event.port.in.AddSeatBlockCommand;
 import com.ticketon.application.event.port.in.AddZoneCommand;
+import com.ticketon.application.event.port.in.ApplySeatingTemplateCommand;
 import com.ticketon.application.event.port.in.AssignSeatsToZoneCommand;
 import com.ticketon.application.event.port.in.CanvasPointResult;
 import com.ticketon.application.event.port.in.ChangeSeatActivationCommand;
@@ -43,6 +44,7 @@ import com.ticketon.domain.event.EventWizardStep;
 import com.ticketon.domain.event.SeatAttribute;
 import com.ticketon.domain.event.SeatBlockAdded;
 import com.ticketon.domain.event.SeatBlockRemoved;
+import com.ticketon.domain.event.SeatingTemplate;
 import com.ticketon.domain.event.ZoneBasePrice;
 import com.ticketon.domain.event.ZoneColor;
 import com.ticketon.domain.event.ZoneKind;
@@ -401,5 +403,42 @@ class FloorPlanEditServicesTest {
         assertThat(scene.rowLockLog.locks().subList(locksBefore, scene.rowLockLog.locks().size())).containsExactly(
                 "계정 " + PLANNER + " FOR KEY SHARE", "주최자 " + scene.twelveMonths + " FOR KEY SHARE",
                 "행사 " + springPlay + " FOR UPDATE");
+    }
+
+    @Test
+    @DisplayName("소극장형을 고르면 좌석 100개가 생기고, 확인하고 강당형으로 바꾸면 지운 블록과 얹은 블록을 모두 재고에 알린다")
+    void appliesSeatingTemplate() {
+        FloorPlanResult small = applyTemplate(SeatingTemplate.SMALL_THEATER, false);
+        assertThat(small.blocks()).singleElement().satisfies(block -> assertThat(block.seats()).hasSize(100));
+        long smallBlockId = small.blocks().getFirst().blockId();
+
+        assertThatExceptionOfType(RuleViolationException.class).isThrownBy(() -> applyTemplate(SeatingTemplate.AUDITORIUM, false))
+                .satisfies(exception -> assertThat(exception.errorCode()).isEqualTo(EventErrorCode.SEATING_TEMPLATE_REPLACES_BLOCKS));
+
+        FloorPlanResult hall = applyTemplate(SeatingTemplate.AUDITORIUM, true);
+        assertThat(hall.blocks()).extracting(SeatBlockResult::name).containsExactly("왼쪽", "가운데", "오른쪽");
+        assertThat(scene.eventPublisher.published()).hasSize(5);
+        assertThat(scene.eventPublisher.published().get(1)).isInstanceOfSatisfying(SeatBlockRemoved.class,
+                notice -> assertThat(notice.blockId()).isEqualTo(smallBlockId));
+        assertThat(scene.eventPublisher.published().stream().skip(2)).allMatch(SeatBlockAdded.class::isInstance);
+        assertThat(scene.recordRepository.records()).last()
+                .satisfies(record -> assertThat(record.summary()).isEqualTo("좌석 템플릿 · 강당형 (3단계)"));
+        assertThat(scene.eventRepository.findById(springPlay).orElseThrow().wizardProgress()).isEqualTo(EventWizardStep.SEATING);
+    }
+
+    @Test
+    @DisplayName("빈 배치도에 빈 캔버스를 고르면 알림도 조작 기록도 없다")
+    void blankTemplateOnEmptyPlanChangesNothing() {
+        int records = scene.recordRepository.records().size();
+
+        assertThat(applyTemplate(SeatingTemplate.BLANK, false).blocks()).isEmpty();
+
+        assertThat(scene.eventPublisher.published()).isEmpty();
+        assertThat(scene.recordRepository.records()).hasSize(records);
+    }
+
+    private FloorPlanResult applyTemplate(SeatingTemplate template, boolean replaceBlocks) {
+        return scene.applySeatingTemplateService().apply(new ApplySeatingTemplateCommand(acting(PLANNER, scene.twelveMonths), springPlay,
+                template, replaceBlocks));
     }
 }

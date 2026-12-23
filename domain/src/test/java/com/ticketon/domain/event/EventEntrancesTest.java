@@ -54,7 +54,7 @@ class EventEntrancesTest {
     }
 
     @Test
-    @DisplayName("같은 이름의 입구 둘은 받지 않는다 — 공백 · 자모 꼴이 달라도 같은 이름이다 (확인 필요)")
+    @DisplayName("같은 이름의 입구 둘은 받지 않는다 — 공백 · 자모 꼴이 달라도 같은 이름이다")
     void duplicateNameRejected() {
         EventEntrances entrances = mainAndSecondFloor();
 

@@ -52,8 +52,8 @@ import java.util.function.Predicate;
  * </ul>
  * 줄의 순서는 기록한 순서다. 시각이 앞선 줄이 늦게 기록될 수도 있어(시각을 읽은 뒤 잠금을 기다린 흐름) 시각 순서는 강제하지 않는다.
  * <p>
- * 금액을 정하는 일은 각 흐름이 한다 — 취소 · 변경 환불액(공제율, #78 · #80), 지연 환급액 · 배상액(#96). 이 내역은 결제액(새 티켓 가격의 합)과
- * 그날 몫(티켓의 {@link Ticket#dayShare})만 스스로 계산하고, 나머지는 받은 금액이 티켓의 기준 금액을 넘지 않는지만 본다. 티켓의 부분 환불 기록
+ * 금액을 정하는 일은 각 흐름이 한다 — 취소 · 변경 환불액(공제율, #78 · #80), 배상액(#96). 이 내역은 결제액(새 티켓 가격의 합), 지연 환급액
+ * ({@link Ticket#delayRefundShare})과 그날 몫 환불액({@link #bundleDayRefundOf})만 스스로 계산하고, 나머지는 받은 금액이 티켓의 기준 금액을 넘지 않는지만 본다. 티켓의 부분 환불 기록
  * ({@link Ticket#recordPartialRefund})과 취소({@link Ticket#cancel})도 흐름이 따로 한다.
  */
 public final class PaymentHistory {
@@ -203,16 +203,16 @@ public final class PaymentHistory {
     /**
      * 묶음권의 그날 몫 환불 한 줄을 남긴다 — 티켓은 그대로 두고 그 회차의 몫만 돌려준다. 주최자가 그날을 취소했거나 그날 공연이 중단됐을 때, 출연자가
      * 바뀐 날을 관객이 포기했을 때다(docs/08 "묶음권 중 하루가 취소되면", "공연 중단", docs/07 "출연자가 바뀐 날을 포기하면"). 금액은 티켓마다
-     * 그날 몫({@link Ticket#dayShare} — 결제 금액 × 그날 가격 ÷ 날짜별 가격 합계, 원 미만 버림)의 합이다.
+     * 돌려줄 그날 몫({@link #bundleDayRefundOf})의 합이다.
      * <pre>
      * 3일권 130,200원 — 토요일(5/4) 취소  환불 130,200 × 50,000 ÷ 140,000 = 46,500원
+     * 그날 지연 환급 4,650원을 이미 받았으면              환불 46,500 − 4,650 = 41,850원
      * </pre>
-     * 10% 배상은 {@link #recordCompensation}으로 따로 남긴다(불가항력이면 관리자 확인까지 보류). 돌려준 그날 몫을 티켓에 남기는 일
+     * 10% 배상은 {@link #recordCompensation}으로 따로 남긴다(불가항력이면 관리자 확인까지 보류). 배상은 지연 환급을 빼지 않은 그날 몫 전체의
+     * 10%다. 돌려준 그날 몫을 티켓에 남기는 일
      * ({@link Ticket#recordPartialRefund})은 흐름이 한다 — 빠뜨리면 그 뒤 취소 · 변경 기록이 막힌다.
      * <p>
-     * 확인 필요 (#223) — 그 회차의 지연 환급을 이미 받은 티켓에 나중에 그날 몫을 돌려줄 때(늦게 시작한 뒤 중단된 날 등) 그날 몫에서 지연 환급을
-     * 빼는지 문서에 없다. 지금은 그날 몫 전액을 돌려준다. 반대 순서(그날 몫 뒤 그 회차 지연 환급)는 그날 몫보다 많이 돌려주게 되어 막는다
-     * ({@link #recordDelayRefund}).
+     * 반대 순서(그날 몫 뒤 그 회차 지연 환급)는 그날 몫보다 많이 돌려주게 되어 막는다({@link #recordDelayRefund}).
      *
      * @param bundleTickets 그 회차를 가리키는, 취소되지 않은 이 예매 건의 묶음권 티켓들
      * @return 새 줄 — 저장 전
@@ -224,34 +224,50 @@ public final class PaymentHistory {
         List<Ticket> tickets = ownTickets(bundleTickets);
         requireBundlesPointingTo(tickets, sessionId);
         requireLive(tickets, "그날 몫 환불");
-        Money dayShareTotal = Money.sum(tickets.stream().map(ticket -> ticket.dayShare(sessionId)).toList());
+        Money refundTotal = Money.sum(tickets.stream().map(ticket -> bundleDayRefundOf(ticket, sessionId)).toList());
         return add(PaymentHistoryEntry.record(PaymentHistoryEntryKind.REFUND, PaymentHistoryCause.bundleDayShare(sessionId),
-                dayShareTotal, now, idsOf(tickets)));
+                refundTotal, now, idsOf(tickets)));
+    }
+
+    /**
+     * 이 묶음권 티켓 한 장에 돌려줄 그날 몫 = 그날 몫({@link Ticket#dayShare}) − 그 회차로 이미 받은 지연 환급({@link Ticket#delayRefundShare}).
+     * 합치면 그날 몫 전액이라 관객은 그날 낸 돈을 전부 돌려받고, 주최자는 같은 돈을 두 번 내지 않는다(docs/08 "묶음권 중 하루가 취소되면", docs/99 D
+     * "지연 환급 뒤 그날 몫"). 흐름이 돌려준 금액을 티켓에 남길 때도 이 값을 쓴다({@link Ticket#recordPartialRefund}).
+     *
+     * @throws IllegalArgumentException 이 티켓이 가리키지 않는 회차면
+     */
+    public Money bundleDayRefundOf(Ticket bundleTicket, long sessionId) {
+        Objects.requireNonNull(bundleTicket, "bundleTicket");
+        Money dayShare = bundleTicket.dayShare(sessionId);
+        return hasDelayRefund(bundleTicket, sessionId) ? dayShare.minus(bundleTicket.delayRefundShare(sessionId)) : dayShare;
+    }
+
+    private boolean hasDelayRefund(Ticket ticket, long sessionId) {
+        PaymentHistoryCause delay = PaymentHistoryCause.performanceDelay(sessionId);
+        long ticketId = ticket.id().orElseThrow();
+        return entries.stream().anyMatch(entry -> entry.cause().equals(delay) && entry.ticketIds().contains(ticketId));
     }
 
     /**
      * 공연 지연 환급 한 줄을 남긴다 — 주최자 사정으로 30분 이상 늦게 시작한 회차에 입장한 티켓마다 결제 금액의 10%(묶음권은 그날 몫의 10%).
-     * 티켓은 그대로 유효하다(docs/08 "공연 지연"). 입장 기록으로 대상을 고르고 금액을 계산하는 일은 지연 처리 흐름(#96)이 한다. 돌려준 금액을
-     * 티켓마다 남기는 일({@link Ticket#recordPartialRefund})도 흐름이 한다.
+     * 금액은 티켓마다의 지연 환급액({@link Ticket#delayRefundShare})을 더한 것이다. 티켓은 그대로 유효하다(docs/08 "공연 지연"). 입장 기록으로
+     * 대상을 고르는 일은 지연 처리 흐름(#96)이 한다. 돌려준 금액을 티켓마다 남기는 일({@link Ticket#recordPartialRefund})도 흐름이 한다.
      * <p>
      * 묶음권에서 그 회차의 그날 몫을 이미 돌려받은 티켓은 대상이 아니다 — 그날 입장료를 전부 돌려받았는데 10%를 더 주면 그날 몫보다 많이
      * 돌려준다(같은 돈을 두 번 돌려주지 않음, docs/08 "기준 금액"). 흐름이 그런 티켓을 넘기면 프로그램 오류다.
      *
      * @param enteredTickets 그 회차에 입장한, 취소되지 않은 이 예매 건의 티켓들
-     * @param amount         돌려준 금액, 1원 이상이고 그 티켓들의 결제 금액 합 이하
      * @return 새 줄 — 저장 전
-     * @throws IllegalArgumentException 티켓이 이 예매 건의 저장한 티켓이 아니거나, 그 회차를 가리키지 않거나, 취소됐거나, 금액이 범위 밖이거나,
-     *                                  그 회차의 지연 환급을 이미 받았거나, 그 회차의 그날 몫을 이미 돌려받았으면
+     * @throws IllegalArgumentException 티켓이 이 예매 건의 저장한 티켓이 아니거나, 그 회차를 가리키지 않거나, 취소됐거나, 그 회차의 지연 환급을 이미 받았거나, 그 회차의 그날 몫을 이미 돌려받았으면
      */
-    public PaymentHistoryEntry recordDelayRefund(List<Ticket> enteredTickets, long sessionId, Money amount, Instant now) {
-        Objects.requireNonNull(amount, "amount");
+    public PaymentHistoryEntry recordDelayRefund(List<Ticket> enteredTickets, long sessionId, Instant now) {
         Objects.requireNonNull(now, "now");
         List<Ticket> tickets = ownTickets(enteredTickets);
         requirePointingTo(tickets, sessionId);
         requireLive(tickets, "지연 환급");
-        requireWithin(amount, paidTotalOf(tickets), "결제 금액");
+        Money refundTotal = Money.sum(tickets.stream().map(ticket -> ticket.delayRefundShare(sessionId)).toList());
         return add(PaymentHistoryEntry.record(PaymentHistoryEntryKind.DELAY_REFUND,
-                PaymentHistoryCause.performanceDelay(sessionId), amount, now, idsOf(tickets)));
+                PaymentHistoryCause.performanceDelay(sessionId), refundTotal, now, idsOf(tickets)));
     }
 
     /**
@@ -306,6 +322,27 @@ public final class PaymentHistory {
         return Money.sum(entries.stream().filter(entry -> entry.kind() == kind).map(PaymentHistoryEntry::amount).toList());
     }
 
+    /**
+     * 목록 아래 요약의 "적용된 할인" 한 줄 — "조기예매 2매 · 쿠폰 1매", 없으면 "없음"(docs/08 "결제·환불 내역"). 조기예매와 쿠폰 중 유리한 하나를
+     * 티켓마다 자동으로 고르므로(docs/05) 무엇이 적용됐는지 보여 준다. 결제 줄마다 붙이면 변경할 때마다 흩어져 여기 한 번만 적는다.
+     * <p>
+     * 결제한 티켓을 세되, 변경으로 바뀐 기존 티켓은 뺀다 — 쿠폰이 새 티켓으로 옮겨 가 둘 다 세면 한 자리를 두 번 센다. 취소한 티켓은 센다(문서 예시는
+     * 4매를 결제하고 2매를 취소한 뒤에도 "쿠폰 4매"다).
+     *
+     * @param source 그 예매 건의 티켓이 받은 할인
+     * @throws IllegalArgumentException 할인 종류가 없는 티켓이 있으면
+     */
+    public String appliedDiscountSummary(PaymentHistoryDescriptionSource source) {
+        Objects.requireNonNull(source, "source");
+        Set<Long> replacedTicketIds = ticketIdsOf(entries, PaymentHistory::isChangeRefund);
+        List<Long> countedTicketIds = entries.stream()
+                .filter(entry -> entry.kind().isPayment())
+                .flatMap(entry -> entry.ticketIds().stream())
+                .filter(ticketId -> !replacedTicketIds.contains(ticketId))
+                .toList();
+        return source.appliedDiscountSummaryOf(countedTicketIds);
+    }
+
     /** 이 내역의 예매 건 id. */
     public long bookingId() {
         return bookingId;
@@ -325,36 +362,26 @@ public final class PaymentHistory {
     /**
      * 이 내역이 그 티켓에 돌려준 부분 금액과 티켓에 남은 부분 환불({@link Ticket#partiallyRefundedAmount})이 맞는지 본다. 흐름이
      * {@link Ticket#recordPartialRefund}를 빠뜨리면 환불 기준액이 줄지 않아, 그날 몫을 받은 3일권을 전체 취소할 때 결제 금액 전부를 다시 돌려준다 —
-     * 같은 돈을 두 번 돌려주지 않는다(docs/08 "기준 금액", "부분 취소").
-     * <ul>
-     *   <li>그날 몫은 티켓마다 금액을 안다({@link Ticket#dayShare}) — 정확히 맞아야 한다.</li>
-     *   <li>지연 환급은 줄 금액이 대상 티켓 몫의 합이다 — 그 티켓 혼자인 줄은 정확히, 여럿인 줄은 그 줄 금액까지를 범위로 본다.</li>
-     * </ul>
+     * 같은 돈을 두 번 돌려주지 않는다(docs/08 "기준 금액", "부분 취소"). 그날 몫 환불({@link #bundleDayRefundOf})과 지연 환급
+     * ({@link Ticket#delayRefundShare}) 모두 티켓마다 금액을 알아 정확히 맞아야 한다.
      */
     private void requirePartialRefundsOnTickets(List<Ticket> tickets) {
         for (Ticket ticket : tickets) {
             long ticketId = ticket.id().orElseThrow();
-            Money least = Money.ZERO;
-            Money most = Money.ZERO;
+            Money returned = Money.ZERO;
             for (PaymentHistoryEntry entry : entries) {
                 if (!entry.ticketIds().contains(ticketId)) {
                     continue;
                 }
                 if (entry.kind() == PaymentHistoryEntryKind.REFUND && entry.cause() instanceof BundleDayShare dayShare) {
-                    Money share = ticket.dayShare(dayShare.sessionId());
-                    least = least.plus(share);
-                    most = most.plus(share);
-                } else if (entry.kind() == PaymentHistoryEntryKind.DELAY_REFUND) {
-                    most = most.plus(entry.amount());
-                    if (entry.ticketIds().size() == 1) {
-                        least = least.plus(entry.amount());
-                    }
+                    returned = returned.plus(bundleDayRefundOf(ticket, dayShare.sessionId()));
+                } else if (entry.cause() instanceof PerformanceDelay delay) {
+                    returned = returned.plus(ticket.delayRefundShare(delay.sessionId()));
                 }
             }
-            Money recorded = ticket.partiallyRefundedAmount();
-            if (recorded.isLessThan(least) || recorded.isGreaterThan(most)) {
+            if (!ticket.partiallyRefundedAmount().equals(returned)) {
                 throw new IllegalArgumentException("티켓에 남은 부분 환불이 내역과 맞지 않습니다 — 그날 몫 · 지연 환급을 티켓에 남겼는지 보세요: 티켓 "
-                        + ticket.number() + ", 티켓 " + recorded + ", 내역 " + least + (least.equals(most) ? "" : "~" + most));
+                        + ticket.number() + ", 티켓 " + ticket.partiallyRefundedAmount() + ", 내역 " + returned);
             }
         }
     }

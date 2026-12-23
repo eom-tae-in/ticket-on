@@ -46,8 +46,8 @@ public record PricingStepResponse(
         @ArraySchema(arraySchema = @Schema(description = "묶음권 상품 — 만든 순서", requiredMode = REQUIRED))
         List<BundleProductResponse> bundleProducts,
 
-        @ArraySchema(arraySchema = @Schema(description = "묶음권 할인율 기본값 — 날짜 수마다(2일 3% · 3일 7% · 4일 10%). 묶음권을 만들 때 채워 "
-                + "두고 주최자가 바꾼다. 5일 이상은 기본값이 없어 직접 적는다", requiredMode = REQUIRED))
+        @ArraySchema(arraySchema = @Schema(description = "묶음권 할인율 기본값 — 날짜 수마다(2일 3% · 3일 7% · 4일 이상 10%). 마지막 줄은 그 "
+                + "날짜 수 이상 모두에 쓴다. 묶음권을 만들 때 채워 두고 주최자가 20%까지 바꾼다", requiredMode = REQUIRED))
         List<BundleDiscountDefaultResponse> bundleDiscountDefaults) {
 
     static PricingStepResponse from(PricingStepResult result) {

@@ -1,5 +1,6 @@
 package com.ticketon.domain.pricing;
 
+import com.ticketon.domain.policy.Percent;
 import com.ticketon.domain.policy.QuantityPolicy;
 import java.util.Arrays;
 import java.util.Collection;
@@ -127,6 +128,15 @@ public record Money(long won) implements Comparable<Money> {
         long unit = QuantityPolicy.PERCENT_DISCOUNT_ROUNDING_UNIT_WON;
         long percentTimesWon = Math.multiplyExact(won, (long) percent);
         return new Money(percentTimesWon / (WHOLE_PERCENT * unit) * unit);
+    }
+
+    /**
+     * 이 금액의 {@code rate} — <b>원 미만은 버린다</b>. 돌려주는 돈(지연 환급 · 배상)의 비율에 쓴다. 할인처럼 100원 단위로 내리지 않는다(docs/08 "묶음권
+     * 중 하루가 취소되면" — 29,833 × 10% = 2,983원).
+     */
+    public Money percentShare(Percent rate) {
+        Objects.requireNonNull(rate, "rate");
+        return new Money(Math.multiplyExact(won, (long) rate.value()) / WHOLE_PERCENT);
     }
 
     /**

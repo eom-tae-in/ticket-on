@@ -30,8 +30,8 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "행사 가격 — 묶음권", description = "위저드 4단계의 묶음권 상품 추가 · 수정 · 삭제 — 운영진 누구나 (docs/05 \"묶음권 (수량형 전용)\")")
 public class BundleProductController {
 
-    private static final String RULES = "비었거나 20자를 넘는 이름, 0~99% 밖의 할인율은 400. 회차 방식을 아직 고르지 않았으면 409 "
-            + "SESSION_MODE_NOT_CHOSEN, 일정에 없는 날짜면 404 SCHEDULE_DATE_NOT_FOUND, 도면에 없는 구역이면 404 ZONE_NOT_FOUND. 날짜가 2개보다 "
+    private static final String RULES = "비었거나 20자를 넘는 이름, 0~99% 밖의 할인율은 400. 할인율이 20%를 넘으면 409 "
+            + "BUNDLE_DISCOUNT_RATE_TOO_HIGH. 회차 방식을 아직 고르지 않았으면 409 SESSION_MODE_NOT_CHOSEN, 일정에 없는 날짜면 404 SCHEDULE_DATE_NOT_FOUND, 도면에 없는 구역이면 404 ZONE_NOT_FOUND. 날짜가 2개보다 "
             + "적으면 409 BUNDLE_DATES_TOO_FEW, 구역이 없으면 409 BUNDLE_ZONES_EMPTY, 지정형 구역이 있으면 409 BUNDLE_ZONE_NOT_QUANTITY, 가장 싼 "
             + "회차 조합이 0원이 되면 409 BUNDLE_PRICE_NOT_POSITIVE, 그 가격에 조기예매 · 쿠폰을 적용해 0원이 되면 409 "
             + "PRICE_CHANGE_MAKES_DISCOUNTED_PRICE_ZERO.";
@@ -47,7 +47,8 @@ public class BundleProductController {
         this.removeBundleProductUseCase = removeBundleProductUseCase;
     }
 
-    @Operation(summary = "묶음권 상품 추가", description = "묶음권 상품을 더하고 201에 더한 상품(시작 가격 포함)을 돌려준다. " + RULES + " "
+    @Operation(summary = "묶음권 상품 추가", description = "묶음권 상품을 더하고 201에 더한 상품(시작 가격 포함)을 돌려준다. 회차 선택 제약이 "
+            + "'행사 전체에서 한 회차만'이면 409 BUNDLE_WITH_ONE_SESSION_PER_EVENT. " + RULES + " "
             + PricingPaths.EDIT_SCOPE + " " + PricingPaths.REJECTIONS + " 운영진 조작 기록에 남는다.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

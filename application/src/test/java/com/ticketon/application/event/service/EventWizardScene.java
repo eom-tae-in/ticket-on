@@ -150,7 +150,7 @@ final class EventWizardScene {
 
     SaveEventBookingSettingsService saveEventBookingSettingsService() {
         return new SaveEventBookingSettingsService(checkStaffPermissionService, recordStaffOperationService,
-                staffAccountRepository, organizerRepository, eventRepository, passwordHashPort, posterStorage, clock);
+                staffAccountRepository, organizerRepository, eventRepository, passwordHashPort, posterStorage, eventPublisher, clock);
     }
 
     GetEventWizardService getEventWizardService() {
@@ -234,6 +234,11 @@ final class EventWizardScene {
 
     AddSeatBlockService addSeatBlockService() {
         return new AddSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
+                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+    }
+
+    ApplySeatingTemplateService applySeatingTemplateService() {
+        return new ApplySeatingTemplateService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
                 organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
     }
 

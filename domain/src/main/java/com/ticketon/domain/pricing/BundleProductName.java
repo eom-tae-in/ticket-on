@@ -1,6 +1,6 @@
 package com.ticketon.domain.pricing;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.text.Normalizer;
 import java.util.Objects;
 
@@ -8,8 +8,8 @@ import java.util.Objects;
  * 묶음권 상품 이름 — "3일 통권", "주말 2일권"(docs/05 "조합은 자동 생성하지 않습니다 — 묶음권 만들기"). 상품 목록("3일권 40,000원~"), 티켓
  * ("3일권 · 스탠딩A"), 검표 결과("3일권 (5/3~5/5) · 2일차")에 상품을 가리키는 이름으로 보인다(docs/07 "묶음권 티켓").
  * <p>
- * 적은 값에서 앞뒤 공백을 걷고 유니코드 NFC(완성형)로 맞춘다. 맞춘 값이 {@value ProposedPolicy#BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH}자를 넘으면
- * 받지 않는다({@link ProposedPolicy#BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH}, 확인 필요 #223). 글자 수는 사람이 세는 대로 센다(한글 한 자, 이모지
+ * 적은 값에서 앞뒤 공백을 걷고 유니코드 NFC(완성형)로 맞춘다. 맞춘 값이 {@value QuantityPolicy#BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH}자를 넘으면
+ * 받지 않는다({@link QuantityPolicy#BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH}. 글자 수는 사람이 세는 대로 센다(한글 한 자, 이모지
  * 하나가 한 자).
  *
  * @param value 앞뒤 공백을 걷고 NFC로 맞춘 이름
@@ -23,7 +23,7 @@ public record BundleProductName(String value) {
             throw new IllegalArgumentException("묶음권 이름이 비어 있습니다");
         }
         if (exceedsMaximumLength(value)) {
-            throw new IllegalArgumentException("묶음권 이름은 " + ProposedPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH + "자 이하여야 합니다");
+            throw new IllegalArgumentException("묶음권 이름은 " + QuantityPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH + "자 이하여야 합니다");
         }
     }
 
@@ -50,6 +50,6 @@ public record BundleProductName(String value) {
     }
 
     private static boolean exceedsMaximumLength(String normalized) {
-        return normalized.codePointCount(0, normalized.length()) > ProposedPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH;
+        return normalized.codePointCount(0, normalized.length()) > QuantityPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH;
     }
 }

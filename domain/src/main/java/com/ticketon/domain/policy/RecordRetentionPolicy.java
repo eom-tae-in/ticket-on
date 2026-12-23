@@ -21,6 +21,9 @@ public final class RecordRetentionPolicy {
     /** 부가 기록(알림 발송 이력, 접속 기록) — 90일 후 파기. docs/11 "데이터 보관" */
     public static final Period AUXILIARY_RECORD_RETENTION = Period.ofDays(90);
 
+    /** 관객 알림함 — 받은 날부터 1년. 예매부터 공연 뒤까지 덮도록 발송 이력보다 오래 둔다. docs/11 "데이터 보관", docs/12 "전달 수단과 알림함" */
+    public static final Period NOTIFICATION_INBOX_RETENTION = Period.ofYears(1);
+
     /**
      * 예매 건·티켓·결제 기록 법정 보존 — 계약·청약철회 5년, 대금결제·재화 공급 5년(전자상거래법 시행령 제6조).
      * 지나면 관객 개인 식별 정보만 지우고 집계는 남긴다. docs/11 "법정 보존 기간", docs/07

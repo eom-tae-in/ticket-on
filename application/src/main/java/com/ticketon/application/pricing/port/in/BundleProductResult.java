@@ -1,5 +1,6 @@
 package com.ticketon.application.pricing.port.in;
 
+import com.ticketon.domain.pricing.BundleSalesHalt;
 import java.util.List;
 import java.util.Objects;
 
@@ -12,9 +13,10 @@ import java.util.Objects;
  * @param zoneIds         파는 구역 — id 순
  * @param discountRate    할인율(%)
  * @param startingPrice   시작 가격(원) — 가장 싼 회차 조합의 묶음권 가격("3일권 40,000원~"). 한 날짜라도 고를 회차가 없으면 null
+ * @param salesHalt       판매가 멈춘 까닭 — 묶은 날짜나 파는 구역이 지워져 팔 수 없으면. 팔 수 있으면 null
  */
 public record BundleProductResult(long bundleProductId, String name, List<Long> dateIds, List<Long> zoneIds, int discountRate,
-        Long startingPrice) {
+        Long startingPrice, BundleSalesHalt salesHalt) {
 
     public BundleProductResult {
         Objects.requireNonNull(name, "name");

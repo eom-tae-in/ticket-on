@@ -18,7 +18,7 @@ import java.util.Set;
  * 아닙니다"). 구역 · 블록과 이름을 맞춰 볼 규칙도 없다. 언제 고칠 수 있는지는 행사 상태가 정한다({@link EventEditTarget#ENTRANCES},
  * {@link Event#requireEditable}).
  * <p>
- * 확인 필요 (#37) — 같은 이름의 입구 둘은 받지 않는다({@link EventErrorCode#ENTRANCE_NAME_ALREADY_TAKEN}). 검표원이 고르는 목록과 게이트별 입장
+ * 같은 이름의 입구 둘은 받지 않는다({@link EventErrorCode#ENTRANCE_NAME_ALREADY_TAKEN}). 검표원이 고르는 목록과 게이트별 입장
  * 현황이 이름으로 입구를 보여 주므로, 같은 이름 둘은 가를 수 없다. 이름은 앞뒤 공백을 걷고 NFC로 맞춘 값끼리 견준다.
  * <p>
  * 입구를 지워도 그 입구를 가리키는 입장 기록을 남기는 일은 저장소가 한다(#42).

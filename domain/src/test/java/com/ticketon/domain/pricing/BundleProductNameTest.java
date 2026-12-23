@@ -3,7 +3,7 @@ package com.ticketon.domain.pricing;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.text.Normalizer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -34,9 +34,9 @@ class BundleProductNameTest {
     }
 
     @Test
-    @DisplayName("최대 길이까지 받는다 — 한글 한 자, 이모지 하나가 한 자 (확인 필요 #223)")
+    @DisplayName("최대 길이까지 받는다 — 한글 한 자, 이모지 하나가 한 자")
     void maximumLength() {
-        int maximum = ProposedPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH;
+        int maximum = QuantityPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH;
 
         assertThat(BundleProductName.isValid("권".repeat(maximum))).isTrue();
         assertThat(BundleProductName.isValid("🎫".repeat(maximum))).isTrue();
@@ -45,8 +45,8 @@ class BundleProductNameTest {
     }
 
     @Test
-    @DisplayName("제안한 최대 길이는 20자다 (확인 필요 #223)")
+    @DisplayName("최대 길이는 20자다 (docs/99 C \"입력 · 파일 상한\")")
     void proposedMaximumLength() {
-        assertThat(ProposedPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH).isEqualTo(20);
+        assertThat(QuantityPolicy.BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH).isEqualTo(20);
     }
 }

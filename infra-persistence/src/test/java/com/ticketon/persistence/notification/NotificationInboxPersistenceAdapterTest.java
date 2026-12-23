@@ -174,6 +174,20 @@ class NotificationInboxPersistenceAdapterTest {
                 .isInstanceOf(DataAccessException.class);
     }
 
+    @Test
+    @DisplayName("그 시각보다 먼저 받은 알림만 모든 계정에서 지운다 — 꼭 그 시각의 알림은 남긴다")
+    void deletesSentBefore() {
+        adapter.add(keptFor(seoyun, NotificationKind.BOOKING_COMPLETED, BOOKING_CONTENT, BOOKED_AT));
+        adapter.add(keptFor(jihoon, NotificationKind.BOOKING_COMPLETED, BOOKING_CONTENT, BOOKED_AT));
+        adapter.add(keptFor(seoyun, NotificationKind.SESSION_CANCELLED, CANCELLATION_CONTENT, CANCELLED_AT));
+
+        assertThat(adapter.deleteSentBefore(CANCELLED_AT)).isEqualTo(2);
+
+        assertThat(adapter.findByAudienceAccountId(seoyun)).extracting(InboxNotification::kind)
+                .containsExactly(NotificationKind.SESSION_CANCELLED);
+        assertThat(adapter.findByAudienceAccountId(jihoon)).isEmpty();
+    }
+
     private static InboxNotification keptFor(long audienceAccountId, NotificationKind kind, NotificationContent content,
             Instant sentAt) {
         return InboxNotification.keptFor(NotificationRecipient.audience(audienceAccountId), kind, content, sentAt)

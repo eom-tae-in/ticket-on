@@ -20,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.event.port.in.AddSeatBlockCommand;
 import com.ticketon.application.event.port.in.AddSeatBlockUseCase;
+import com.ticketon.application.event.port.in.ApplySeatingTemplateCommand;
+import com.ticketon.application.event.port.in.ApplySeatingTemplateUseCase;
 import com.ticketon.application.event.port.in.AssignSeatsToZoneCommand;
 import com.ticketon.application.event.port.in.AssignSeatsToZoneUseCase;
 import com.ticketon.application.event.port.in.CanvasPointResult;
@@ -30,6 +32,7 @@ import com.ticketon.application.event.port.in.ChangeSeatAttributeUseCase;
 import com.ticketon.application.event.port.in.FloorPlanResult;
 import com.ticketon.application.event.port.in.GetEventFloorPlanQuery;
 import com.ticketon.application.event.port.in.GetEventFloorPlanUseCase;
+import com.ticketon.application.event.port.in.GetSeatingTemplatesUseCase;
 import com.ticketon.application.event.port.in.MoveSeatBlockCommand;
 import com.ticketon.application.event.port.in.MoveSeatBlockUseCase;
 import com.ticketon.application.event.port.in.PlaceStageCommand;
@@ -42,6 +45,7 @@ import com.ticketon.application.event.port.in.RotateSeatBlockCommand;
 import com.ticketon.application.event.port.in.RotateSeatBlockUseCase;
 import com.ticketon.application.event.port.in.SeatBlockResult;
 import com.ticketon.application.event.port.in.SeatResult;
+import com.ticketon.application.event.port.in.SeatingTemplateResult;
 import com.ticketon.application.event.port.in.SeatsResult;
 import com.ticketon.application.event.port.in.ZoneResult;
 import com.ticketon.application.organizer.port.in.ActingStaff;
@@ -56,6 +60,7 @@ import com.ticketon.domain.event.BlockSize;
 import com.ticketon.domain.event.CanvasPoint;
 import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.SeatAttribute;
+import com.ticketon.domain.event.SeatingTemplate;
 import com.ticketon.domain.event.ZoneKind;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import java.util.List;
@@ -77,7 +82,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
  * 검증(400)과 응답 모양, 유스케이스가 거절할 때의 상태 코드를 본다. 유스케이스는 흉내 낸다. 문서의 10행 × 20열(docs/02), "1증" → "1층",
  * "R석, 5만원".
  */
-@WebMvcTest(controllers = {EventFloorPlanController.class, EventSeatBlockController.class, EventSeatController.class})
+@WebMvcTest(controllers = {EventFloorPlanController.class, EventSeatBlockController.class, EventSeatController.class,
+        SeatingTemplateController.class})
 @Import(SecurityConfiguration.class)
 @DisplayName("배치도 편집 API (위저드 3단계)")
 class FloorPlanEditorControllerTest {
@@ -107,6 +113,12 @@ class FloorPlanEditorControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @MockitoBean
+    private ApplySeatingTemplateUseCase applySeatingTemplateUseCase;
+
+    @MockitoBean
+    private GetSeatingTemplatesUseCase getSeatingTemplatesUseCase;
 
     @MockitoBean
     private GetEventFloorPlanUseCase getEventFloorPlanUseCase;
@@ -406,6 +418,57 @@ class FloorPlanEditorControllerTest {
                     .andExpect(status().isForbidden());
             mockMvc.perform(get(EVENT_PATH + "/floor-plan")).andExpect(status().isUnauthorized());
             verifyNoInteractions(addSeatBlockUseCase);
+        }
+    }
+
+    @Nested
+    @DisplayName("좌석 템플릿")
+    class Templates {
+
+        private static final String TEMPLATE_PATH = EVENT_PATH + "/floor-plan/template";
+
+        @Test
+        @DisplayName("목록은 이름 · 좌석 수 · 블록 모양을 돌려준다")
+        void listsTemplates() throws Exception {
+            given(getSeatingTemplatesUseCase.get()).willReturn(List.of(new SeatingTemplateResult(SeatingTemplate.SMALL_THEATER, "소극장형", 100,
+                    List.of(new SeatingTemplateResult.TemplateBlockResult("가운데", 10, 10, new CanvasPointResult(0, 120), 0)))));
+
+            mockMvc.perform(get("/api/organizer/seating-templates").with(loggedInAs(PLANNER)))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("""
+                            [{"template": "SMALL_THEATER", "name": "소극장형", "seatCount": 100, "blocks": [
+                              {"name": "가운데", "rows": 10, "columns": 10, "position": {"x": 0, "y": 120}, "angleDegrees": 0}]}]""",
+                            JsonCompareMode.STRICT));
+        }
+
+        @Test
+        @DisplayName("고른 템플릿과 확인 여부를 넘기고 도면 전체를 돌려준다. 확인하지 않아 막히면 409다")
+        void appliesTemplate() throws Exception {
+            ApplySeatingTemplateCommand confirmed = new ApplySeatingTemplateCommand(PLANNER_IN_TWELVE_MONTHS, 7,
+                    SeatingTemplate.AUDITORIUM, true);
+            given(applySeatingTemplateUseCase.apply(confirmed)).willReturn(new FloorPlanResult(7, null, List.of(), List.of(FIRST_FLOOR)));
+            willThrow(new RuleViolationException(EventErrorCode.SEATING_TEMPLATE_REPLACES_BLOCKS)).given(applySeatingTemplateUseCase)
+                    .apply(new ApplySeatingTemplateCommand(PLANNER_IN_TWELVE_MONTHS, 7, SeatingTemplate.AUDITORIUM, false));
+
+            mockMvc.perform(applying("{\"template\": \"AUDITORIUM\", \"replaceBlocks\": true}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.blocks[0].blockId").value(41));
+            mockMvc.perform(applying("{\"template\": \"AUDITORIUM\", \"replaceBlocks\": false}"))
+                    .andExpect(status().isConflict())
+                    .andExpect(errorBody("SEATING_TEMPLATE_REPLACES_BLOCKS", "템플릿을 고르면 지금 배치가 지워집니다. 지우고 시작할지 확인해 주세요."));
+        }
+
+        @Test
+        @DisplayName("템플릿이나 확인 여부를 비우면 400이다")
+        void rejectsMissingFields() throws Exception {
+            mockMvc.perform(applying("{}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field == 'template')].message").value("좌석 템플릿을 골라 주세요."));
+            verifyNoInteractions(applySeatingTemplateUseCase);
+        }
+
+        private MockHttpServletRequestBuilder applying(String body) {
+            return post(TEMPLATE_PATH).with(loggedInAs(PLANNER)).with(csrf()).contentType(MediaType.APPLICATION_JSON).content(body);
         }
     }
 }

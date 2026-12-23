@@ -41,6 +41,7 @@ import com.ticketon.application.pricing.port.in.RemoveBundleProductUseCase;
 import com.ticketon.application.pricing.port.in.RemoveCouponUseCase;
 import com.ticketon.application.pricing.port.in.RemoveEarlyBirdCommand;
 import com.ticketon.application.pricing.port.in.RemoveEarlyBirdUseCase;
+import com.ticketon.domain.pricing.BundleSalesHalt;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.error.NotFoundException;
@@ -154,7 +155,7 @@ class PricingControllerTest {
                     List.of(FIRST_EARLY_BIRD),
                     List.of(new CouponResult(6, "FAN5000", new DiscountResult(DiscountMethod.FIXED_AMOUNT, 5_000), 100, 3, true,
                             APRIL.startsAt(), APRIL.endsAt())),
-                    List.of(new BundleProductResult(71, "3일 통권", List.of(53L, 54L, 55L), List.of(31L), 7, 130_200L)),
+                    List.of(new BundleProductResult(71, "3일 통권", List.of(53L, 54L, 55L), List.of(31L), 7, 130_200L, null)),
                     List.of(new PricingStepResult.BundleDiscountDefault(2, 3), new PricingStepResult.BundleDiscountDefault(3, 7))));
 
             mockMvc.perform(get(EVENT_PATH + "/pricing").with(loggedInAs(PLANNER)))
@@ -173,7 +174,7 @@ class PricingControllerTest {
                                           "usageLimit": 100, "usedCount": 3, "onePerPerson": true,
                                           "validity": {"startsAt": "2026-04-01T00:00:00+09:00", "endsAt": "2026-04-21T00:00:00+09:00"}}],
                              "bundleProducts": [{"bundleProductId": 71, "name": "3일 통권", "dateIds": [53, 54, 55], "zoneIds": [31],
-                                                 "discountRate": 7, "startingPrice": 130200}],
+                                                 "discountRate": 7, "startingPrice": 130200, "salesHalt": null}],
                              "bundleDiscountDefaults": [{"dateCount": 2, "discountRate": 3}, {"dateCount": 3, "discountRate": 7}]}""",
                             JsonCompareMode.STRICT));
         }
@@ -354,12 +355,14 @@ class PricingControllerTest {
             BundleProductTerms terms = new BundleProductTerms(BundleProductName.of("3일 통권"), Set.of(53L, 54L, 55L), Set.of(31L),
                     Percent.of(7));
             given(addBundleProductUseCase.add(new AddBundleProductCommand(PLANNER_IN_LATE_SUMMER, 7, terms)))
-                    .willReturn(new BundleProductResult(71, "3일 통권", List.of(53L, 54L, 55L), List.of(31L), 7, 130_200L));
+                    .willReturn(new BundleProductResult(71, "3일 통권", List.of(53L, 54L, 55L), List.of(31L), 7, 130_200L, BundleSalesHalt.INCLUDED_DATE_REMOVED));
 
             mockMvc.perform(json(post(EVENT_PATH + "/bundle-products"), """
                             {"name": " 3일 통권 ", "dateIds": [53, 54, 55], "zoneIds": [31], "discountRate": 7}"""))
                     .andExpect(status().isCreated())
-                    .andExpect(jsonPath("$.startingPrice").value(130_200));
+                    .andExpect(jsonPath("$.startingPrice").value(130_200))
+                    .andExpect(jsonPath("$.salesHalt.reason").value("INCLUDED_DATE_REMOVED"))
+                    .andExpect(jsonPath("$.salesHalt.message").value("포함 날짜가 지워졌습니다"));
         }
 
         @Test
@@ -369,7 +372,7 @@ class PricingControllerTest {
                             {"name": "　", "dateIds": [53, 0], "zoneIds": [31], "discountRate": 100}"""))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.fieldErrors[?(@.field == 'name')].message").value("묶음권 이름을 입력해 주세요."))
-                    .andExpect(jsonPath("$.fieldErrors[?(@.field == 'discountRate')].message").value("할인율은 0%에서 99% 사이로 입력해 주세요."))
+                    .andExpect(jsonPath("$.fieldErrors[?(@.field == 'discountRate')].message").value("묶음권 할인율은 20%까지 정할 수 있습니다. 더 할인하려면 조기예매나 쿠폰을 함께 쓰세요."))
                     .andExpect(jsonPath("$.fieldErrors.length()").value(3));
 
             verifyNoInteractions(addBundleProductUseCase);

@@ -18,15 +18,19 @@ import com.ticketon.domain.event.EventPassword;
 import com.ticketon.domain.event.EventPasswordHash;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
+import com.ticketon.domain.event.SessionChoiceRestriction;
+import com.ticketon.domain.event.SessionChoiceRestrictionChanged;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 위저드 5단계(공개 수준 · 예매 설정 · 취소 규정 조정) 저장 — 저장하는 규칙(바뀐 항목마다 수정 범위 확인, 암호를 적지 않으면 걸려 있던 암호, 같은
  * 값이면 바꾸지 않음)은 {@link Event#saveBookingStep}이 갖고, 여기서는 권한을 확인하고 줄을 잠가 읽은 뒤, 암호를 새로 적었을 때만 해시해 넘기고,
- * 바뀌었으면 저장하고 조작 기록을 남긴다.
+ * 바뀌었으면 저장하고, 회차 선택 제약이 바뀌었으면 가격에 알리고({@link SessionChoiceRestrictionChanged} — 묶음권이 있으면 '행사 전체에서 한
+ * 회차만'을 막는다), 조작 기록을 남긴다.
  * <p>
  * <b>한 트랜잭션이다.</b> 잠금 순서와 재확인은 1단계 저장과 같다({@link EventEditingLocks}). 걸려 있던 암호를 다시 적었으면 새로 해시하지 않는다 —
  * 해시는 솔트 때문에 부를 때마다 달라 같은 암호도 바뀐 것으로 보이기 때문이다. 해시와 비교는 일부러 느려(PBKDF2) 행사 줄을 쥔 채 하지만, 암호를
@@ -44,12 +48,13 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
     private final EventRepository eventRepository;
     private final EventPasswordHashPort passwordHashPort;
     private final EventPosterStoragePort posterStorage;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public SaveEventBookingSettingsService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
             OrganizerRepository organizerRepository, EventRepository eventRepository, EventPasswordHashPort passwordHashPort,
-            EventPosterStoragePort posterStorage, Clock clock) {
+            EventPosterStoragePort posterStorage, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -57,6 +62,7 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
         this.eventRepository = eventRepository;
         this.passwordHashPort = passwordHashPort;
         this.posterStorage = posterStorage;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -69,10 +75,15 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
         Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
         EventPasswordHash newPasswordHash = newPasswordHashOf(event, command.newPassword());
+        SessionChoiceRestriction previousSessionChoice = event.bookingSettings().sessionChoice();
 
         if (event.saveBookingStep(command.visibility(), newPasswordHash, command.bookingSettings(),
                 command.cancellationPolicy(), now)) {
             eventRepository.save(event);
+            SessionChoiceRestriction sessionChoice = event.bookingSettings().sessionChoice();
+            if (sessionChoice != previousSessionChoice) {
+                eventPublisher.publishEvent(new SessionChoiceRestrictionChanged(command.eventId(), sessionChoice));
+            }
             recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                     command.eventId(), OPERATION_SUMMARY, now));
         }

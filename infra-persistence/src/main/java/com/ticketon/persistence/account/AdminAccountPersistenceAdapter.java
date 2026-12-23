@@ -70,6 +70,11 @@ public class AdminAccountPersistenceAdapter implements AdminAccountRepository {
     }
 
     @Override
+    public boolean existsSuperAdmin() {
+        return dsl.fetchExists(ADMIN_ACCOUNT, ADMIN_ACCOUNT.GRADE.eq(AdminGrade.SUPER_ADMIN.name()));
+    }
+
+    @Override
     public Optional<AdminAccount> findById(long id) {
         return dsl.selectFrom(ADMIN_ACCOUNT)
                 .where(ADMIN_ACCOUNT.ID.eq(id))

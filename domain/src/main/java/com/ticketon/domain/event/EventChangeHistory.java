@@ -6,6 +6,7 @@ import com.ticketon.domain.policy.RecordRetentionPolicy;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,7 +30,7 @@ import java.util.Optional;
  *       {@link #performersVersion}</td></tr>
  *   <tr><td>작성 중에 바꿀 때</td><td>쌓지 않는다</td><td>{@link #isRecorded}</td></tr>
  * </table>
- * <b>작성 중의 변경은 쌓지 않는다</b>(확인 필요 #46 — 문서는 예매가 열린 뒤의 변경을 말하고 작성 중을 따로 적지 않았다). 공개 전의 내용은 관객이 본
+ * <b>작성 중의 변경은 쌓지 않는다</b>(docs/99 E "변경 이력"). 공개 전의 내용은 관객이 본
  * 적이 없어 "보고 샀다"는 다툼이 생기지 않고, 공개된 순간의 내용을 첫 버전으로 둔다. 블록 이름은 대상이 아니다({@link EventChangeHistoryTarget}).
  * <p>
  * <b>운영자가 제목을 바꾸면 소유자에게 알린다</b>({@link #notifiesOwner}) — 승인이 아니라 알림이다. 소유자 모르게 바뀌는 일을 막되 승인으로 막지는
@@ -37,7 +38,7 @@ import java.util.Optional;
  * <p>
  * <b>보관은 행사가 끝난 날부터 6개월</b>({@link RecordRetentionPolicy#CHANGE_HISTORY_RETENTION_AFTER_EVENT_END}, {@link #isPurgeDue}) — 전자상거래법
  * 시행령의 표시 · 광고 기록이다. 바꾼 날부터 세면 몇 달 전에 예매한 공연은 공연 전에 기록이 지워진다(docs/03 "6개월을 바꾼 날부터 세면 구멍이
- * 생깁니다", docs/99 D "변경 이력 보관 기준점").
+ * 생깁니다", docs/99 D "변경 이력 보관 기준점"). 회차가 전부 취소된 행사는 마지막 회차가 취소된 날부터 센다.
  */
 public final class EventChangeHistory {
 
@@ -59,8 +60,8 @@ public final class EventChangeHistory {
      * 출연이 비어 있는 회차는 첫 버전을 쌓지 않는다 — 비어 있는 출연은 보인 것이 없다. 그 회차에 나중에 출연을 적으면 바꾸기 전이 빈 새 버전이
      * 쌓여, 그 전에는 출연이 보이지 않았다는 것이 드러난다. 판매를 시작한 뒤 더한 회차도 같다.
      * <p>
-     * 확인 필요 (#223) — 상세 안내 · 지도 링크 · 공개용 연락처도 출연과 같이, 판매를 시작한 순간 비어 있는 칸은 첫 버전을 쌓지 않는다. 문서는 이
-     * 칸들도 이력을 남긴다고만 하고 비어 있을 때의 첫 버전을 적지 않았다. 나중에 적으면 바꾸기 전이 빈 새 버전이 쌓여 그 전에는 보이지 않았다는
+     * 상세 안내 · 지도 링크 · 공개용 연락처도 출연과 같이, 판매를 시작한 순간 비어 있는 칸은 첫 버전을 쌓지 않는다(docs/99
+     * E "변경 이력"). 나중에 적으면 바꾸기 전이 빈 새 버전이 쌓여 그 전에는 보이지 않았다는
      * 것이 드러나므로, 빈 첫 버전 없이도 관객이 본 것을 대조할 수 있다.
      *
      * @param schedule 이 행사의 일정
@@ -171,7 +172,7 @@ public final class EventChangeHistory {
     /**
      * 이 버전을 쌓을 때 소유자에게 '운영자가 행사 제목을 바꿈'을 알리는지 — <b>운영자가 제목을 바꿨을 때</b>(docs/12 "주최자 대상 — 운영자가 행사
      * 제목을 바꿈 (소유자에게)"). 소유자가 직접 바꾸면 알리지 않는다. 첫 버전은 바꾼 것이 아니라 알리지 않는다. 버전을 쌓지 않는 작성 중의 변경도
-     * 알리지 않는다(확인 필요 #46 — 공개 전 제목은 관객에게 보인 적이 없다).
+     * 알리지 않는다(docs/99 E "변경 이력" — 공개 전 제목은 관객에게 보인 적이 없다).
      *
      * @param changerRole 바꾼 운영진의 그때 역할
      */
@@ -186,7 +187,8 @@ public final class EventChangeHistory {
      * 이력을 보관하는 마지막 날(한국 날짜) — 행사가 끝난 날부터 {@link RecordRetentionPolicy#CHANGE_HISTORY_RETENTION_AFTER_EVENT_END}(6개월).
      * 10/14에 끝난 행사는 다음 해 4/14까지 보관하고 4/15부터 지운다. 달의 끝을 넘는 날은 그 달의 마지막 날이다(8/31에 끝나면 2/28 또는 2/29까지).
      *
-     * @param eventEndsAt 행사 종료 시각 — 취소되지 않은 마지막 회차의 끝({@link EventSchedule#eventEndsAt})
+     * @param eventEndsAt 행사 종료 시각 — 취소되지 않은 마지막 회차의 끝({@link EventSchedule#eventEndsAt}). 전부 취소된 행사면 마지막 회차가 취소된
+     *                    시각
      */
     public static LocalDate retainedThrough(Instant eventEndsAt) {
         Objects.requireNonNull(eventEndsAt, "eventEndsAt");
@@ -197,8 +199,10 @@ public final class EventChangeHistory {
      * 이 행사의 이력을 지울 때인지 — 오늘(한국 날짜)이 보관 마지막 날({@link #retainedThrough})을 지났다. 행사가 끝난 날은 행사 상태가 아니라 일정으로
      * 본다 — 취소되지 않은 마지막 회차가 끝난 날이다(docs/04 "'마지막 회차'는 취소되지 않은 회차 중 마지막").
      * <p>
-     * <b>행사가 끝난 날을 알 수 없으면 지우지 않는다</b> — 회차가 없거나 모두 취소됐으면(취소됨), 마지막 회차의 종료 시각이 비어 있으면(행사 종료를 판정할
-     * 수 없음) 보관을 이어 간다(확인 필요 #46 — 전부 취소된 행사의 보관 기준점은 문서에 없어, 법정 기간보다 일찍 지우지 않는 쪽으로 정했다).
+     * <b>회차가 전부 취소된 행사</b>는 끝난 날이 없어 마지막 회차가 취소된 날부터 센다 — 다툼은 취소한 날부터 생긴다(docs/99 D "전부 취소된 행사의
+     * 변경 이력").
+     * <p>
+     * <b>기준일을 알 수 없으면 지우지 않는다</b> — 회차가 없거나, 마지막 회차의 종료 시각이 비어 있으면(행사 종료를 판정할 수 없음) 보관을 이어 간다.
      *
      * @param schedule 이 행사의 일정
      * @param now      지금
@@ -207,8 +211,19 @@ public final class EventChangeHistory {
         Objects.requireNonNull(schedule, "schedule");
         Objects.requireNonNull(now, "now");
         return schedule.eventEndsAt()
-                .map(eventEndsAt -> KoreanTime.toDate(now).isAfter(retainedThrough(eventEndsAt)))
+                .or(() -> lastCancellationOfFullyCancelled(schedule))
+                .map(retainedFrom -> KoreanTime.toDate(now).isAfter(retainedThrough(retainedFrom)))
                 .orElse(false);
+    }
+
+    /** 회차가 전부 취소됐으면 그중 마지막으로 취소된 시각. 회차가 없거나 취소되지 않은 회차가 있으면 비어 있다. */
+    private static Optional<Instant> lastCancellationOfFullyCancelled(EventSchedule schedule) {
+        if (!schedule.sessions().stream().allMatch(EventSession::isCancelled)) {
+            return Optional.empty();
+        }
+        return schedule.sessions().stream()
+                .flatMap(session -> session.cancelledAt().stream())
+                .max(Comparator.naturalOrder());
     }
 
     /**

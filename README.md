@@ -16,6 +16,8 @@ docker compose up -d           # PostgreSQL 18
 cd web && npm install && npm run dev   # 화면 :3000
 ```
 
+맨 처음 최고 관리자는 환경 변수 `FIRST_SUPER_ADMIN_EMAIL`과 `FIRST_SUPER_ADMIN_PASSWORD`를 넣고 API 서버를 띄우면 한 번 만들어집니다.
+
 ## 구조
 
 ```

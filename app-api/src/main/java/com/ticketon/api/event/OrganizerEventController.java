@@ -124,7 +124,8 @@ public class OrganizerEventController {
             + "CANCELLATION_POLICY_STRICTER_THAN_STANDARD, 암호가 걸린 적 없이 암호 보호로 두면서 암호를 비우면 409 EVENT_PASSWORD_REQUIRED, "
             + "바뀐 항목을 지금 상태에서 고칠 수 없으면 409(예매가 열린 뒤 취소 규정 · 예매 오픈 시각 EDIT_LOCKED_AFTER_BOOKING_OPENED 등). "
             + "예매가 열린 뒤 재입장을 끄면 409 REENTRY_TURN_OFF_LOCKED_AFTER_BOOKING_OPENED, 연령 제한을 새로 걸거나 올리면 409 "
-            + "AGE_RESTRICTION_RAISE_LOCKED_AFTER_BOOKING_OPENED. 막히면 아무것도 바뀌지 않는다. " + REJECTIONS + " " + EVENT_NOT_FOUND
+            + "AGE_RESTRICTION_RAISE_LOCKED_AFTER_BOOKING_OPENED. 묶음권이 있는데 '행사 전체에서 한 회차만'으로 두면 409 "
+            + "BUNDLE_WITH_ONE_SESSION_PER_EVENT. 막히면 아무것도 바뀌지 않는다. " + REJECTIONS + " " + EVENT_NOT_FOUND
             + " 바뀌었으면 운영진 조작 기록에 남는다.")
     @PutMapping("/{eventId}/booking-settings")
     public EventWizardResponse saveBookingSettings(@CurrentStaff ActingStaff actingStaff,

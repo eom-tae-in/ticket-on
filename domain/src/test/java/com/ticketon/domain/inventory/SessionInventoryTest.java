@@ -150,7 +150,7 @@ class SessionInventoryTest {
             session.holdSeats(Set.of(seatId(1, 3), seatId(1, 4)), HOLD_A);
             session.seat(seatId(1, 4)).sell(HOLD_A, TICKET + 1);
 
-            assertThat(session.remainingSeatsIn(R_SEAT_ZONE, floorPlan)).isEqualTo(RemainingSeats.of(4, 8));
+            assertThat(session.remainingSeatsIn(R_SEAT_ZONE, floorPlan)).isEqualTo(RemainingSeats.of(4, 8, 2));
         }
 
         @Test
@@ -169,7 +169,7 @@ class SessionInventoryTest {
             session.quantityZone(STANDING_A_ZONE).changeStaffReservation(10);
             session.quantityZone(STANDING_A_ZONE).hold(4);
 
-            assertThat(session.remainingSeatsIn(STANDING_A_ZONE, floorPlan)).isEqualTo(RemainingSeats.of(286, 300));
+            assertThat(session.remainingSeatsIn(STANDING_A_ZONE, floorPlan)).isEqualTo(RemainingSeats.of(286, 300, 10));
         }
 
         @Test
@@ -178,7 +178,7 @@ class SessionInventoryTest {
             SessionInventory session = openSession();
             session.excludeSeat(seatId(1, 1));
 
-            assertThat(session.remainingSeats(floorPlan)).isEqualTo(RemainingSeats.of(307, 308));
+            assertThat(session.remainingSeats(floorPlan)).isEqualTo(RemainingSeats.of(307, 308, 1));
         }
     }
 

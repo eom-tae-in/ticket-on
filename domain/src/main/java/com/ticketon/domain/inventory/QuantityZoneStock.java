@@ -106,9 +106,9 @@ public final class QuantityZoneStock {
         return capacity.seats() - taken();
     }
 
-    /** 잔여와 정원 — 매진 · 매진 임박 판정({@link RemainingSeats#badge}). */
+    /** 잔여 · 정원 · 관계자 몫 — 매진 · 매진 임박 판정({@link RemainingSeats#badge}). */
     public RemainingSeats remainingSeats() {
-        return RemainingSeats.of(remaining(), capacity.seats());
+        return RemainingSeats.of(remaining(), capacity.seats(), staffShare());
     }
 
     /** 판매 · 선점 · 초대 발권이 하나라도 있는지 — 이런 재고는 지울 수 없다. 관계자 확보 수만 있으면 지울 수 있다. */

@@ -39,14 +39,23 @@ public final class QuantityPolicy {
     /** 잔여 배지 "매진 임박"의 10석 이하 조건에 붙는 "절반 이상 팔림" — 정원이 작은 구역이 처음부터 임박이 되지 않게. docs/13 "잔여 좌석 표시" */
     public static final Percent REMAINING_SEATS_BADGE_SOLD_SHARE = Percent.of(50);
 
+    /** 묶음권 상품 이름("3일 통권") — 20자. 구역 이름과 나란히 보이는 이름표라 구역 이름과 같다. docs/99 C "입력 · 파일 상한" */
+    public static final int BUNDLE_PRODUCT_NAME_MAXIMUM_LENGTH = 20;
+
     /** 묶음권 할인율 기본값 — 2일권 3%. 주최자가 조정한다. docs/05 "가격은 할인율로 계산합니다" */
     public static final Percent DEFAULT_BUNDLE_DISCOUNT_TWO_DAYS = Percent.of(3);
 
     /** 묶음권 할인율 기본값 — 3일권 7%. 주최자가 조정한다. docs/05 "가격은 할인율로 계산합니다" */
     public static final Percent DEFAULT_BUNDLE_DISCOUNT_THREE_DAYS = Percent.of(7);
 
-    /** 묶음권 할인율 기본값 — 4일권 10%. 주최자가 조정한다. docs/05 "가격은 할인율로 계산합니다" */
-    public static final Percent DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS = Percent.of(10);
+    /** 묶음권 할인율 기본값 — 4일 이상 10%. 주최자가 조정한다. docs/05 "가격은 할인율로 계산합니다" */
+    public static final Percent DEFAULT_BUNDLE_DISCOUNT_FOUR_DAYS_OR_MORE = Percent.of(10);
+
+    /**
+     * 묶음권 할인율 상한 20%. 묶음권 할인은 조기예매 · 쿠폰과 겹쳐 적용되어, 7%를 70%로 잘못 적으면 되돌릴 수 없는 손해가 난다. docs/05 "상한을
+     * 20%로 두는 이유"
+     */
+    public static final Percent MAXIMUM_BUNDLE_DISCOUNT = Percent.of(20);
 
     /** 퍼센트 할인 반올림 단위 — 100원 단위로 내린다(올리면 관객이 손해). docs/05 "회차별 가격 조정", "가격은 할인율로 계산합니다" */
     public static final long PERCENT_DISCOUNT_ROUNDING_UNIT_WON = 100;

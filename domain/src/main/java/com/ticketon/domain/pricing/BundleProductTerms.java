@@ -21,9 +21,8 @@ import java.util.Set;
  *
  * @param name         이름
  * @param dateIds      포함 날짜 — 행사 일정의 날짜 id, 2개 이상
- * @param zoneIds      대상 구역 — 도면의 구역 id, 하나 이상. 수량형만이다. 확인 필요 (#223): 문서의 "묶음권 만들기"에는 구역 칸이 없고
- *                     "묶음권은 수량형 구역에서만 팝니다"(docs/02)만 있다. 상품마다 팔 구역을 고르게 했다(#50)
- * @param discountRate 할인율 — 100% 미만. 0%는 할인 없이 묶어 판다
+ * @param zoneIds      대상 구역 — 도면의 구역 id, 하나 이상. 수량형만이다(docs/05 "묶음권 만들기 — 파는 구역")
+ * @param discountRate 할인율 — 0%는 할인 없이 묶어 판다. 상한 20%는 만들고 고칠 때 본다({@link BundleProduct#create})
  */
 public record BundleProductTerms(BundleProductName name, Set<Long> dateIds, Set<Long> zoneIds, Percent discountRate) {
 

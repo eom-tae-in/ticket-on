@@ -111,6 +111,16 @@ class AdminAccountPersistenceAdapterTest {
     }
 
     @Test
+    @DisplayName("최고 관리자가 있는지 답한다 — 관리자만 있으면 없다")
+    void answersWhetherSuperAdminExists() {
+        adapter.add(issued(NEW_ADMIN_EMAIL, AdminGrade.ADMIN));
+        assertThat(adapter.existsSuperAdmin()).isFalse();
+
+        adapter.add(AdminAccount.firstSuperAdmin(EmailAddress.of("dohyun@ticket-on.example"), PASSWORD_HASH, ISSUE_TIME));
+        assertThat(adapter.existsSuperAdmin()).isTrue();
+    }
+
+    @Test
     @DisplayName("이메일은 적은 그대로(대소문자 포함) 저장하고, 비교용 칸에는 소문자를 채운다")
     void storesEmailAsTypedAndLowercaseCopy() {
         adapter.add(issued(NEW_ADMIN_EMAIL, AdminGrade.ADMIN));

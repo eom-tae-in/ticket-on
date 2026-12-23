@@ -334,34 +334,60 @@ class PricingStepIntegrationTest {
     }
 
     @Test
-    @DisplayName("30,000원 쿠폰이 있으면 72% 묶음권(105,000원 → 29,400원)은 409, 7%로 만든 묶음권을 30,000원 조기예매가 있는 채 72%로 고쳐도 409 — 묶음권은 그대로다")
+    @DisplayName("1일권을 끈 85,000원 조기예매가 있으면 20% 묶음권(105,000원 → 84,000원)을 더해도, 7% 묶음권을 20%로 고쳐도 409 — 상한 20%를 넘으면 할인율 오류가 먼저다. 묶음권은 그대로다")
     void bundleChangesKeepDiscountedPricesPositive() throws Exception {
         try (Browser dohyunBrowser = new Browser()) {
             dohyunBrowser.logInStaff(dohyunEmail);
             Festival festival = dohyunBrowser.createFestival();
-            long couponId = jsonMapper.readTree(dohyunBrowser.post(festival.path("/coupons"), couponBody("FAN30000", 30_000)).body())
-                    .get("couponId").asLong();
-
-            assertError(dohyunBrowser.post(festival.path("/bundle-products"),
-                    bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 72)), 409,
-                    "PRICE_CHANGE_MAKES_DISCOUNTED_PRICE_ZERO");
-            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM bundle_product WHERE event_id = ?", Long.class,
-                    festival.eventId())).isZero();
-
-            assertThat(dohyunBrowser.delete(festival.path("/coupons/" + couponId)).statusCode()).isEqualTo(204);
             long bundleId = jsonMapper.readTree(dohyunBrowser.post(festival.path("/bundle-products"),
                     bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 7)).body()).get("bundleProductId").asLong();
-            assertThat(dohyunBrowser.post(festival.path("/early-birds"), earlyBirdBody("FIXED_AMOUNT", 30_000, "2027-04-01T00:00:00+09:00",
-                    "2027-04-21T00:00:00+09:00", null)).statusCode()).isEqualTo(201);
+            Map<String, Object> bundleEarlyBird = earlyBirdBody("FIXED_AMOUNT", 85_000, "2027-04-01T00:00:00+09:00",
+                    "2027-04-21T00:00:00+09:00", null);
+            bundleEarlyBird.put("singleSessionExcluded", true);
+            assertThat(dohyunBrowser.post(festival.path("/early-birds"), bundleEarlyBird).statusCode()).isEqualTo(201);
+
+            assertError(dohyunBrowser.post(festival.path("/bundle-products"),
+                    bundleBody("3일 얼리 통권", festival.allDateIds(), List.of(festival.standingA()), 20)), 409,
+                    "PRICE_CHANGE_MAKES_DISCOUNTED_PRICE_ZERO");
+            assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM bundle_product WHERE event_id = ?", Long.class,
+                    festival.eventId())).isEqualTo(1);
 
             assertError(dohyunBrowser.put(festival.path("/bundle-products/" + bundleId),
-                    bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 72)), 409,
+                    bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 20)), 409,
                     "PRICE_CHANGE_MAKES_DISCOUNTED_PRICE_ZERO");
+            assertError(dohyunBrowser.put(festival.path("/bundle-products/" + bundleId),
+                    bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 21)), 409,
+                    "BUNDLE_DISCOUNT_RATE_TOO_HIGH");
 
             assertThat(dohyunBrowser.pricingStep(festival).get("bundleProducts")).singleElement().satisfies(bundle -> {
                 assertThat(bundle.get("discountRate").asInt()).isEqualTo(7);
                 assertThat(bundle.get("startingPrice").asLong()).isEqualTo(97_600);
             });
+        }
+    }
+
+    @Test
+    @DisplayName("'행사 전체에서 한 회차만'과 묶음권은 나중에 켜는 쪽을 막는다 — 묶음권이 있으면 5단계에서, 제약을 먼저 켰으면 4단계에서 409. '하루에 한 회차만'은 된다")
+    void bundleAndOneSessionPerEventExcludeEachOther() throws Exception {
+        try (Browser dohyunBrowser = new Browser()) {
+            dohyunBrowser.logInStaff(dohyunEmail);
+            Festival festival = dohyunBrowser.createFestival();
+            Map<String, Object> threeDayPass = bundleBody("3일 통권", festival.allDateIds(), List.of(festival.standingA()), 7);
+            HttpResponse<String> added = dohyunBrowser.post(festival.path("/bundle-products"), threeDayPass);
+            assertThat(added.statusCode()).isEqualTo(201);
+            long bundleId = jsonMapper.readTree(added.body()).get("bundleProductId").asLong();
+
+            assertError(dohyunBrowser.put(festival.path("/booking-settings"), bookingBody("ONE_SESSION_PER_EVENT")), 409,
+                    "BUNDLE_WITH_ONE_SESSION_PER_EVENT");
+            assertThat(jdbcTemplate.queryForObject("SELECT session_choice FROM event WHERE id = ?", String.class, festival.eventId()))
+                    .isEqualTo("NONE");
+            assertThat(dohyunBrowser.put(festival.path("/booking-settings"), bookingBody("ONE_SESSION_PER_DATE")).statusCode())
+                    .isEqualTo(200);
+
+            assertThat(dohyunBrowser.delete(festival.path("/bundle-products/" + bundleId)).statusCode()).isEqualTo(204);
+            assertThat(dohyunBrowser.put(festival.path("/booking-settings"), bookingBody("ONE_SESSION_PER_EVENT")).statusCode())
+                    .isEqualTo(200);
+            assertError(dohyunBrowser.post(festival.path("/bundle-products"), threeDayPass), 409, "BUNDLE_WITH_ONE_SESSION_PER_EVENT");
         }
     }
 
@@ -496,6 +522,22 @@ class PricingStepIntegrationTest {
         body.put("dateIds", dateIds);
         body.put("zoneIds", zoneIds);
         body.put("discountRate", discountRate);
+        return body;
+    }
+
+    /** 회차 선택 제약만 바꾼 5단계 — 나머지는 처음 값. */
+    private static Map<String, Object> bookingBody(String sessionChoice) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("visibility", "PUBLIC");
+        body.put("bookingCloseLeadMinutes", 60);
+        body.put("checkinOpenLeadMinutes", 60);
+        body.put("maxSeatsPerSelection", 4);
+        body.put("ticketsPerPersonLimit", Map.of("maxTickets", 4, "basis", "PER_DATE"));
+        body.put("sessionChoice", sessionChoice);
+        body.put("reentryAllowed", false);
+        body.put("cancellationFeeTiers", List.of(Map.of("fromDaysBefore", 10, "deductionRatePercent", 0),
+                Map.of("fromDaysBefore", 7, "deductionRatePercent", 10), Map.of("fromDaysBefore", 3, "deductionRatePercent", 20),
+                Map.of("fromDaysBefore", 1, "deductionRatePercent", 30), Map.of("fromDaysBefore", 0, "deductionRatePercent", 90)));
         return body;
     }
 

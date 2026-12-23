@@ -326,6 +326,33 @@ class FloorPlanEditorIntegrationTest {
         assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM event_block WHERE event_id = ?", Long.class, eventId)).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("대학 소공연장으로 시작하면 좌석 500개가 저장되고, 확인하고 블랙박스형으로 바꾸면 같은 이름의 블록이 있어도 앞의 것을 지우고 150개가 된다")
+    void startsFromTemplate() throws Exception {
+        try (Browser operator = new Browser()) {
+            operator.logInStaff(plannerEmail);
+            assertThat(jsonMapper.readTree(operator.get("/api/organizer/seating-templates").body())).hasSize(5);
+            long eventId = operator.createSpringPlay(twelveMonths);
+            String templatePath = eventPath(twelveMonths, eventId) + "/floor-plan/template";
+
+            assertThat(operator.post(templatePath, Map.of("template", "CAMPUS_THEATER", "replaceBlocks", false)).statusCode()).isEqualTo(200);
+            assertThat(liveSeats(eventId)).isEqualTo(500);
+            assertError(operator.post(templatePath, Map.of("template", "BLACK_BOX", "replaceBlocks", false)), 409,
+                    "SEATING_TEMPLATE_REPLACES_BLOCKS");
+
+            HttpResponse<String> replaced = operator.post(templatePath, Map.of("template", "BLACK_BOX", "replaceBlocks", true));
+            assertThat(replaced.statusCode()).isEqualTo(200);
+            assertThat(list(jsonMapper.readTree(replaced.body()).get("blocks"))).extracting(block -> block.get("name").asString())
+                    .containsExactly("정면", "왼쪽", "오른쪽");
+            assertThat(liveSeats(eventId)).isEqualTo(150);
+            assertThat(blockNotices.about(eventId)).hasSize(9);
+        }
+    }
+
+    private long liveSeats(long eventId) {
+        return jdbcTemplate.queryForObject("SELECT count(*) FROM event_seat WHERE event_id = ? AND deleted_at IS NULL", Long.class, eventId);
+    }
+
     private void assertError(HttpResponse<String> response, int status, String code) throws Exception {
         assertThat(response.statusCode()).isEqualTo(status);
         assertThat(jsonMapper.readValue(response.body(), ErrorResponse.class).code()).isEqualTo(code);

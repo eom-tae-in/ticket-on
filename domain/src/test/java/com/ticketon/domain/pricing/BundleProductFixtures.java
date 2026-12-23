@@ -99,10 +99,19 @@ final class BundleProductFixtures {
                 SessionPriceAdjustment.none(), Instant.parse("2026-04-20T00:00:00Z")));
     }
 
+    /** 5/3의 하나뿐인 회차가 취소된 전시. */
+    static EventSchedule exhibitionScheduleWithMay3Cancelled() {
+        return exhibitionSchedule(EventSession.restore(DAY_MAY_3, TimedSessionTime.startingAt(LocalTime.of(10, 0)), null,
+                SessionPriceAdjustment.none(), Instant.parse("2026-04-20T00:00:00Z")), timedSession(DAY_MAY_4, 10, SessionPriceAdjustment.none()));
+    }
+
     private static EventSchedule exhibitionSchedule(EventSession dayMay4) {
+        return exhibitionSchedule(timedSession(DAY_MAY_3, 10, SessionPriceAdjustment.none()), dayMay4);
+    }
+
+    private static EventSchedule exhibitionSchedule(EventSession dayMay3, EventSession dayMay4) {
         return EventSchedule.restore(EXHIBITION_EVENT_ID, SessionMode.TIMED, null, List.of(
-                EventDate.restore(EXHIBITION_MAY_3, LocalDate.of(2026, 5, 3), null, List.of(
-                        timedSession(DAY_MAY_3, 10, SessionPriceAdjustment.none()))),
+                EventDate.restore(EXHIBITION_MAY_3, LocalDate.of(2026, 5, 3), null, List.of(dayMay3)),
                 EventDate.restore(EXHIBITION_MAY_4, LocalDate.of(2026, 5, 4), null, List.of(
                         dayMay4,
                         timedSession(NIGHT_MAY_4, 18, SessionPriceAdjustment.amount(5_000)))),

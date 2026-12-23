@@ -1,6 +1,5 @@
 package com.ticketon.domain.pricing;
 
-import static com.ticketon.domain.pricing.BundleProductFixtures.CHILDREN;
 import static com.ticketon.domain.pricing.BundleProductFixtures.DAY_MAY_3;
 import static com.ticketon.domain.pricing.BundleProductFixtures.DAY_MAY_4;
 import static com.ticketon.domain.pricing.BundleProductFixtures.DAY_MAY_5;
@@ -22,6 +21,7 @@ import static com.ticketon.domain.pricing.BundleProductFixtures.STANDING_B;
 import static com.ticketon.domain.pricing.BundleProductFixtures.exhibitionFloorPlan;
 import static com.ticketon.domain.pricing.BundleProductFixtures.exhibitionSchedule;
 import static com.ticketon.domain.pricing.BundleProductFixtures.exhibitionScheduleWithDayMay4Cancelled;
+import static com.ticketon.domain.pricing.BundleProductFixtures.exhibitionScheduleWithMay3Cancelled;
 import static com.ticketon.domain.pricing.BundleProductFixtures.exhibitionThreeDayPass;
 import static com.ticketon.domain.pricing.BundleProductFixtures.festivalFloorPlan;
 import static com.ticketon.domain.pricing.BundleProductFixtures.festivalSchedule;
@@ -35,9 +35,19 @@ import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.FloorPlan;
+import com.ticketon.domain.event.Zone;
+import com.ticketon.domain.event.ZoneBasePrice;
+import com.ticketon.domain.event.ZoneCapacity;
+import com.ticketon.domain.event.ZoneColor;
+import com.ticketon.domain.event.ZoneKind;
+import com.ticketon.domain.event.ZoneName;
 import com.ticketon.domain.policy.Percent;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -148,14 +158,14 @@ class BundleProductPriceTest {
         @Test
         @DisplayName("전시 3일권 7% — 날짜마다 가장 싼 회차 15,000 + 15,000 + 15,000 = 45,000원 → 41,800원~")
         void cheapestSessionPerDate() {
-            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), ALL_EXHIBITION_SESSIONS))
+            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), in(ALL_EXHIBITION_SESSIONS, EXHIBITION_ZONE)))
                     .contains(Money.of(41_800));
         }
 
         @Test
         @DisplayName("페스티벌 3일 통권 — 날짜당 회차 하나라 조합도 하나, 130,200원")
         void singleCombination() {
-            assertThat(festivalProduct(festivalThreeDayPass()).startingPrice(festivalSchedule(), festivalFloorPlan(), ALL_FESTIVAL_SESSIONS))
+            assertThat(festivalProduct(festivalThreeDayPass()).startingPrice(festivalSchedule(), festivalFloorPlan(), in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B)))
                     .contains(Money.of(130_200));
         }
 
@@ -164,7 +174,7 @@ class BundleProductPriceTest {
         void cheapestZone() {
             BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A, STANDING_B), 7));
 
-            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), ALL_FESTIVAL_SESSIONS)).contains(Money.of(102_300));
+            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B))).contains(Money.of(102_300));
         }
 
         @Test
@@ -172,13 +182,27 @@ class BundleProductPriceTest {
         void onlyBookableSessions() {
             Set<Long> withoutDayMay4 = Set.of(DAY_MAY_3, NIGHT_MAY_4, DAY_MAY_5);
 
-            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), withoutDayMay4)).contains(Money.of(46_500));
+            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), in(withoutDayMay4, EXHIBITION_ZONE))).contains(Money.of(46_500));
+        }
+
+        @Test
+        @DisplayName("매진된 회차 · 구역은 뺀다 — 5/4의 스탠딩B만 매진이면 스탠딩A로 130,200원~, 스탠딩A도 5/5가 매진이면 살 수 있는 조합이 없다")
+        void soldOutZoneExcluded() {
+            BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A, STANDING_B), 7));
+            Set<SessionZone> bookable = new HashSet<>(in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B));
+            bookable.remove(new SessionZone(SESSION_MAY_4, STANDING_B));
+
+            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), bookable)).contains(Money.of(130_200));
+
+            bookable.remove(new SessionZone(SESSION_MAY_5, STANDING_A));
+
+            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), bookable)).isEmpty();
         }
 
         @Test
         @DisplayName("취소된 회차는 보지 않는다")
         void cancelledSessionIgnored() {
-            assertThat(exhibitionPass().startingPrice(exhibitionScheduleWithDayMay4Cancelled(), exhibitionFloorPlan(), ALL_EXHIBITION_SESSIONS))
+            assertThat(exhibitionPass().startingPrice(exhibitionScheduleWithDayMay4Cancelled(), exhibitionFloorPlan(), in(ALL_EXHIBITION_SESSIONS, EXHIBITION_ZONE)))
                     .contains(Money.of(46_500));
         }
 
@@ -187,7 +211,7 @@ class BundleProductPriceTest {
         void noSessionOnADate() {
             Set<Long> withoutMay3 = Set.of(DAY_MAY_4, NIGHT_MAY_4, DAY_MAY_5);
 
-            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), withoutMay3)).isEmpty();
+            assertThat(exhibitionPass().startingPrice(exhibitionSchedule(), exhibitionFloorPlan(), in(withoutMay3, EXHIBITION_ZONE))).isEmpty();
         }
 
         @Test
@@ -195,7 +219,7 @@ class BundleProductPriceTest {
         void retiredDate() {
             BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_4, 599L), Set.of(STANDING_A), 7));
 
-            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), ALL_FESTIVAL_SESSIONS)).isEmpty();
+            assertThat(product.startingPrice(festivalSchedule(), festivalFloorPlan(), in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B))).isEmpty();
         }
 
         @Test
@@ -205,49 +229,107 @@ class BundleProductPriceTest {
             FloorPlan withoutStandingB = festivalFloorPlan();
             withoutStandingB.removeZone(STANDING_B);
 
-            assertThat(product.startingPrice(festivalSchedule(), withoutStandingB, ALL_FESTIVAL_SESSIONS)).contains(Money.of(130_200));
+            assertThat(product.startingPrice(festivalSchedule(), withoutStandingB, in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B))).contains(Money.of(130_200));
 
             withoutStandingB.removeZone(STANDING_A);
 
-            assertThat(product.startingPrice(festivalSchedule(), withoutStandingB, ALL_FESTIVAL_SESSIONS)).isEmpty();
+            assertThat(product.startingPrice(festivalSchedule(), withoutStandingB, in(ALL_FESTIVAL_SESSIONS, STANDING_A, STANDING_B))).isEmpty();
+        }
+
+        private static Set<SessionZone> in(Set<Long> sessionIds, long... zoneIds) {
+            return sessionIds.stream()
+                    .flatMap(sessionId -> Arrays.stream(zoneIds).mapToObj(zoneId -> new SessionZone(sessionId, zoneId)))
+                    .collect(Collectors.toSet());
         }
     }
 
     @Nested
-    @DisplayName("0원이 되는 할인율은 정할 때 막는다 — 가장 싼 회차 조합에 적용해도 1원 이상 (확인 필요 #223)")
+    @DisplayName("판매 멈춤 — 말없이 멈추지 않고 까닭을 준다 (docs/05 \"묶은 날짜나 파는 구역이 지워지면\")")
+    class SalesHalt {
+
+        @Test
+        @DisplayName("팔 수 있으면 까닭이 없다 — 구역이 여럿이면 하나가 지워져도 남은 구역으로 판다")
+        void sellable() {
+            BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_4, MAY_5), Set.of(STANDING_A, STANDING_B), 7));
+            FloorPlan withoutStandingB = festivalFloorPlan();
+            withoutStandingB.removeZone(STANDING_B);
+
+            assertThat(product.salesHalt(festivalSchedule(), festivalFloorPlan())).isEmpty();
+            assertThat(product.salesHalt(festivalSchedule(), withoutStandingB)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("묶은 날짜가 지워지면 \"포함 날짜가 지워졌습니다\"")
+        void dateRemoved() {
+            BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_4, 599L), Set.of(STANDING_A), 7));
+
+            assertThat(product.salesHalt(festivalSchedule(), festivalFloorPlan())).contains(BundleSalesHalt.INCLUDED_DATE_REMOVED);
+            assertThat(BundleSalesHalt.INCLUDED_DATE_REMOVED.description()).isEqualTo("포함 날짜가 지워졌습니다");
+        }
+
+        @Test
+        @DisplayName("하나뿐인 구역이 지워지면 \"파는 구역이 지워졌습니다\"")
+        void zoneRemoved() {
+            FloorPlan withoutStandingA = festivalFloorPlan();
+            withoutStandingA.removeZone(STANDING_A);
+
+            assertThat(festivalProduct(festivalThreeDayPass()).salesHalt(festivalSchedule(), withoutStandingA))
+                    .contains(BundleSalesHalt.ZONE_REMOVED);
+        }
+
+        @Test
+        @DisplayName("묶은 날짜의 회차가 하나라도 열리면 팔고, 모두 취소되면 멈춘다")
+        void dateCancelled() {
+            assertThat(exhibitionPass().salesHalt(exhibitionScheduleWithDayMay4Cancelled(), exhibitionFloorPlan())).isEmpty();
+            assertThat(exhibitionPass().salesHalt(exhibitionScheduleWithMay3Cancelled(), exhibitionFloorPlan()))
+                    .contains(BundleSalesHalt.INCLUDED_DATE_CANCELLED);
+        }
+    }
+
+    @Nested
+    @DisplayName("0원이 되는 할인율은 정할 때 막는다 — 가장 싼 회차 조합에 적용해도 1원 이상")
     class PositivePrice {
 
+        private static final long CHEAP = 11L;
+
         @Test
-        @DisplayName("어린이 2일권(3,000 + 3,000 = 6,000원)에 99% → 60원 → 100원 내림 0원이라 받지 않는다")
+        @DisplayName("기본가 50원 구역의 2일권(50 + 50 = 100원)에 20% → 80원 → 100원 내림 0원이라 받지 않는다")
         void zeroPriceRejected() {
-            assertRuleViolation(() -> BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(CHILDREN), 99),
-                    festivalSchedule(), festivalFloorPlan()), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
+            assertRuleViolation(() -> BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(CHEAP), 20),
+                    festivalSchedule(), floorPlanWithCheapZone(50)), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
         }
 
         @Test
-        @DisplayName("98%면 120원 → 100원이라 받는다")
+        @DisplayName("기본가 100원 구역의 2일권(200원)은 20% → 160원 → 100원이라 받는다")
         void positivePriceAllowed() {
-            BundleProduct product = BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(CHILDREN), 98),
-                    festivalSchedule(), festivalFloorPlan());
+            BundleProduct product = BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(CHEAP), 20),
+                    festivalSchedule(), floorPlanWithCheapZone(100));
 
-            assertThat(product.terms().discountRate()).isEqualTo(Percent.of(98));
+            assertThat(product.terms().discountRate()).isEqualTo(Percent.of(20));
         }
 
         @Test
-        @DisplayName("구역이 여럿이면 구역마다 본다 — 스탠딩A는 괜찮아도 어린이가 0원이면 받지 않는다")
+        @DisplayName("구역이 여럿이면 구역마다 본다 — 스탠딩A는 괜찮아도 50원 구역이 0원이면 받지 않는다")
         void everyZoneChecked() {
-            assertRuleViolation(() -> BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(STANDING_A, CHILDREN), 99),
-                    festivalSchedule(), festivalFloorPlan()), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
+            assertRuleViolation(() -> BundleProduct.create(FESTIVAL_EVENT_ID, terms(Set.of(MAY_3, MAY_6), Set.of(STANDING_A, CHEAP), 20),
+                    festivalSchedule(), floorPlanWithCheapZone(50)), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
         }
 
         @Test
         @DisplayName("바꿀 때도 막는다")
         void reconfigureChecked() {
-            BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_6), Set.of(CHILDREN), 3));
+            BundleProduct product = festivalProduct(terms(Set.of(MAY_3, MAY_6), Set.of(CHEAP), 3));
 
-            assertRuleViolation(() -> product.reconfigure(terms(Set.of(MAY_3, MAY_6), Set.of(CHILDREN), 99), festivalSchedule(),
-                    festivalFloorPlan()), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
+            assertRuleViolation(() -> product.reconfigure(terms(Set.of(MAY_3, MAY_6), Set.of(CHEAP), 20), festivalSchedule(),
+                    floorPlanWithCheapZone(50)), PricingErrorCode.BUNDLE_PRICE_NOT_POSITIVE);
             assertThat(product.terms().discountRate()).isEqualTo(Percent.of(3));
+        }
+
+        private static FloorPlan floorPlanWithCheapZone(long basePrice) {
+            List<Zone> zones = new ArrayList<>(festivalFloorPlan().zones());
+            zones.add(Zone.restore(CHEAP, ZoneKind.QUANTITY, ZoneName.of("체험"), ZoneColor.of("#30A46C"), ZoneBasePrice.of(basePrice),
+                    ZoneCapacity.of(100)));
+            return FloorPlan.restore(FESTIVAL_EVENT_ID, zones, List.of(), null);
         }
     }
 }
