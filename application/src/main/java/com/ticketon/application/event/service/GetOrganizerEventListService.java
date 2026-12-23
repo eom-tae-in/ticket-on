@@ -90,7 +90,8 @@ public class GetOrganizerEventListService implements GetOrganizerEventListUseCas
     }
 
     private ListedEvent listedOf(OrganizerEventSummary event) {
-        return new ListedEvent(event.eventId(), event.title(), posterUrlOf(event), event.status(), event.firstDate(), event.lastDate());
+        return new ListedEvent(event.eventId(), event.title(), posterUrlOf(event), event.status(), event.venueName(),
+                event.bookingOpensAt(), event.firstDate(), event.lastDate(), event.tally());
     }
 
     private String posterUrlOf(OrganizerEventSummary event) {

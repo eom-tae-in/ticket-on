@@ -55,7 +55,8 @@ class OrganizerEventListApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerDraftEventResponse.required",
                         containsInAnyOrder("eventId", "title", "wizardProgress", "resumeStep", "lastModifiedAt", "folded")))
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerListedEventResponse.required",
-                        containsInAnyOrder("eventId", "title", "status")))
+                        containsInAnyOrder("eventId", "title", "status", "venueName", "sessionCount", "sellableCount", "soldCount",
+                                "invitedCount")))
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerDraftEventResponse.properties.wizardProgress['$ref']")
                         .value("#/components/schemas/EventWizardProgressResponse"))
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerDraftEventResponse.properties.resumeStep.enum", containsInAnyOrder(
@@ -66,7 +67,7 @@ class OrganizerEventListApiDocsTest {
     }
 
     @Test
-    @DisplayName("포스터 주소와 일정 날짜는 비어 있을 수 있다 — null을 받는다")
+    @DisplayName("포스터 주소와 일정 날짜, 예매 오픈 시각은 비어 있을 수 있다 — null을 받는다")
     void nullableFields() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerDraftEventResponse.properties.posterUrl.type",
@@ -78,6 +79,8 @@ class OrganizerEventListApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerListedEventResponse.properties.posterUrl.type",
                         containsInAnyOrder("string", "null")))
                 .andExpect(jsonPath(SCHEMAS + ".OrganizerListedEventResponse.properties.firstDate.type",
+                        containsInAnyOrder("string", "null")))
+                .andExpect(jsonPath(SCHEMAS + ".OrganizerListedEventResponse.properties.bookingOpensAt.type",
                         containsInAnyOrder("string", "null")));
     }
 }

@@ -16,6 +16,7 @@ import com.ticketon.application.event.port.in.GetOrganizerEventListUseCase;
 import com.ticketon.application.event.port.in.OrganizerEventListResult;
 import com.ticketon.application.event.port.in.OrganizerEventListResult.DraftEvent;
 import com.ticketon.application.event.port.in.OrganizerEventListResult.ListedEvent;
+import com.ticketon.application.event.query.EventSalesTally;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.account.AccountKind;
@@ -66,10 +67,12 @@ class OrganizerEventListControllerTest {
                                 LocalDate.of(2026, 12, 24), false),
                                 new DraftEvent(5L, "여름 워크숍 공연", null, EventWizardStep.BASIC_INFORMATION, EventWizardStep.SCHEDULE,
                                         KoreanTime.toInstant(LocalDateTime.of(2026, 6, 1, 9, 0)), null, null, false)),
-                        List.of(new ListedEvent(4L, "가을 정기공연", null, EventStatus.SALES_PAUSED, LocalDate.of(2026, 10, 24),
-                                LocalDate.of(2026, 10, 25))),
+                        List.of(new ListedEvent(4L, "가을 정기공연", null, EventStatus.SALES_PAUSED, "새벽 소극장",
+                                KoreanTime.toInstant(LocalDateTime.of(2026, 9, 1, 10, 0)), LocalDate.of(2026, 10, 24),
+                                LocalDate.of(2026, 10, 25), new EventSalesTally(7, 846, 702, 38))),
                         List.of(new ListedEvent(1L, "2026 봄 정기공연 〈열두 번째 달〉", null, EventStatus.SETTLED,
-                                LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 15)))));
+                                "○○아트홀", null, LocalDate.of(2026, 3, 14), LocalDate.of(2026, 3, 15),
+                                new EventSalesTally(2, 196, 190, 6)))));
 
         mockMvc.perform(get(EVENTS_PATH).with(loggedInAs(PLANNER)))
                 .andExpect(status().isOk())
@@ -83,11 +86,13 @@ class OrganizerEventListControllerTest {
                             "wizardProgress": {"step": "BASIC_INFORMATION", "stepNumber": 1, "stepCount": 7}, "resumeStep": "SCHEDULE",
                             "lastModifiedAt": "2026-06-01T09:00:00+09:00", "firstDate": null, "lastDate": null, "folded": false}],
                          "inProgress": [
-                           {"eventId": 4, "title": "가을 정기공연", "posterUrl": null, "status": "SALES_PAUSED", "firstDate": "2026-10-24",
-                            "lastDate": "2026-10-25"}],
+                           {"eventId": 4, "title": "가을 정기공연", "posterUrl": null, "status": "SALES_PAUSED",
+                            "venueName": "새벽 소극장", "bookingOpensAt": "2026-09-01T10:00:00+09:00", "firstDate": "2026-10-24",
+                            "lastDate": "2026-10-25", "sessionCount": 7, "sellableCount": 846, "soldCount": 702, "invitedCount": 38}],
                          "past": [
                            {"eventId": 1, "title": "2026 봄 정기공연 〈열두 번째 달〉", "posterUrl": null, "status": "SETTLED",
-                            "firstDate": "2026-03-14", "lastDate": "2026-03-15"}]}""", JsonCompareMode.STRICT));
+                            "venueName": "○○아트홀", "bookingOpensAt": null, "firstDate": "2026-03-14", "lastDate": "2026-03-15",
+                            "sessionCount": 2, "sellableCount": 196, "soldCount": 190, "invitedCount": 6}]}""", JsonCompareMode.STRICT));
     }
 
     @Test

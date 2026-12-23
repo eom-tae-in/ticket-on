@@ -13,6 +13,7 @@ import com.ticketon.application.event.port.in.GetOrganizerEventListQuery;
 import com.ticketon.application.event.port.in.OrganizerEventListResult;
 import com.ticketon.application.event.port.in.OrganizerEventListResult.DraftEvent;
 import com.ticketon.application.event.port.in.OrganizerEventListResult.ListedEvent;
+import com.ticketon.application.event.query.EventSalesTally;
 import com.ticketon.application.event.query.OrganizerEventSummary;
 import com.ticketon.common.ImageFormat;
 import com.ticketon.common.KoreanTime;
@@ -38,6 +39,10 @@ import org.junit.jupiter.api.Test;
 class GetOrganizerEventListServiceTest {
 
     private static final EventPoster POSTER = EventPoster.issue("Pq7rS2tU9vW4xY6zA1bC3dE5fG8hJ0kL", ImageFormat.JPEG);
+
+    private static final String VENUE = "새벽 소극장";
+    private static final Instant OPENS_AT = at(2026, 9, 1);
+    private static final EventSalesTally TALLY = new EventSalesTally(7, 846, 702, 38);
 
     private final EventWizardScene scene = new EventWizardScene();
     private final Map<Long, List<OrganizerEventSummary>> eventsByOrganizer = Map.of(
@@ -125,11 +130,11 @@ class GetOrganizerEventListServiceTest {
         OrganizerEventListResult result = service.get(new GetOrganizerEventListQuery(acting(JUNGHOON, scene.twelveMonths)));
 
         assertThat(result.inProgress()).filteredOn(event -> event.eventId() == 9L).singleElement()
-                .isEqualTo(new ListedEvent(9L, "가을 정기공연", null, EventStatus.SALES_PAUSED, LocalDate.of(2026, 10, 24),
-                        LocalDate.of(2026, 10, 25)));
+                .isEqualTo(new ListedEvent(9L, "가을 정기공연", null, EventStatus.SALES_PAUSED, VENUE, OPENS_AT,
+                        LocalDate.of(2026, 10, 24), LocalDate.of(2026, 10, 25), TALLY));
         assertThat(result.past()).filteredOn(event -> event.eventId() == 1L).singleElement()
                 .isEqualTo(new ListedEvent(1L, "2025 겨울 정기공연", scene.posterStorage.publicUrlOf(POSTER), EventStatus.ENDED,
-                        LocalDate.of(2025, 12, 20), LocalDate.of(2025, 12, 21)));
+                        VENUE, OPENS_AT, LocalDate.of(2025, 12, 20), LocalDate.of(2025, 12, 21), TALLY));
     }
 
     @Test
@@ -170,7 +175,8 @@ class GetOrganizerEventListServiceTest {
 
     private static OrganizerEventSummary summary(long eventId, String title, EventStatus status, EventWizardStep wizardProgress,
             Instant lastModifiedAt, EventPoster poster, LocalDate firstDate, LocalDate lastDate) {
-        return new OrganizerEventSummary(eventId, title, status, wizardProgress, lastModifiedAt, poster, firstDate, lastDate);
+        return new OrganizerEventSummary(eventId, title, status, wizardProgress, lastModifiedAt, poster, VENUE, OPENS_AT, firstDate, lastDate,
+                TALLY);
     }
 
     private static Instant at(int year, int month, int day) {

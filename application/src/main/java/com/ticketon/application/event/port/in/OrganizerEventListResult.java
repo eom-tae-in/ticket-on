@@ -1,5 +1,6 @@
 package com.ticketon.application.event.port.in;
 
+import com.ticketon.application.event.query.EventSalesTally;
 import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.event.EventWizardStep;
 import java.time.Instant;
@@ -60,15 +61,20 @@ public record OrganizerEventListResult(List<DraftEvent> drafts, List<ListedEvent
      * @param title     제목
      * @param posterUrl 포스터의 공개 주소. 없으면 null
      * @param status    저장된 행사 상태
+     * @param venueName 공연장 이름
+     * @param bookingOpensAt 예매 오픈 시각. 정하지 않았으면 null
      * @param firstDate 일정의 첫 날짜. 날짜가 없으면 null
      * @param lastDate  일정의 마지막 날짜. 날짜가 없으면 null
+     * @param tally     회차와 판매를 센 값
      */
-    public record ListedEvent(long eventId, String title, String posterUrl, EventStatus status, LocalDate firstDate,
-            LocalDate lastDate) {
+    public record ListedEvent(long eventId, String title, String posterUrl, EventStatus status, String venueName,
+            Instant bookingOpensAt, LocalDate firstDate, LocalDate lastDate, EventSalesTally tally) {
 
         public ListedEvent {
             Objects.requireNonNull(title, "title");
             Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(venueName, "venueName");
+            Objects.requireNonNull(tally, "tally");
         }
     }
 }
