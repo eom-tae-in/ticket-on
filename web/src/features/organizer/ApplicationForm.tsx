@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
+import { withScheme } from "@/shared/lib/links";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { Button } from "@/shared/ui/Button";
 import { Form } from "@/shared/ui/Form";
@@ -279,9 +280,4 @@ function filledLinks(values: FormData) {
 
 function filledLinkIndex(values: FormData | undefined, inputIndex: number): number {
   return values ? filledLinks(values).findIndex((link) => link.inputIndex === inputIndex) : -1;
-}
-
-/** instagram.com/…처럼 앞을 빼고 적어도 받는다 */
-function withScheme(link: string): string {
-  return /^https?:\/\//i.test(link) ? link : `https://${link}`;
 }

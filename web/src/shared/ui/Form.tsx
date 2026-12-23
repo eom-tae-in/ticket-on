@@ -3,6 +3,8 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from "react";
 
 type FormProps = {
+  /** 폼 밖에 있는 보내기 버튼이 form으로 가리킬 이름 */
+  id?: string;
   onSubmit: (values: FormData) => void;
   /** 칸별 오류. 새로 생기면 첫 오류 칸으로 초점을 옮긴다 */
   fieldErrors?: Readonly<Record<string, string>>;
@@ -17,7 +19,7 @@ type FormProps = {
  *
  * method가 post인 것은 화면이 다 준비되기 전에 눌렀을 때 비밀번호가 주소에 남지 않게 하려는 것이다.
  */
-export function Form({ onSubmit, fieldErrors = {}, onValuesChange, children, className }: FormProps) {
+export function Form({ id, onSubmit, fieldErrors = {}, onValuesChange, children, className }: FormProps) {
   const ref = useRef<HTMLFormElement>(null);
   const errorKey = JSON.stringify(fieldErrors);
 
@@ -36,6 +38,7 @@ export function Form({ onSubmit, fieldErrors = {}, onValuesChange, children, cla
   return (
     <form
       ref={ref}
+      id={id}
       noValidate
       method="post"
       className={className}

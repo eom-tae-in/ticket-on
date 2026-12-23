@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 import { formatMonthDay } from "@/shared/lib/koreanTime";
 import { Card } from "@/shared/layout/Card";
 import { useAction } from "@/shared/lib/useAction";
+import { eventsPage } from "@/shared/navigation/organizerPages";
 import { Button } from "@/shared/ui/Button";
 import { useToast } from "@/shared/ui/Toast";
 import { acceptInvitation, declineInvitation, ORGANIZER_HOME_KEY, type ReceivedInvitation } from "./organizerApi";
-import { eventsPage } from "./organizerPages";
 
 /** 받은 운영자 초대. 수락하면 바로 그 주최자의 화면으로 간다. 없으면 아무것도 그리지 않는다 */
 export function ReceivedInvitations({ invitations }: { invitations: readonly ReceivedInvitation[] }) {

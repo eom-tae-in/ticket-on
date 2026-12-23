@@ -5,12 +5,13 @@ import { Building2, CalendarDays, ChevronDown, LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { ConsolePage } from "@/shared/layout/ConsolePage";
 import { QueryView } from "@/shared/layout/QueryView";
+import { eventsPage } from "@/shared/navigation/organizerPages";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Menu, type MenuItem } from "@/shared/ui/Menu";
 import { Sidebar, SidebarButton, SidebarItem } from "@/shared/ui/Sidebar";
 import { getMyNickname, getOrganizerHome, MY_PROFILE_KEY, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome } from "./organizerApi";
-import { eventsPage, NEW_APPLICATION_PAGE, ORGANIZER_HOME_PAGE } from "./organizerPages";
+import { NEW_APPLICATION_PAGE, ORGANIZER_HOME_PAGE } from "./organizerPages";
 import { STAFF_ROLE_NAMES } from "./staffRole";
 import { useLogOut } from "./useLogOut";
 

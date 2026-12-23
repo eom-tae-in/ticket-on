@@ -65,3 +65,18 @@ export function formatDotDate(text: string): string {
 export function formatDotPeriod(firstDate: string, lastDate: string): string {
   return firstDate === lastDate ? formatDotDate(firstDate) : `${formatDotDate(firstDate)} – ${formatDotDate(lastDate)}`;
 }
+
+/** 3.10 – 3.22. 하루면 3.10, 올해가 아니면 2025.12.5 – 12.14 */
+export function formatPeriod(firstDate: string, lastDate: string, today: string = koreanToday()): string {
+  const [first, last, current] = [partsOf(firstDate), partsOf(lastDate), partsOf(today)];
+  const start = `${first.year === current.year ? "" : `${first.year}.`}${first.month}.${first.day}`;
+  if (firstDate === lastDate) {
+    return start;
+  }
+  return `${start} – ${last.year === first.year ? "" : `${last.year}.`}${last.month}.${last.day}`;
+}
+
+/** 오늘이면 23:14, 아니면 3/9 23:14 */
+export function formatRecentTime(text: string, today: string = koreanToday()): string {
+  return text.startsWith(today) ? formatTime(text) : `${formatMonthDay(text)} ${formatTime(text)}`;
+}

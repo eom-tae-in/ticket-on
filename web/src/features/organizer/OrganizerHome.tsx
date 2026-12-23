@@ -8,12 +8,13 @@ import { useEffect } from "react";
 import { formatMonthDayWeekday } from "@/shared/lib/koreanTime";
 import { Card } from "@/shared/layout/Card";
 import { Loading, QueryView } from "@/shared/layout/QueryView";
+import { eventsPage } from "@/shared/navigation/organizerPages";
 import { Banner } from "@/shared/ui/Banner";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { EntryPage, EntryTitle } from "./EntryPage";
 import { getOrganizerHome, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome as Home } from "./organizerApi";
-import { eventsPage, NEW_APPLICATION_PAGE } from "./organizerPages";
+import { NEW_APPLICATION_PAGE } from "./organizerPages";
 import { ReceivedInvitations } from "./ReceivedInvitations";
 import { STAFF_ROLE_NAMES } from "./staffRole";
 

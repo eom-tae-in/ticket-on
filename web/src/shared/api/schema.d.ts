@@ -5217,6 +5217,17 @@ export interface components {
              */
             status: "DRAFT" | "AWAITING_OPEN" | "ON_SALE" | "SALES_PAUSED" | "SALES_CLOSED" | "ENDED" | "SETTLED" | "CANCELLED";
             /**
+             * @description 공연장 이름
+             * @example ○○아트홀
+             */
+            venueName: string;
+            /**
+             * Format: date-time
+             * @description 예매 오픈 시각(한국 시각). 정하지 않았으면 null — 판매 시작을 누르는 순간 열린다
+             * @example 2026-03-01T10:00:00+09:00
+             */
+            bookingOpensAt?: string | null;
+            /**
              * Format: date
              * @description 일정의 첫 날짜(한국 날짜). 날짜가 없으면 null
              * @example 2026-03-14
@@ -5228,6 +5239,30 @@ export interface components {
              * @example 2026-03-15
              */
             lastDate?: string | null;
+            /**
+             * Format: int32
+             * @description 회차 수 — 취소된 회차는 뺀다
+             * @example 7
+             */
+            sessionCount: number;
+            /**
+             * Format: int32
+             * @description 관객에게 팔 수 있는 자리 수 — 모든 회차를 더한다. 관계자석, 초대권으로 나간 자리, 꺼진 좌석은 뺀다
+             * @example 846
+             */
+            sellableCount: number;
+            /**
+             * Format: int32
+             * @description 판 자리 수
+             * @example 702
+             */
+            soldCount: number;
+            /**
+             * Format: int32
+             * @description 초대권으로 나간 자리 수
+             * @example 38
+             */
+            invitedCount: number;
         };
         /** @description 행사의 구역 목록 */
         EventZonesResponse: {
