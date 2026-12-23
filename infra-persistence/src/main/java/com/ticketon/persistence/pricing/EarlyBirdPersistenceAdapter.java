@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.jooq.DSLContext;
+import org.jooq.SelectSeekStep1;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,11 +45,36 @@ public class EarlyBirdPersistenceAdapter implements EarlyBirdRepository {
 
     @Override
     public EarlyBirds findByEventId(long eventId) {
-        List<EarlyBirdRecord> rows = dsl.selectFrom(EARLY_BIRD)
+        return withScopes(liveRows(eventId).fetch());
+    }
+
+    @Override
+    public EarlyBirds findByEventIdForUpdate(long eventId) {
+        return withScopes(liveRows(eventId).forUpdate().fetch());
+    }
+
+    @Override
+    public boolean claim(long earlyBirdId, int count, EarlyBirdUrgency highestUrgency) {
+        if (count < 1) {
+            throw new IllegalArgumentException("잡을 몫은 1 이상이어야 합니다: " + count);
+        }
+        return dsl.update(EARLY_BIRD)
+                .set(EARLY_BIRD.CLAIMED_COUNT, EARLY_BIRD.CLAIMED_COUNT.plus(count))
+                .set(EARLY_BIRD.HIGHEST_URGENCY_REACHED, highestUrgency.name())
+                .where(EARLY_BIRD.ID.eq(earlyBirdId))
+                .and(EARLY_BIRD.DELETED_AT.isNull())
+                .and(EARLY_BIRD.QUANTITY.isNull().or(EARLY_BIRD.CLAIMED_COUNT.plus(count).le(EARLY_BIRD.QUANTITY)))
+                .execute() == 1;
+    }
+
+    private SelectSeekStep1<EarlyBirdRecord, Long> liveRows(long eventId) {
+        return dsl.selectFrom(EARLY_BIRD)
                 .where(EARLY_BIRD.EVENT_ID.eq(eventId))
                 .and(EARLY_BIRD.DELETED_AT.isNull())
-                .orderBy(EARLY_BIRD.ID)
-                .fetch();
+                .orderBy(EARLY_BIRD.ID);
+    }
+
+    private EarlyBirds withScopes(List<EarlyBirdRecord> rows) {
         Set<Long> earlyBirdIds = rows.stream().map(EarlyBirdRecord::getId).collect(Collectors.toSet());
         Map<Long, Set<Long>> excludedZones = dsl.select(EARLY_BIRD_EXCLUDED_ZONE.EARLY_BIRD_ID, EARLY_BIRD_EXCLUDED_ZONE.ZONE_ID)
                 .from(EARLY_BIRD_EXCLUDED_ZONE)

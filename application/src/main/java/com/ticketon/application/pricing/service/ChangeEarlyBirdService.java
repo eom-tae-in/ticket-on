@@ -41,7 +41,7 @@ public class ChangeEarlyBirdService implements ChangeEarlyBirdUseCase {
     @Transactional
     public EarlyBirdResult change(ChangeEarlyBirdCommand command) {
         LockedEvent locked = editing.lock(command.actingStaff(), command.eventId());
-        EarlyBirds earlyBirds = earlyBirdRepository.findByEventId(command.eventId());
+        EarlyBirds earlyBirds = earlyBirdRepository.findByEventIdForUpdate(command.eventId());
         EarlyBird earlyBird = PricingLookups.earlyBird(earlyBirds, command.eventId(), command.earlyBirdId());
 
         boolean changed = earlyBird.reconfigure(command.terms(), locked.now());
