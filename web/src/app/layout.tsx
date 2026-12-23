@@ -6,10 +6,11 @@ import "@fontsource/ibm-plex-sans-kr/600.css";
 import "@fontsource/ibm-plex-sans-kr/700.css";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
+import { ToastProvider } from "@/shared/ui/Toast";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ticket-on",
+  title: { default: "ticket-on", template: "%s · ticket-on" },
   description: "소규모 주최자가 좌석 배치도를 직접 만들고, 관객이 원하는 자리를 골라 예매하는 서비스",
 };
 
@@ -20,7 +21,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="font-sans">{children}</body>
+      <body className="font-sans">
+        <ToastProvider>{children}</ToastProvider>
+      </body>
     </html>
   );
 }

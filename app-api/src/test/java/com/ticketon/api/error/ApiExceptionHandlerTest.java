@@ -15,6 +15,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -132,6 +134,19 @@ class ApiExceptionHandlerTest {
         mockMvc.perform(post("/test/errors/body").contentType(MediaType.APPLICATION_JSON).content("{\"name\":"))
                 .andExpect(status().isBadRequest())
                 .andExpect(errorBody("INVALID_INPUT", "입력한 내용을 다시 확인해 주세요."));
+    }
+
+    @ParameterizedTest(name = "{0} → {1}")
+    @CsvSource(delimiter = '|', quoteCharacter = '`', value = {
+            "{\"quantity\": \"둘\"}              | quantity",
+            "{\"seats\": [{}, {\"seq\": \"첫째\"}]} | seats[1].seq"})
+    @DisplayName("칸의 값을 바꾸지 못하면 400이고, 그 칸을 알려 준다")
+    void unconvertibleValueNamesField(String body, String field) throws Exception {
+        mockMvc.perform(post("/test/errors/body").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("INVALID_INPUT"))
+                .andExpect(jsonPath("$.fieldErrors.length()").value(1))
+                .andExpect(fieldError(field, "형식이 올바르지 않습니다."));
     }
 
     @Test

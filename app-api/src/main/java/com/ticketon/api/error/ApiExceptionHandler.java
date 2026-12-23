@@ -26,6 +26,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
  * 컨트롤러에서 나온 예외를 {@link ErrorResponse}와 정해진 상태 코드로 바꾼다. 상태 코드 규칙은 package-info에 있다.
@@ -121,10 +122,16 @@ public class ApiExceptionHandler {
         return ErrorResponse.of(ApiErrorCode.INVALID_INPUT);
     }
 
-    /** JSON이 깨졌거나 칸 타입이 맞지 않아 본문을 읽지 못했다. 어느 칸인지 특정하지 않으므로 fieldErrors는 비운다. */
+    /**
+     * 본문을 읽지 못했다. 없는 날짜(13월 40일)처럼 칸의 값을 바꾸지 못한 것이면 그 칸을 알려 주고, JSON이 깨진 것처럼 어느 칸인지
+     * 특정할 수 없으면 fieldErrors를 비운다.
+     */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse handleUnreadableBody(HttpMessageNotReadableException exception) {
+        if (exception.getCause() instanceof InvalidFormatException invalidFormat) {
+            return invalidInput(ValidationErrors.invalidFormat(invalidFormat));
+        }
         log.debug("본문을 읽지 못함: {}", exception.getMessage());
         return ErrorResponse.of(ApiErrorCode.INVALID_INPUT);
     }

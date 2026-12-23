@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useId, useRef, type ReactNode } from "react";
+
+type DialogProps = {
+  open: boolean;
+  title: string;
+  children?: ReactNode;
+  /** 왼쪽 취소, 오른쪽 확인 순서의 Button(medium) 둘. 확인 글자는 동사로 쓴다(발권하기, 회차 취소하기) */
+  actions: ReactNode;
+  /** Esc를 눌렀을 때도 부른다 */
+  onClose: () => void;
+};
+
+/** Figma Dialog — 확인 창. 열려 있는 동안 뒤 화면은 누를 수 없고 초점이 창 안에 머문다 */
+export function Dialog({ open, title, children, actions, onClose }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (open && !dialog?.open) {
+      dialog?.showModal();
+    } else if (!open && dialog?.open) {
+      dialog.close();
+    }
+  }, [open]);
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="m-auto w-[320px] max-w-full rounded-lg bg-bg-surface-raised text-text-primary shadow-modal backdrop:bg-bg-scrim md:w-[480px]"
+    >
+      <div className="flex flex-col gap-md p-xl">
+        <h2 id={titleId} className="text-heading-large">
+          {title}
+        </h2>
+        {children && <div className="text-body-medium text-text-secondary">{children}</div>}
+        <div className="flex gap-xs *:flex-1 md:justify-end md:*:flex-none">{actions}</div>
+      </div>
+    </dialog>
+  );
+}

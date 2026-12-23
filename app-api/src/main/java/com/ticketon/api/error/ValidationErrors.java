@@ -9,6 +9,8 @@ import org.springframework.validation.ObjectError;
 import org.springframework.validation.method.ParameterErrors;
 import org.springframework.validation.method.ParameterValidationResult;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 /**
  * 입력 검증 결과를 {@link FieldError}(칸 이름·문구) 목록으로 바꾼다.
@@ -61,6 +63,19 @@ final class ValidationErrors {
     /** 형식이 틀려 값을 바꾸지 못한 칸 하나. */
     static List<FieldError> invalidFormat(String field) {
         return List.of(new FieldError(field, INVALID_FORMAT));
+    }
+
+    /** 본문에서 형식이 틀려 값을 바꾸지 못한 칸 하나. */
+    static List<FieldError> invalidFormat(InvalidFormatException exception) {
+        StringBuilder field = new StringBuilder();
+        for (JacksonException.Reference reference : exception.getPath()) {
+            if (reference.getPropertyName() == null) {
+                field.append('[').append(reference.getIndex()).append(']');
+                continue;
+            }
+            field.append(field.isEmpty() ? "" : ".").append(reference.getPropertyName());
+        }
+        return invalidFormat(field.toString());
     }
 
     /** 꼭 있어야 하는데 빠진 칸 하나. */

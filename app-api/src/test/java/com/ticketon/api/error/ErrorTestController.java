@@ -141,7 +141,7 @@ class ErrorTestController {
             @Valid List<SampleSeat> seats) {
     }
 
-    record SampleSeat(@NotBlank(message = "열을 입력해 주세요") String row) {
+    record SampleSeat(@NotBlank(message = "열을 입력해 주세요") String row, Integer seq) {
     }
 
     record SampleQuery(@Min(1) Integer page) {

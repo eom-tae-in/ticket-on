@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -153,6 +154,14 @@ class AudienceOAuthLoginFlowTest {
     @Nested
     @DisplayName("로그인 시작")
     class Start {
+
+        @Test
+        @DisplayName("키가 있는 제공자를 화면 순서로 알려 준다 — 카카오, 구글")
+        void providers() throws Exception {
+            mockMvc.perform(get("/api/auth/audience/oauth2/providers"))
+                    .andExpect(status().isOk())
+                    .andExpect(content().json("{\"providers\":[\"KAKAO\",\"GOOGLE\"]}"));
+        }
 
         @Test
         @DisplayName("카카오 로그인 시작은 제공자 로그인·동의 화면으로 보낸다 — 클라이언트 id, 콜백 주소, 동의 범위, state를 싣는다")

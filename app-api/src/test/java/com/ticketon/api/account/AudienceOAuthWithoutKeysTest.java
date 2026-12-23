@@ -2,6 +2,7 @@ package com.ticketon.api.account;
 
 import static com.ticketon.api.error.ErrorResponseMatchers.errorBody;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ticketon.api.config.WebAddressConfiguration;
@@ -10,6 +11,7 @@ import com.ticketon.application.account.port.in.LinkOAuthUseCase;
 import com.ticketon.application.account.port.in.LogInWithOAuthUseCase;
 import com.ticketon.application.account.port.in.SignUpWithOAuthUseCase;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,5 +53,13 @@ class AudienceOAuthWithoutKeysTest {
         mockMvc.perform(get("/api/auth/audience/oauth2/authorization/" + registrationId))
                 .andExpect(status().isNotFound())
                 .andExpect(errorBody("NOT_FOUND", "요청한 주소를 찾을 수 없습니다."));
+    }
+
+    @Test
+    @DisplayName("쓸 수 있는 제공자는 빈 목록이다 — 화면이 버튼을 보이지 않는다")
+    void noProviders() throws Exception {
+        mockMvc.perform(get("/api/auth/audience/oauth2/providers"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.providers").isEmpty());
     }
 }
