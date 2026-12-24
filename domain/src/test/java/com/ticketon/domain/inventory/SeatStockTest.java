@@ -239,6 +239,17 @@ class SeatStockTest {
     class Invitation {
 
         @Test
+        @DisplayName("초대권을 걸 수 있는 좌석 — 마감 전에는 관계자석만, 마감 뒤에는 빈 일반 좌석도")
+        void acceptsInvitation() {
+            assertThat(excluded().acceptsInvitation(SessionStatus.ON_SALE)).isTrue();
+            assertThat(available().acceptsInvitation(SessionStatus.ON_SALE)).isFalse();
+            assertThat(available().acceptsInvitation(SessionStatus.SALES_CLOSED)).isTrue();
+            assertThat(held().acceptsInvitation(SessionStatus.SALES_CLOSED)).isFalse();
+            assertThat(sold().acceptsInvitation(SessionStatus.SALES_CLOSED)).isFalse();
+            assertThat(invitedOnExcludedSeat().acceptsInvitation(SessionStatus.SALES_CLOSED)).isFalse();
+        }
+
+        @Test
         @DisplayName("판매 제외 좌석에 초대권을 건다 — 판매 제외는 그대로다")
         void onExcludedSeat() {
             SeatStock seat = excluded();

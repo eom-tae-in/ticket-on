@@ -213,6 +213,12 @@ public final class QuantityZoneStock {
         return Optional.empty();
     }
 
+    /** 지금 초대할 수 있는 사람 수 — {@link #issueInvitations}가 받아 주는 가장 큰 수. */
+    public int invitableCount(SessionStatus sessionStatus) {
+        int unusedReservation = Math.max(0, staffReservedCount - invitedCount);
+        return sessionStatus == SessionStatus.ON_SALE ? unusedReservation : unusedReservation + remaining();
+    }
+
     /**
      * 초대권 티켓을 건다 — 초대 발권 수가 는다. 그 회차의 예매가 마감되기 전(오픈 전 포함)에는 관계자 확보분에서만, 마감된 뒤에는 안 팔린 일반
      * 자리에서도 건다(docs/09 "판매가 끝난 뒤에도 됩니다"). 초대권을 걸 수 있는 기한은 초대권이 본다.

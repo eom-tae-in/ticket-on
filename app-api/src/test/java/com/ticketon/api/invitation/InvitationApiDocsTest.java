@@ -6,8 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.ticketon.api.security.SecurityConfiguration;
+import com.ticketon.application.invitation.port.in.GetInvitablePlacesUseCase;
 import com.ticketon.application.invitation.port.in.IssueInvitationsUseCase;
 import com.ticketon.application.invitation.port.in.RecallInvitationUseCase;
+import com.ticketon.application.invitation.port.in.RecommendInvitationSeatsUseCase;
 import com.ticketon.application.invitation.port.in.ResendInvitationUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -42,6 +44,12 @@ class InvitationApiDocsTest {
 
     @MockitoBean
     private ResendInvitationUseCase resendInvitationUseCase;
+
+    @MockitoBean
+    private GetInvitablePlacesUseCase getInvitablePlacesUseCase;
+
+    @MockitoBean
+    private RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase;
 
     @Test
     @DisplayName("발권은 201과 링크를, 회수와 다시 보내기는 204를 돌려주고, 확인 · 연락처 · 고른 티켓은 비울 수 있다")

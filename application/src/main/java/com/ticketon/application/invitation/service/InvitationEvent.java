@@ -26,8 +26,11 @@ record InvitationEvent(Event event, EventSchedule schedule, FloorPlan floorPlan)
 
     /** 그 회차들의 상태 — 예매가 마감됐으면 안 팔린 일반 자리에도 초대한다. */
     Map<Long, SessionStatus> statusesOf(List<Long> sessionIds, Instant now) {
-        return sessionIds.stream().collect(Collectors.toMap(Function.identity(),
-                sessionId -> schedule.timesOf(schedule.session(sessionId)).status(event.bookingSettings(), now)));
+        return sessionIds.stream().collect(Collectors.toMap(Function.identity(), sessionId -> statusOf(sessionId, now)));
+    }
+
+    SessionStatus statusOf(long sessionId, Instant now) {
+        return schedule.timesOf(schedule.session(sessionId)).status(event.bookingSettings(), now);
     }
 
     /**
