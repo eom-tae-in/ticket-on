@@ -7,8 +7,10 @@ import com.ticketon.application.inventory.port.out.InventoryRepository;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.SeatBlockAdded;
 import com.ticketon.domain.event.SeatBlockRemoved;
+import com.ticketon.domain.event.SeatsChanged;
 import com.ticketon.domain.event.SessionAdded;
 import com.ticketon.domain.event.SessionRemoved;
+import com.ticketon.domain.event.SessionTimeChanged;
 import com.ticketon.domain.event.ZoneAdded;
 import com.ticketon.domain.event.ZoneCapacityChanged;
 import com.ticketon.domain.event.ZoneKind;
@@ -78,6 +80,18 @@ class InventoryFollowsEventEdits {
     public void seatBlockRemoved(SeatBlockRemoved notice) {
         inventoryRepository.removeSeats(inventoryRepository.findSeatsForUpdate(notice.eventId(), notice.seatIds())
                 .removeSeats(notice.seatIds()));
+    }
+
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void seatsChanged(SeatsChanged notice) {
+        inventoryRepository.findSeatsForUpdate(notice.eventId(), notice.seatIds()).requireSeatsChangeable(notice.seatIds());
+    }
+
+    @EventListener
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void sessionTimeChanged(SessionTimeChanged notice) {
+        inventoryRepository.findSessionForUpdate(notice.eventId(), notice.sessionId()).requireSessionTimeChangeable(notice.sessionId());
     }
 
     @EventListener

@@ -56,10 +56,10 @@ class EventSalesOperation {
             SalesChange change) {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, action));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, eventId);
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock);
+        Instant now = clock.instant();
         EventSchedule schedule = scheduleRepository.findByEventId(eventId)
                 .orElseThrow(() -> new RuleViolationException(withoutSchedule, "행사 " + eventId + " — 일정 없음"));
-        Instant now = clock.instant();
 
         change.apply(event, schedule, permission.staffAccountId(), now);
         eventRepository.save(event);

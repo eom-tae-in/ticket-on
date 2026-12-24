@@ -6,6 +6,7 @@ import com.ticketon.application.event.port.in.UploadEventPosterCommand;
 import com.ticketon.application.event.port.in.UploadEventPosterUseCase;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
@@ -39,9 +40,6 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>행사 줄을 잠가 읽으므로 두 운영진이 같은 행사에 거의 동시에 올려도 뒤의 요청은 앞의 포스터를 "바꾸기 전 포스터"로 읽어 그 파일을 지운다 —
  *       아무도 가리키지 않는 파일이 남지 않는다.</li>
  * </ul>
- * 수정 범위는 저장된 상태로 판정한다 — 위저드 단계 저장과 같다. 시간이 움직이는 상태(판매 대기 · 판매 중 등)의 행사에 지금 시각을 반영하는 일은
- * 일정(#41)이 생긴 뒤 상태별 설정 잠금(#65)이 더한다.
- * <p>
  * <b>바꾸기 전 포스터의 파일</b>은 변경 이력에 남는지로 갈린다.
  * <ul>
  *   <li><b>판매를 시작한 뒤</b> — 포스터 버전을 쌓고({@link EventChangeHistory#posterVersion}, {@link EventChangeHistoryRecorder}) 바꾸기 전 파일은
@@ -60,6 +58,7 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final EventPosterStoragePort posterStorage;
     private final TokenGenerator tokenGenerator;
     private final EventChangeHistoryRecorder historyRecorder;
@@ -67,13 +66,14 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
 
     public UploadEventPosterService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventPosterStoragePort posterStorage,
-            TokenGenerator tokenGenerator, EventChangeHistoryRecorder historyRecorder, Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            EventPosterStoragePort posterStorage, TokenGenerator tokenGenerator, EventChangeHistoryRecorder historyRecorder, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.posterStorage = posterStorage;
         this.tokenGenerator = tokenGenerator;
         this.historyRecorder = historyRecorder;
@@ -86,7 +86,7 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         Instant now = clock.instant();
         EventPosterImage image = command.image();
         EventPoster newPoster = EventPoster.issue(tokenGenerator.urlSafe(EventPoster.TOKEN_LENGTH), image.format());

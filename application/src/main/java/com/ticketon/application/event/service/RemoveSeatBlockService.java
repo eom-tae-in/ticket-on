@@ -4,6 +4,7 @@ import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.event.port.in.RemoveSeatBlockCommand;
 import com.ticketon.application.event.port.in.RemoveSeatBlockUseCase;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -39,19 +40,21 @@ public class RemoveSeatBlockService implements RemoveSeatBlockUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public RemoveSeatBlockService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            FloorPlanRepository floorPlanRepository, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -67,7 +70,7 @@ public class RemoveSeatBlockService implements RemoveSeatBlockUseCase {
     public void remove(RemoveSeatBlockCommand command) {
         Instant now = clock.instant();
         StaffPermissionResult permission = lockOrganizer(new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
         SeatBlock removed = event.removeBlock(floorPlan, command.blockId(), now);

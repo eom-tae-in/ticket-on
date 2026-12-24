@@ -9,7 +9,7 @@ import com.ticketon.domain.organizer.StaffAction;
 
 /**
  * 블록 이동 — 들어오는 포트. 좌석은 블록 안의 자리 · 번호 그대로 함께 옮겨지고 좌석 id도 그대로다. 운영진 누구나 한다
- * ({@link StaffAction#EDIT_EVENT}). 같은 위치면 아무것도 바뀌지 않는다. 티켓이 걸린 좌석이 있는 블록을 옮길 수 없는 규칙은 #64가 더한다.
+ * ({@link StaffAction#EDIT_EVENT}). 같은 위치면 아무것도 바뀌지 않는다. 티켓이 걸렸거나 예매 중인 좌석이 있는 블록은 옮길 수 없다.
  */
 public interface MoveSeatBlockUseCase {
 

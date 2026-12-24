@@ -71,8 +71,9 @@ class PricingEditing {
     LockedEvent lock(ActingStaff actingStaff, long eventId) {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, eventId);
-        return new LockedEvent(permission, event, clock.instant());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock);
+        Instant now = clock.instant();
+        return new LockedEvent(permission, event, now);
     }
 
     /** 그 행사의 가격표 — 지금 표의 도면 · 일정 · 묶음권 상품으로. 행사 줄을 잠근 뒤에 부른다. */

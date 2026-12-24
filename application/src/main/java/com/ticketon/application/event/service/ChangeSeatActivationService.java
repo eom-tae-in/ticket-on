@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.in.ChangeSeatActivationCommand;
 import com.ticketon.application.event.port.in.ChangeSeatActivationUseCase;
 import com.ticketon.application.event.port.in.SeatsResult;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -18,6 +19,7 @@ import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,19 +38,23 @@ public class ChangeSeatActivationService implements ChangeSeatActivationUseCase 
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public ChangeSeatActivationService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            FloorPlanRepository floorPlanRepository, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -62,12 +68,14 @@ public class ChangeSeatActivationService implements ChangeSeatActivationUseCase 
     public SeatsResult change(ChangeSeatActivationCommand command) {
         Instant now = clock.instant();
         StaffPermissionResult permission = lockOrganizer(new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
+        SeatSnapshot before = SeatSnapshot.of(floorPlan, command.seatIds());
         if (event.changeSeatActivation(floorPlan, command.seatIds(), command.active(), now)) {
             floorPlanRepository.save(floorPlan, now);
             eventRepository.save(event);
+            before.changedIn(floorPlan).ifPresent(eventPublisher::publishEvent);
             recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                     command.eventId(), operationSummary(command.active(), command.seatIds().size()), now));
         }

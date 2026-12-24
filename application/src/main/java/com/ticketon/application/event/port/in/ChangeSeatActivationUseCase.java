@@ -10,8 +10,8 @@ import com.ticketon.domain.organizer.StaffAction;
 /**
  * 좌석 끄기 · 다시 켜기 — 들어오는 포트. 고른 좌석 여러 개를 한 번에 통로 · 기둥 같은 빈 자리로 끄거나 다시 켠다(docs/02 "블록 안 개별 좌석
  * 비활성화"). 번호는 다시 매기지 않고 구역 · 속성은 그대로 둔다 — 다시 켜면 같은 좌석이 같은 번호로 돌아온다. 묶음 안에 도면에 없는 좌석이 하나라도
- * 있으면 아무것도 바꾸지 않는다. 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}). 바뀌는 좌석이 없으면 저장 · 기록이 없다. 티켓이 걸린 좌석을
- * 끌 수 없는 규칙은 #64가 더한다.
+ * 있으면 아무것도 바꾸지 않는다. 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}). 바뀌는 좌석이 없으면 저장 · 기록이 없다. 티켓이 걸렸거나
+ * 예매 중인 좌석은 끌 수 없다.
  */
 public interface ChangeSeatActivationUseCase {
 

@@ -22,6 +22,8 @@ import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.event.SessionAdded;
 import com.ticketon.domain.event.SessionPriceAdjustment;
 import com.ticketon.domain.event.SessionRemoved;
+import com.ticketon.domain.event.SessionTimeChanged;
+import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
@@ -55,10 +57,9 @@ import org.springframework.stereotype.Component;
  *   <li>생긴 회차마다 {@link SessionAdded}, 지운 회차마다 {@link SessionRemoved}. 회차를 다른 날짜로 옮기는 것은 같은 회차라 이 둘을 보내지
  *       않는다.</li>
  *   <li>회차가 다른 날짜로 옮겨 가 원래 날짜가 일정에서 빠졌으면 {@link EventDateMoved} — 그 날짜를 묶은 묶음권 상품이 옮겨 간 날짜를 따라간다.</li>
+ *   <li>남아 있는 회차의 날짜 · 시각이 바뀌었으면 회차마다 {@link SessionTimeChanged} — 표가 팔린 회차면 재고가 막는다.</li>
  *   <li>남아 있는 회차의 가격 조정이 바뀌었으면 {@link EventPricesChanged} 한 번 — 가격이 바뀐 가격으로 0원이 되는 가격이 없는지 본다.</li>
  * </ul>
- * <p>
- * 수정 범위는 저장된 상태로 판정한다. 시간이 움직이는 상태의 행사에 지금 시각을 반영하는 일은 상태별 설정 잠금(#65)이 더한다.
  */
 @Component
 class EventScheduleEditing {
@@ -95,7 +96,7 @@ class EventScheduleEditing {
     LockedSchedule lock(ActingStaff actingStaff, long eventId) {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, eventId);
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock);
         Instant now = clock.instant();
         return new LockedSchedule(permission, event, scheduleRepository.findByEventId(eventId), now);
     }
@@ -117,7 +118,7 @@ class EventScheduleEditing {
     }
 
     /**
-     * 일정의 회차마다 가리키는 날짜와 가격 조정 — 고치기 전에 떠 두었다가 저장한 뒤와 견준다({@link #saveChanged}). 저장 전 회차(id 없음)는 빠진다.
+     * 일정의 회차마다 가리키는 날짜 · 시각과 가격 조정 — 고치기 전에 떠 두었다가 저장한 뒤와 견준다({@link #saveChanged}). 저장 전 회차(id 없음)는 빠진다.
      */
     static Map<Long, SessionPlacement> placementsOf(EventSchedule schedule) {
         Map<Long, SessionPlacement> placements = new HashMap<>();
@@ -127,7 +128,7 @@ class EventScheduleEditing {
             }
             for (EventSession session : eventDate.sessions()) {
                 session.id().ifPresent(sessionId -> placements.put(sessionId,
-                        new SessionPlacement(eventDate.id().getAsLong(), session.priceAdjustment())));
+                        new SessionPlacement(eventDate.id().getAsLong(), schedule.timesOf(session), session.priceAdjustment())));
             }
         }
         return Map.copyOf(placements);
@@ -150,6 +151,9 @@ class EventScheduleEditing {
                 .forEach(sessionId -> eventPublisher.publishEvent(new SessionRemoved(eventId, sessionId)));
         placementsAfter.keySet().stream().filter(sessionId -> !placementsBefore.containsKey(sessionId)).sorted()
                 .forEach(sessionId -> eventPublisher.publishEvent(new SessionAdded(eventId, sessionId)));
+        placementsBefore.keySet().stream().filter(placementsAfter::containsKey)
+                .filter(sessionId -> placementsAfter.get(sessionId).times().isMovedFrom(placementsBefore.get(sessionId).times())).sorted()
+                .forEach(sessionId -> eventPublisher.publishEvent(new SessionTimeChanged(eventId, sessionId)));
         movedDates(eventId, placementsBefore, placementsAfter).forEach(eventPublisher::publishEvent);
         if (priceAdjustmentChanged(placementsBefore, placementsAfter)) {
             eventPublisher.publishEvent(new EventPricesChanged(eventId));
@@ -180,14 +184,16 @@ class EventScheduleEditing {
     }
 
     /**
-     * 회차 하나가 가리키는 날짜와 가격 조정.
+     * 회차 하나가 가리키는 날짜 · 시각과 가격 조정.
      *
      * @param dateId          회차가 속한 날짜의 id
+     * @param times           회차의 날짜 · 시작 · 종료 시각
      * @param priceAdjustment 회차의 가격 조정
      */
-    record SessionPlacement(long dateId, SessionPriceAdjustment priceAdjustment) {
+    record SessionPlacement(long dateId, SessionTimes times, SessionPriceAdjustment priceAdjustment) {
 
         SessionPlacement {
+            Objects.requireNonNull(times, "times");
             Objects.requireNonNull(priceAdjustment, "priceAdjustment");
         }
     }

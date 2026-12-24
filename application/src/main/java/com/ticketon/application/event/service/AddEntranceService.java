@@ -6,6 +6,7 @@ import com.ticketon.application.event.port.in.AddEntranceUseCase;
 import com.ticketon.application.event.port.in.EntranceResult;
 import com.ticketon.application.event.port.out.EventEntranceRepository;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
@@ -28,7 +29,6 @@ import org.springframework.transaction.annotation.Transactional;
  * {@link Event#addEntrance}가 갖고, 여기서는 권한을 확인하고 줄을 잠가 읽은 뒤 입구 목록 · 행사를 저장하고 조작 기록을 남긴다.
  * <p>
  * <b>한 트랜잭션이다.</b> 잠금 순서와 재확인은 구역 저장과 같다({@link EventEditingLocks}) — 같은 행사의 입구 저장은 행사 줄에서 차례로 처리된다.
- * 수정 범위는 저장된 상태로 판정한다 — 지금 시각을 반영하는 일은 #65가 더한다.
  */
 @Service
 public class AddEntranceService implements AddEntranceUseCase {
@@ -38,18 +38,20 @@ public class AddEntranceService implements AddEntranceUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final EventEntranceRepository entranceRepository;
     private final Clock clock;
 
     public AddEntranceService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventEntranceRepository entranceRepository,
-            Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            EventEntranceRepository entranceRepository, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.entranceRepository = entranceRepository;
         this.clock = clock;
     }
@@ -66,7 +68,7 @@ public class AddEntranceService implements AddEntranceUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         EventEntrances entrances = entranceRepository.findByEventId(command.eventId());
 
         Entrance added = event.addEntrance(entrances, command.name(), now);

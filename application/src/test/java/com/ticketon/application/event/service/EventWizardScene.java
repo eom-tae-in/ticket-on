@@ -12,6 +12,7 @@ import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventPublicContact;
+import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.event.EventTitle;
 import com.ticketon.domain.event.EventType;
@@ -135,8 +136,8 @@ final class EventWizardScene {
 
     SaveEventBasicInformationService saveEventBasicInformationService() {
         return new SaveEventBasicInformationService(checkStaffPermissionService, recordStaffOperationService,
-                staffAccountRepository, organizerRepository, eventRepository, categoryRepository, posterStorage, historyRecorder(),
-                clock);
+                staffAccountRepository, organizerRepository, eventRepository, scheduleRepository, categoryRepository,
+                posterStorage, historyRecorder(), clock);
     }
 
     /** 변경 이력 쌓기 — 바꾼 운영진의 닉네임은 계정 저장소에서, 주최자명은 주최자 저장소에서 읽고 알림은 모아 둔다. */
@@ -150,7 +151,8 @@ final class EventWizardScene {
 
     SaveEventBookingSettingsService saveEventBookingSettingsService() {
         return new SaveEventBookingSettingsService(checkStaffPermissionService, recordStaffOperationService,
-                staffAccountRepository, organizerRepository, eventRepository, passwordHashPort, posterStorage, eventPublisher, clock);
+                staffAccountRepository, organizerRepository, eventRepository, scheduleRepository, passwordHashPort,
+                posterStorage, eventPublisher, clock);
     }
 
     GetEventWizardService getEventWizardService() {
@@ -160,7 +162,7 @@ final class EventWizardScene {
     /** 포스터 열쇠는 넘긴 생성기로 붙인다 — 행사 공개 주소의 생성기와 따로 둔다. */
     UploadEventPosterService uploadEventPosterService(TokenGenerator posterTokenGenerator) {
         return new UploadEventPosterService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, posterStorage, posterTokenGenerator, historyRecorder(), clock);
+                organizerRepository, eventRepository, scheduleRepository, posterStorage, posterTokenGenerator, historyRecorder(), clock);
     }
 
     /** 일정 편집 유스케이스들이 함께 쓰는 차례 — 권한 · 잠금 · 저장 · 알림 · 조작 기록. */
@@ -211,17 +213,17 @@ final class EventWizardScene {
 
     AddZoneService addZoneService() {
         return new AddZoneService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     ChangeZoneService changeZoneService() {
         return new ChangeZoneService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     RemoveZoneService removeZoneService() {
         return new RemoveZoneService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     GetEventZonesService getEventZonesService() {
@@ -234,67 +236,67 @@ final class EventWizardScene {
 
     AddSeatBlockService addSeatBlockService() {
         return new AddSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     ApplySeatingTemplateService applySeatingTemplateService() {
         return new ApplySeatingTemplateService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     RenameSeatBlockService renameSeatBlockService() {
         return new RenameSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, clock);
     }
 
     MoveSeatBlockService moveSeatBlockService() {
         return new MoveSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     RotateSeatBlockService rotateSeatBlockService() {
         return new RotateSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     RemoveSeatBlockService removeSeatBlockService() {
         return new RemoveSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     AssignSeatsToZoneService assignSeatsToZoneService() {
         return new AssignSeatsToZoneService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     ChangeSeatAttributeService changeSeatAttributeService() {
         return new ChangeSeatAttributeService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     ChangeSeatActivationService changeSeatActivationService() {
         return new ChangeSeatActivationService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, eventPublisher, clock);
     }
 
     PlaceStageService placeStageService() {
         return new PlaceStageService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, clock);
     }
 
     AddEntranceService addEntranceService() {
         return new AddEntranceService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, entranceRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, entranceRepository, clock);
     }
 
     RenameEntranceService renameEntranceService() {
         return new RenameEntranceService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, entranceRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, entranceRepository, clock);
     }
 
     RemoveEntranceService removeEntranceService() {
         return new RemoveEntranceService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, entranceRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, entranceRepository, clock);
     }
 
     GetEventEntrancesService getEventEntrancesService() {
@@ -308,6 +310,14 @@ final class EventWizardScene {
         eventRepository.store(Event.restore(eventId, event.organizerId(), event.publicAddress(), event.basicInformation(),
                 event.poster().orElse(null), event.visibility(), event.bookingSettings(), event.cancellationPolicy(), status,
                 beforeOpening ? null : APPROVED_AT, null, List.of(), event.wizardProgress(), event.lastModifiedAt()));
+        giveScheduleIfAbsent(eventId);
+    }
+
+    /** 판매를 시작한 행사에는 늘 일정이 있다 — 일정을 다루지 않는 테스트에는 상태를 움직이지 않는 빈 일정을 둔다. */
+    void giveScheduleIfAbsent(long eventId) {
+        if (scheduleRepository.findByEventId(eventId).isEmpty()) {
+            scheduleRepository.store(EventSchedule.timed(eventId));
+        }
     }
 
     GetEventPosterFileService getEventPosterFileService() {

@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.in.RemoveEntranceCommand;
 import com.ticketon.application.event.port.in.RemoveEntranceUseCase;
 import com.ticketon.application.event.port.out.EventEntranceRepository;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
@@ -35,18 +36,20 @@ public class RemoveEntranceService implements RemoveEntranceUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final EventEntranceRepository entranceRepository;
     private final Clock clock;
 
     public RemoveEntranceService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventEntranceRepository entranceRepository,
-            Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            EventEntranceRepository entranceRepository, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.entranceRepository = entranceRepository;
         this.clock = clock;
     }
@@ -63,7 +66,7 @@ public class RemoveEntranceService implements RemoveEntranceUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         EventEntrances entrances = entranceRepository.findByEventId(command.eventId());
 
         Entrance removed = event.removeEntrance(entrances, command.entranceId(), now);

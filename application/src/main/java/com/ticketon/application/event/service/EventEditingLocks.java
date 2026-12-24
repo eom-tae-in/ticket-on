@@ -2,6 +2,7 @@ package com.ticketon.application.event.service;
 
 import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
@@ -10,6 +11,8 @@ import com.ticketon.application.organizer.service.StaffAccountLocks;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventErrorCode;
+import com.ticketon.domain.event.EventSchedule;
+import java.time.Clock;
 
 /**
  * 행사를 만들거나 고치는 흐름(행사 만들기 · 복제, 위저드 단계 저장, 포스터 올리기, 일정 편집, 구역 · 입구 추가 · 수정 · 삭제, 배치도 편집,
@@ -27,7 +30,7 @@ import com.ticketon.domain.event.EventErrorCode;
  *   <li><b>잠근 뒤 명단을 다시 읽어 권한을 다시 확인한다</b> — 기다리는 사이 그 사람이 내보내졌거나 나갔으면 처음 확인과 같은 규칙(403)으로 막아,
  *       소속이 끝난 뒤의 조작이 처리 · 기록되지 않는다. 두 줄을 쥔 동안에는 그 사람의 소속이 바뀌지 않는다.</li>
  *   <li>(고칠 때) 행사 줄을 FOR UPDATE로 잠그고 읽는다 — 같은 행사의 단계 저장 · 포스터 올리기 · 일정 · 구역 · 입구 저장끼리 차례로 처리된다.
- *       다른 주최자의 행사는 없는 것으로 다룬다. 일정 · 도면과 입구 목록은 행사 줄을 잡은 뒤에 읽고 고친다 — 그 줄들은 따로 잠그지 않는다.</li>
+ *       다른 주최자의 행사는 없는 것으로 다룬다. 이때 지금 시각을 상태에 반영해, 수정 범위를 늘 지금 상태로 판정한다. 일정 · 도면과 입구 목록은 행사 줄을 잡은 뒤에 읽고 고친다 — 그 줄들은 따로 잠그지 않는다.</li>
  *   <li>(복제할 때) 원본 행사 줄에 외래 키 확인 잠금(FOR KEY SHARE)을 걸고 읽는다 — 원본은 고치지 않으므로 원본의 편집만 막고, 그 뒤 원본의 도면 ·
  *       입구 목록을 읽는다. 다른 주최자의 행사는 없는 것으로 다룬다.</li>
  * </ol>
@@ -58,14 +61,25 @@ public final class EventEditingLocks {
     }
 
     /**
-     * 그 주최자의 행사 줄을 FOR UPDATE로 잠그고 읽는다 — {@link #lockOrganizer} 다음에 부른다.
+     * 그 주최자의 행사 줄을 FOR UPDATE로 잠그고 읽는다 — {@link #lockOrganizer} 다음에 부른다. 줄을 잡은 뒤의 시각을 읽어, 저장된 상태가 그보다 뒤처졌으면 앞으로 옮겨
+     * 저장한 뒤 돌려준다 — 상태 전환 작업은 분마다 돌아서, 그 사이에 판매가 끝난 행사의 제목을 고치는 일이 생기지 않게 한다.
      *
      * @throws NotFoundException 없거나 지운 행사, 다른 주최자의 행사면({@link EventErrorCode#EVENT_NOT_FOUND})
      */
-    public static Event lockEvent(EventRepository eventRepository, StaffPermissionResult permission, long eventId) {
-        return eventRepository.findByIdForUpdate(eventId)
-                .filter(event -> permission.covers(event.organizerId()))
+    public static Event lockEvent(EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            StaffPermissionResult permission, long eventId, Clock clock) {
+        Event event = eventRepository.findByIdForUpdate(eventId)
+                .filter(found -> permission.covers(found.organizerId()))
                 .orElseThrow(() -> eventNotFound(permission, eventId));
+        if (event.status().movesWithTime() && event.advanceByTime(startedScheduleOf(scheduleRepository, eventId), clock.instant())) {
+            eventRepository.save(event);
+        }
+        return event;
+    }
+
+    private static EventSchedule startedScheduleOf(EventScheduleRepository scheduleRepository, long eventId) {
+        return scheduleRepository.findByEventId(eventId)
+                .orElseThrow(() -> new IllegalStateException("판매를 시작한 행사에 일정이 없습니다: 행사 " + eventId));
     }
 
     /**

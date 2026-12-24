@@ -7,6 +7,7 @@ import com.ticketon.application.event.port.in.SaveEventBookingSettingsUseCase;
 import com.ticketon.application.event.port.out.EventPasswordHashPort;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
@@ -16,10 +17,10 @@ import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventPassword;
 import com.ticketon.domain.event.EventPasswordHash;
-import com.ticketon.domain.organizer.StaffAction;
-import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import com.ticketon.domain.event.SessionChoiceRestriction;
 import com.ticketon.domain.event.SessionChoiceRestrictionChanged;
+import com.ticketon.domain.organizer.StaffAction;
+import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.context.ApplicationEventPublisher;
@@ -46,6 +47,7 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final EventPasswordHashPort passwordHashPort;
     private final EventPosterStoragePort posterStorage;
     private final ApplicationEventPublisher eventPublisher;
@@ -53,13 +55,15 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
 
     public SaveEventBookingSettingsService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventPasswordHashPort passwordHashPort,
-            EventPosterStoragePort posterStorage, ApplicationEventPublisher eventPublisher, Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            EventPasswordHashPort passwordHashPort, EventPosterStoragePort posterStorage, ApplicationEventPublisher eventPublisher,
+            Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.passwordHashPort = passwordHashPort;
         this.posterStorage = posterStorage;
         this.eventPublisher = eventPublisher;
@@ -73,7 +77,7 @@ public class SaveEventBookingSettingsService implements SaveEventBookingSettings
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         EventPasswordHash newPasswordHash = newPasswordHashOf(event, command.newPassword());
         SessionChoiceRestriction previousSessionChoice = event.bookingSettings().sessionChoice();
 

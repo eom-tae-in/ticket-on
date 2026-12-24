@@ -4,6 +4,7 @@ import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.event.port.in.RemoveZoneCommand;
 import com.ticketon.application.event.port.in.RemoveZoneUseCase;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -20,6 +21,8 @@ import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,19 +42,21 @@ public class RemoveZoneService implements RemoveZoneUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public RemoveZoneService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            FloorPlanRepository floorPlanRepository, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -69,14 +74,20 @@ public class RemoveZoneService implements RemoveZoneUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
+        SeatSnapshot before = SeatSnapshot.of(floorPlan, seatIdsIn(floorPlan, command.zoneId()));
         Zone removed = event.removeZone(floorPlan, command.zoneId(), now);
         floorPlanRepository.save(floorPlan, now);
         eventRepository.save(event);
+        before.changedIn(floorPlan).ifPresent(eventPublisher::publishEvent);
         eventPublisher.publishEvent(new ZoneRemoved(command.eventId(), command.zoneId(), removed.kind()));
         recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                 command.eventId(), operationSummary(removed.name()), now));
+    }
+
+    private static Set<Long> seatIdsIn(FloorPlan floorPlan, long zoneId) {
+        return floorPlan.seatsIn(zoneId).stream().map(seat -> seat.id().orElseThrow()).collect(Collectors.toSet());
     }
 }

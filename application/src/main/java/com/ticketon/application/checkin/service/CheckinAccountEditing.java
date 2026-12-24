@@ -3,6 +3,7 @@ package com.ticketon.application.checkin.service;
 import com.ticketon.application.account.port.out.PasswordHashPort;
 import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.service.EventEditingLocks;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
@@ -18,6 +19,7 @@ import com.ticketon.domain.checkin.CheckinAccount;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
+import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -30,19 +32,23 @@ class CheckinAccountEditing {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final PasswordHashPort passwordHashPort;
     private final TokenGenerator tokenGenerator;
+    private final Clock clock;
 
     CheckinAccountEditing(CheckStaffPermissionUseCase checkStaffPermissionUseCase, RecordStaffOperationUseCase recordStaffOperationUseCase,
             StaffAccountRepository staffAccountRepository, OrganizerRepository organizerRepository, EventRepository eventRepository,
-            PasswordHashPort passwordHashPort, TokenGenerator tokenGenerator) {
+            EventScheduleRepository scheduleRepository, PasswordHashPort passwordHashPort, TokenGenerator tokenGenerator, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.passwordHashPort = passwordHashPort;
         this.tokenGenerator = tokenGenerator;
+        this.clock = clock;
     }
 
     StaffPermissionResult lockOrganizer(ActingStaff actingStaff) {
@@ -52,7 +58,7 @@ class CheckinAccountEditing {
 
     /** 같은 행사의 만들기와 재발급은 행사 줄에서 차례로 처리된다. */
     Event lockEvent(StaffPermissionResult permission, long eventId) {
-        return EventEditingLocks.lockEvent(eventRepository, permission, eventId);
+        return EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock);
     }
 
     NewCheckinPassword newPassword() {
