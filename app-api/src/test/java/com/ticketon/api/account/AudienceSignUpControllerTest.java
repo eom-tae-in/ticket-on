@@ -32,6 +32,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -122,6 +123,20 @@ class AudienceSignUpControllerTest {
             assertThat(command.getValue().password().value()).isEqualTo("seoyun1234");
             assertThat(command.getValue().consentChoices().agreedItems())
                     .containsExactlyInAnyOrder(ConsentItem.values());
+        }
+
+        @ParameterizedTest(name = "\"{0}\" → \"{1}\"")
+        @CsvSource({"/events/12/booking, /events/12/booking", "https://evil.example,", "//evil.example,", ","})
+        @DisplayName("인증 메일 링크에 실을 돌아갈 화면은 같은 사이트 안의 경로만 넘긴다. 다른 사이트 주소면 버리고, 가입은 된다")
+        void passesOnlySameSiteReturnPath(String requested, String passed) throws Exception {
+            Map<String, Object> body = validBody();
+            body.put("returnPath", requested);
+
+            mockMvc.perform(signUpRequest(body)).andExpect(status().isCreated());
+
+            ArgumentCaptor<SignUpAudienceCommand> command = ArgumentCaptor.forClass(SignUpAudienceCommand.class);
+            verify(signUpAudienceUseCase).signUp(command.capture());
+            assertThat(command.getValue().returnPath()).isEqualTo(Optional.ofNullable(passed));
         }
 
         @Test

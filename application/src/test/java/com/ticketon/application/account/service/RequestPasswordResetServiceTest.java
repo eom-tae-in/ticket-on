@@ -17,6 +17,7 @@ import com.ticketon.domain.notification.EmailMessage;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -87,6 +88,18 @@ class RequestPasswordResetServiceTest {
             assertThat(message.body())
                     .contains("https://ticket-on.example/reset-password?token=" + TOKEN_VALUE)
                     .contains("60분");
+        }
+
+        @Test
+        @DisplayName("보던 화면이 있으면 링크에 그 경로를 실어, 새 비밀번호로 로그인하면 보던 행사로 돌아온다 (docs/06 \"전체 흐름\")")
+        void mailLinkCarriesReturnPath() {
+            audienceAccounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+
+            service.requestReset(new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of(SEOYUN_EMAIL),
+                    Optional.of("/events/12/booking")));
+
+            assertThat(emailSendPort.sentMessages().getFirst().body())
+                    .contains("/reset-password?token=" + TOKEN_VALUE + "&returnPath=%2Fevents%2F12%2Fbooking\n");
         }
 
         @Test
@@ -319,7 +332,7 @@ class RequestPasswordResetServiceTest {
     @DisplayName("관리자·검표 계정은 비밀번호 찾기를 하지 않는다 — 관객/주최자 중 고른다 (docs/13)")
     void onlyAudienceOrStaff(AccountKind kind) {
         assertThatIllegalArgumentException()
-                .isThrownBy(() -> new RequestPasswordResetCommand(kind, EmailAddress.of(SEOYUN_EMAIL)));
+                .isThrownBy(() -> new RequestPasswordResetCommand(kind, EmailAddress.of(SEOYUN_EMAIL), Optional.empty()));
     }
 
     private static Instant requestInstant() {
@@ -327,10 +340,10 @@ class RequestPasswordResetServiceTest {
     }
 
     private static RequestPasswordResetCommand audienceCommand(String email) {
-        return new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of(email));
+        return new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of(email), Optional.empty());
     }
 
     private static RequestPasswordResetCommand staffCommand(String email) {
-        return new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(email));
+        return new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(email), Optional.empty());
     }
 }

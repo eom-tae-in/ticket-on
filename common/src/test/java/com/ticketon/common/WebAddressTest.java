@@ -3,6 +3,7 @@ package com.ticketon.common;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -41,6 +42,17 @@ class WebAddressTest {
     void keepsBasePath() {
         assertThat(WebAddress.of("https://example.com/ticket-on").link("/verify-email", "token", "abc"))
                 .isEqualTo("https://example.com/ticket-on/verify-email?token=abc");
+    }
+
+    @Test
+    @DisplayName("두 번째 쿼리는 값이 있을 때만 붙이고, 값은 URL 인코딩한다")
+    void appendsOptionalQuery() {
+        WebAddress webAddress = WebAddress.of("https://ticket-on.example");
+
+        assertThat(webAddress.link("/verify-email", "token", "abc", "returnPath", Optional.of("/events/12?a=b&c")))
+                .isEqualTo("https://ticket-on.example/verify-email?token=abc&returnPath=%2Fevents%2F12%3Fa%3Db%26c");
+        assertThat(webAddress.link("/verify-email", "token", "abc", "returnPath", Optional.empty()))
+                .isEqualTo("https://ticket-on.example/verify-email?token=abc");
     }
 
     @Test

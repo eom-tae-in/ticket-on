@@ -6,7 +6,7 @@ import { ApiError, SERVER_FAILED_MESSAGE } from "@/shared/api/ApiError";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { verifyEmail, type EmailAccountKind } from "./accountApi";
-import { LOGIN_PAGE, SIGN_UP_PAGE } from "./accountPages";
+import { LOGIN_PAGE, SIGN_UP_PAGE, withReturnPath } from "./accountPages";
 
 type State = { step: "verifying" } | { step: "verified" } | { step: "failed"; message: string; code: string; canRetry: boolean };
 
@@ -15,8 +15,15 @@ const DONE_DESCRIPTIONS: Record<EmailAccountKind, string> = {
   staff: "이제 주최자로 로그인할 수 있습니다.",
 };
 
+type VerifyEmailProps = {
+  kind: EmailAccountKind;
+  token: string;
+  /** 가입하기 전에 보던 화면. 로그인하면 여기로 돌아간다 */
+  returnPath?: string;
+};
+
 /** 인증 메일의 링크를 연 화면. 열리자마자 인증하고 결과를 보인다 */
-export function VerifyEmail({ kind, token }: { kind: EmailAccountKind; token: string }) {
+export function VerifyEmail({ kind, token, returnPath }: VerifyEmailProps) {
   const [state, setState] = useState<State>({ step: "verifying" });
   const [attempt, setAttempt] = useState(0);
 
@@ -46,7 +53,7 @@ export function VerifyEmail({ kind, token }: { kind: EmailAccountKind; token: st
   }
 
   const loginLink = (
-    <ButtonLink variant="secondary" size="medium" href={LOGIN_PAGE[kind]}>
+    <ButtonLink variant="secondary" size="medium" href={withReturnPath(LOGIN_PAGE[kind], returnPath)}>
       로그인
     </ButtonLink>
   );
@@ -79,7 +86,7 @@ export function VerifyEmail({ kind, token }: { kind: EmailAccountKind; token: st
             <>
               {/* 인증 메일은 로그인 화면에서 다시 받는다. 비밀번호까지 맞아야 그 버튼이 보인다 */}
               {loginLink}
-              <ButtonLink variant="tertiary" size="medium" href={SIGN_UP_PAGE[kind]}>
+              <ButtonLink variant="tertiary" size="medium" href={withReturnPath(SIGN_UP_PAGE[kind], returnPath)}>
                 회원가입
               </ButtonLink>
             </>

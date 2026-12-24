@@ -8,7 +8,6 @@ import { Button } from "@/shared/ui/Button";
 import { Form } from "@/shared/ui/Form";
 import { TextField } from "@/shared/ui/TextField";
 import { signUpAudience } from "./accountApi";
-import { LOGIN_PAGE, withReturnPath } from "./accountPages";
 import { areRequiredConsentsAgreed, ConsentFields, NO_CONSENTS } from "./ConsentFields";
 import { BirthDateField, PhoneNumberField } from "./DigitsFields";
 import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
@@ -34,6 +33,7 @@ export function AudienceSignUpForm({ returnPath }: { returnPath?: string }) {
         email,
         password: textOf(values, "password"),
         ...consents,
+        returnPath,
       });
       setSignedUpEmail(email);
     },
@@ -41,7 +41,7 @@ export function AudienceSignUpForm({ returnPath }: { returnPath?: string }) {
   );
 
   if (signedUpEmail) {
-    return <VerificationMailSent kind="audience" email={signedUpEmail} loginHref={withReturnPath(LOGIN_PAGE.audience, returnPath)} />;
+    return <VerificationMailSent kind="audience" email={signedUpEmail} returnPath={returnPath} />;
   }
   return (
     <Form

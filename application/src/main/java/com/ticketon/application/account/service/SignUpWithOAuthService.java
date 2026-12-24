@@ -20,6 +20,7 @@ import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.notification.SendResult;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,16 +84,18 @@ public class SignUpWithOAuthService implements SignUpWithOAuthUseCase {
         if (command.emailVerifiedByProvider()) {
             sendNotificationUseCase.send(SignUpCompletedNotice.commandFor(accountId));
         } else {
-            sendVerificationMail(accountId, personalInformation, now);
+            sendVerificationMail(accountId, personalInformation, command.returnPath(), now);
         }
         return new SignUpWithOAuthResult(accountId, personalInformation.email().value(), command.emailVerifiedByProvider());
     }
 
-    private void sendVerificationMail(long accountId, AudiencePersonalInformation personalInformation, Instant now) {
+    private void sendVerificationMail(long accountId, AudiencePersonalInformation personalInformation,
+            Optional<String> returnPath, Instant now) {
         EmailVerificationToken token = EmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         tokenRepository.add(token);
-        SendResult result = emailSendPort.send(EmailVerificationMail.toAudience(personalInformation.email(), token, webAddress));
+        SendResult result = emailSendPort.send(EmailVerificationMail.toAudience(personalInformation.email(), token,
+                returnPath, webAddress));
         if (result instanceof SendResult.Failure failure) {
             throw new IllegalStateException("이메일 인증 메일을 보내지 못해 가입을 되돌립니다 (계정 " + accountId + "): "
                     + failure.reason());

@@ -28,6 +28,7 @@ import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -97,7 +98,8 @@ class PasswordResetControllerTest {
             ArgumentCaptor<RequestPasswordResetCommand> command = ArgumentCaptor.forClass(RequestPasswordResetCommand.class);
             verify(requestPasswordResetUseCase, timeout(5_000)).requestReset(command.capture());
             assertThat(command.getValue())
-                    .isEqualTo(new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of("Seoyun@Example.com")));
+                    .isEqualTo(new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of("Seoyun@Example.com"),
+                            Optional.empty()));
         }
 
         @Test

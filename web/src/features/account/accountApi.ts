@@ -34,12 +34,12 @@ export async function getRandomNickname(): Promise<string> {
   return (await call(api.GET("/api/auth/staff/random-nickname"))).nickname;
 }
 
-/** 인증 메일을 다시 보낸다. 가입한 이메일이 아니어도 성공이다 */
-export async function resendVerificationMail(kind: EmailAccountKind, email: string): Promise<void> {
+/** 인증 메일을 다시 보낸다. 가입한 이메일이 아니어도 성공이다. 돌아갈 화면은 메일의 링크에 실린다 */
+export async function resendVerificationMail(kind: EmailAccountKind, body: Schemas["ResendVerificationMailRequest"]): Promise<void> {
   await call(
     kind === "audience"
-      ? api.POST("/api/auth/audience/email-verification-mail", { body: { email } })
-      : api.POST("/api/auth/staff/email-verification-mail", { body: { email } }),
+      ? api.POST("/api/auth/audience/email-verification-mail", { body })
+      : api.POST("/api/auth/staff/email-verification-mail", { body }),
   );
 }
 
@@ -51,12 +51,12 @@ export async function verifyEmail(kind: EmailAccountKind, token: string): Promis
   );
 }
 
-/** 비밀번호 재설정 메일을 보낸다. 가입한 이메일이 아니어도 성공이다 */
-export async function requestPasswordReset(kind: EmailAccountKind, email: string): Promise<void> {
+/** 비밀번호 재설정 메일을 보낸다. 가입한 이메일이 아니어도 성공이다. 돌아갈 화면은 메일의 링크에 실린다 */
+export async function requestPasswordReset(kind: EmailAccountKind, body: Schemas["RequestPasswordResetRequest"]): Promise<void> {
   await call(
     kind === "audience"
-      ? api.POST("/api/auth/audience/password-reset-request", { body: { email } })
-      : api.POST("/api/auth/staff/password-reset-request", { body: { email } }),
+      ? api.POST("/api/auth/audience/password-reset-request", { body })
+      : api.POST("/api/auth/staff/password-reset-request", { body }),
   );
 }
 

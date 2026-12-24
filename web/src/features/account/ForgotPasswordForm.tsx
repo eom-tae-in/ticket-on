@@ -10,18 +10,26 @@ import { Form } from "@/shared/ui/Form";
 import { RadioField } from "@/shared/ui/RadioField";
 import { TextField } from "@/shared/ui/TextField";
 import { requestPasswordReset, type EmailAccountKind } from "./accountApi";
-import { LOGIN_PAGE } from "./accountPages";
+import { LOGIN_PAGE, withReturnPath } from "./accountPages";
 import { textOf } from "@/shared/lib/fieldValues";
 import { FormError } from "@/shared/ui/FormError";
 
+type ForgotPasswordFormProps = {
+  initialKind: EmailAccountKind;
+  /** 로그인하려던 화면. 새 비밀번호로 로그인하면 여기로 돌아간다 */
+  returnPath?: string;
+};
+
 /** 비밀번호 찾기. 같은 이메일로 두 계정이 있을 수 있어 어느 쪽인지 묻고, 가입 여부와 상관없이 같은 안내를 보인다(docs/01) */
-export function ForgotPasswordForm({ initialKind }: { initialKind: EmailAccountKind }) {
+export function ForgotPasswordForm({ initialKind, returnPath }: ForgotPasswordFormProps) {
   const [sentTo, setSentTo] = useState<{ kind: EmailAccountKind; email: string }>();
+  // 보던 화면은 그 계정으로만 볼 수 있다. 다른 계정으로 바꿔 골랐으면 그 계정의 홈으로 간다
+  const returnPathOf = (kind: EmailAccountKind) => (kind === initialKind ? returnPath : undefined);
 
   const { submit, pending, fieldErrors, formError } = useSubmit(async (values: FormData) => {
     const kind: EmailAccountKind = textOf(values, "account") === "staff" ? "staff" : "audience";
     const email = textOf(values, "email");
-    await requestPasswordReset(kind, email);
+    await requestPasswordReset(kind, { email, returnPath: returnPathOf(kind) });
     setSentTo({ kind, email });
   });
 
@@ -40,7 +48,7 @@ export function ForgotPasswordForm({ initialKind }: { initialKind: EmailAccountK
           }
           action={
             <>
-              <ButtonLink variant="secondary" size="medium" href={LOGIN_PAGE[sentTo.kind]}>
+              <ButtonLink variant="secondary" size="medium" href={withReturnPath(LOGIN_PAGE[sentTo.kind], returnPathOf(sentTo.kind))}>
                 로그인
               </ButtonLink>
               <Button variant="tertiary" size="medium" onClick={() => setSentTo(undefined)}>

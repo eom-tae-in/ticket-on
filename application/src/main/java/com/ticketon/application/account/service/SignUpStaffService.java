@@ -16,6 +16,7 @@ import com.ticketon.domain.account.StaffPersonalInformation;
 import com.ticketon.domain.notification.SendResult;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -63,12 +64,14 @@ public class SignUpStaffService implements SignUpStaffUseCase {
         StaffEmailVerificationToken token = StaffEmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         tokenRepository.add(token);
-        sendVerificationMail(personalInformation, token);
+        sendVerificationMail(personalInformation, token, command.returnPath());
         return new SignUpStaffResult(accountId, personalInformation.email().value());
     }
 
-    private void sendVerificationMail(StaffPersonalInformation personalInformation, StaffEmailVerificationToken token) {
-        SendResult result = emailSendPort.send(EmailVerificationMail.toStaff(personalInformation.email(), token, webAddress));
+    private void sendVerificationMail(StaffPersonalInformation personalInformation, StaffEmailVerificationToken token,
+            Optional<String> returnPath) {
+        SendResult result = emailSendPort.send(EmailVerificationMail.toStaff(personalInformation.email(), token,
+                returnPath, webAddress));
         if (result instanceof SendResult.Failure failure) {
             throw new IllegalStateException("이메일 인증 메일을 보내지 못해 운영진 가입을 되돌립니다 (계정 "
                     + token.staffAccountId() + "): " + failure.reason());

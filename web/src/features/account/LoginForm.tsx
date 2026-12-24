@@ -68,7 +68,7 @@ export function LoginForm({ kind, returnPath, oauthFailed = false }: LoginFormPr
         <TextField label="비밀번호" name="password" type="password" autoComplete="current-password" error={fieldErrors.password} />
         <FormError error={formError} />
         {kind !== "admin" && formError && EMAIL_NOT_VERIFIED_CODES.includes(formError.code) && (
-          <ResendVerificationMail kind={kind} email={email} />
+          <ResendVerificationMail kind={kind} email={email} returnPath={returnPath} />
         )}
         <Button type="submit" fullWidth pending={pending}>
           로그인
@@ -77,7 +77,7 @@ export function LoginForm({ kind, returnPath, oauthFailed = false }: LoginFormPr
 
       {kind !== "admin" && (
         <nav aria-label="계정" className="flex items-center justify-center gap-xs">
-          <ButtonLink variant="tertiary" size="medium" href={FORGOT_PASSWORD_PAGE[kind]}>
+          <ButtonLink variant="tertiary" size="medium" href={withReturnPath(FORGOT_PASSWORD_PAGE[kind], returnPath)}>
             비밀번호 찾기
           </ButtonLink>
           <span aria-hidden className="text-text-tertiary">

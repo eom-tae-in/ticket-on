@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import java.time.LocalDate;
+import java.util.Optional;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
@@ -78,6 +79,6 @@ public record OAuthSignUpRequest(
                 new OAuthIdentity(pendingSignUp.provider().toProvider(), pendingSignUp.providerUserId()),
                 AudiencePersonalInformation.of(name, birthDate, signUpEmail, phoneNumber), pendingSignUp.emailVerified(),
                 SignupConsentItems.choicesOf(termsOfServiceAgreed, personalInformationCollectionAgreed, minimumAgeConfirmed,
-                        marketingAgreed));
+                        marketingAgreed), Optional.of(pendingSignUp.returnPath()));
     }
 }

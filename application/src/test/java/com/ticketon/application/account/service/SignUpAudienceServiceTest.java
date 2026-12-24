@@ -29,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -111,8 +112,19 @@ class SignUpAudienceServiceTest {
             assertThat(message.recipientAddress()).isEqualTo("Seoyun@Example.com");
             assertThat(message.subject().value()).isEqualTo("이메일 인증을 마쳐 주세요");
             assertThat(message.body())
-                    .contains("https://ticket-on.example/verify-email?token=" + TOKEN_VALUE)
+                    .contains("https://ticket-on.example/verify-email?token=" + TOKEN_VALUE + "\n")
                     .contains("24시간");
+        }
+
+        @Test
+        @DisplayName("보던 화면이 있으면 링크에 그 경로를 실어, 인증하고 로그인하면 보던 행사로 돌아온다 (docs/06 \"전체 흐름\")")
+        void mailLinkCarriesReturnPath() {
+            service.signUp(new SignUpAudienceCommand(personalInformation("seoyun@example.com", "010-1234-5678"),
+                    new NewPassword(RAW_PASSWORD), SignupConsentChoices.agreeingToAllRequired(false),
+                    Optional.of("/events/12/booking?sessions=3")));
+
+            assertThat(emailSendPort.sentMessages().getFirst().body()).contains("https://ticket-on.example/verify-email?token="
+                    + TOKEN_VALUE + "&returnPath=%2Fevents%2F12%2Fbooking%3Fsessions%3D3\n");
         }
 
         @Test
@@ -167,7 +179,7 @@ class SignUpAudienceServiceTest {
                     "seoyun@example.com", "010-1234-5678");
 
             assertRejectedWithoutSideEffects(() -> service.signUp(new SignUpAudienceCommand(thirteen,
-                    new NewPassword(RAW_PASSWORD), SignupConsentChoices.agreeingToAllRequired(false))),
+                    new NewPassword(RAW_PASSWORD), SignupConsentChoices.agreeingToAllRequired(false), Optional.empty())),
                     AccountErrorCode.AUDIENCE_UNDER_MINIMUM_AGE, 0);
         }
 
@@ -175,7 +187,8 @@ class SignUpAudienceServiceTest {
         @DisplayName("필수 동의가 빠지면 가입할 수 없다")
         void rejectsMissingRequiredConsent() {
             SignUpAudienceCommand marketingOnly = new SignUpAudienceCommand(personalInformation("seoyun@example.com",
-                    "010-1234-5678"), new NewPassword(RAW_PASSWORD), SignupConsentChoices.agreeingTo(ConsentItem.MARKETING));
+                    "010-1234-5678"), new NewPassword(RAW_PASSWORD), SignupConsentChoices.agreeingTo(ConsentItem.MARKETING),
+                    Optional.empty());
 
             assertRejectedWithoutSideEffects(() -> service.signUp(marketingOnly),
                     AccountErrorCode.SIGNUP_REQUIRED_CONSENT_MISSING, 0);
@@ -211,7 +224,7 @@ class SignUpAudienceServiceTest {
 
     static SignUpAudienceCommand command(String email, String phoneNumber, boolean marketingAgreed) {
         return new SignUpAudienceCommand(personalInformation(email, phoneNumber), new NewPassword(RAW_PASSWORD),
-                SignupConsentChoices.agreeingToAllRequired(marketingAgreed));
+                SignupConsentChoices.agreeingToAllRequired(marketingAgreed), Optional.empty());
     }
 
     private static AudiencePersonalInformation personalInformation(String email, String phoneNumber) {
