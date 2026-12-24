@@ -892,6 +892,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/events/{eventId}/sessions/{sessionId}/performer-change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 보내기 전에 보는 것
+         * @description 그 회차의 지금 출연과 알림을 받을 사람 수. 회차가 시작했거나 종일형의 그날 운영이 끝났으면 409 PERFORMER_CHANGE_CLOSED, 취소한 회차면 409 SESSION_ALREADY_CANCELLED, 소유자가 아니면 403 OWNER_ONLY_ACTION, 없는 행사 · 회차면 404 EVENT_NOT_FOUND · SESSION_NOT_FOUND.
+         */
+        get: operations["preview"];
+        put?: never;
+        /**
+         * 알림 보내기
+         * @description 이미 산 표에 공제 없는 취소와 10% 배상이 붙고(묶음권은 그날만 포기할 수 있다), 예매자에게 메일과 문자, 초대권 받은 사람에게 발권한 수단으로 알린다. 출연 칸이 있는 회차인데 바뀐 출연이 없으면 409 CHANGED_PERFORMERS_REQUIRED. 회차가 시작했거나 종일형의 그날 운영이 끝났으면 409 PERFORMER_CHANGE_CLOSED, 취소한 회차면 409 SESSION_ALREADY_CANCELLED, 소유자가 아니면 403 OWNER_ONLY_ACTION, 없는 행사 · 회차면 404 EVENT_NOT_FOUND · SESSION_NOT_FOUND.
+         */
+        post: operations["announce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/events/{eventId}/sessions/{sessionId}/interruption": {
         parameters: {
             query?: never;
@@ -927,7 +951,7 @@ export interface paths {
          * 확인
          * @description 언제부터 시작했어야 처리하는지와 입장한 티켓에 돌려줄 금액. 시작 전이면 409 SESSION_NOT_STARTED, 이미 처리했으면 409 DELAY_ALREADY_HANDLED, 취소 · 중단한 회차면 409 SESSION_ALREADY_CANCELLED · INTERRUPTION_ALREADY_HANDLED, 행사가 끝난 지 30일이 지났으면 409 DELAY_HANDLING_CLOSED, 정산이 끝났으면 409 EVENT_ALREADY_SETTLED, 소유자가 아니면 403 OWNER_ONLY_ACTION, 없는 행사 · 회차면 404 EVENT_NOT_FOUND · SESSION_NOT_FOUND.
          */
-        get: operations["preview"];
+        get: operations["preview_1"];
         put?: never;
         /**
          * 처리
@@ -5176,6 +5200,40 @@ export interface components {
              */
             capacity?: number | null;
         };
+        /** @description 출연자 변경 알림 */
+        AnnouncePerformerChangeRequest: {
+            /**
+             * @description 바뀐 내용 — 관객에게 이대로 간다. 한 줄, 100자까지
+             * @example 주연 김배우 → 이배우
+             */
+            description: string;
+            /**
+             * @description 회차 출연 칸에 새로 적을 내용 — 출연 칸이 있는 회차면 있어야 한다. 100자까지
+             * @example 이배우 · 박배우
+             */
+            performers?: string | null;
+        };
+        /** @description 출연자 변경을 알린 결과 */
+        PerformerChangeAnnouncedResponse: {
+            /**
+             * Format: int32
+             * @description 알린 예매자 수(사람)
+             * @example 47
+             */
+            bookers: number;
+            /**
+             * Format: int32
+             * @description 그 회차의 유효한 예매 티켓 장수
+             * @example 89
+             */
+            tickets: number;
+            /**
+             * Format: int32
+             * @description 알린 초대권 수(건)
+             * @example 2
+             */
+            invitations: number;
+        };
         /** @description 공연 중단 처리 */
         InterruptPerformanceRequest: {
             /**
@@ -6231,6 +6289,12 @@ export interface components {
              * @example 88000
              */
             refundAmount: number;
+            /**
+             * Format: int64
+             * @description 배상액(원) — 출연자가 바뀐 표를 취소했을 때만 있고, 아니면 0이다
+             * @example 0
+             */
+            compensation: number;
         };
         /** @description QR 재발행 신청 */
         RequestQrReissueRequest: {
@@ -7308,6 +7372,55 @@ export interface components {
             eventId: number;
             /** @description 구역 — 더한 순서. 없으면 빈 목록 */
             zones: components["schemas"]["ZoneResponse"][];
+        };
+        /** @description 출연자 변경 알림 창 */
+        PerformerChangePreviewResponse: {
+            /**
+             * Format: date
+             * @description 회차 날짜
+             * @example 2027-03-15
+             */
+            date: string;
+            /**
+             * @description 회차 시작 시각. 종일형이면 없다
+             * @example 19:30
+             */
+            startTime?: string | null;
+            /**
+             * @description 지금 출연 칸. 비워 두었으면 없다 — 있으면 바뀐 출연을 함께 보내야 한다
+             * @example 김배우 · 박배우
+             */
+            performers?: string | null;
+            /**
+             * Format: date-time
+             * @description 이때부터 알릴 수 없다
+             * @example 2027-03-15T19:30:00+09:00
+             */
+            closesAt: string;
+            /**
+             * Format: int32
+             * @description 알림을 받을 예매자 수(사람)
+             * @example 47
+             */
+            bookers: number;
+            /**
+             * Format: int32
+             * @description 그 회차의 유효한 예매 티켓 장수
+             * @example 89
+             */
+            tickets: number;
+            /**
+             * Format: int32
+             * @description 그중 묶음권 장수 — 취소 대신 그날만 포기할 수 있다
+             * @example 4
+             */
+            bundleTickets: number;
+            /**
+             * Format: int32
+             * @description 알림을 받을 초대권 수(건)
+             * @example 2
+             */
+            invitations: number;
         };
         /** @description 취소하면 돌려줄 것 — 그사이 예매가 바뀌면 실제 금액은 달라진다 */
         CancellationImpactResponse: {
@@ -9128,6 +9241,8 @@ export interface components {
              * @example 취소할 수 있는 기간이 지났습니다.
              */
             refusalMessage?: string | null;
+            /** @description 이 표를 산 뒤 알린 출연자 변경 — 있으면 공제가 없고 10%를 배상한다. 없으면 비어 있다 */
+            performerChanges: string[];
         };
         /** @description 예매 취소 화면 */
         CancellationFormResponse: {
@@ -14439,6 +14554,168 @@ export interface operations {
             };
         };
     };
+    preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                sessionId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformerChangePreviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    announce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                sessionId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnnouncePerformerChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformerChangeAnnouncedResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     previewInterruption: {
         parameters: {
             query?: never;
@@ -14601,7 +14878,7 @@ export interface operations {
             };
         };
     };
-    preview: {
+    preview_1: {
         parameters: {
             query?: never;
             header?: never;
