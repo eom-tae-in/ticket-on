@@ -11,6 +11,7 @@ import com.ticketon.domain.inventory.SeatStock;
 import com.ticketon.domain.inventory.SessionInventory;
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
@@ -45,6 +46,19 @@ public class InventoryPersistenceAdapter implements InventoryRepository {
                 dsl.selectFrom(QUANTITY_ZONE_STOCK)
                         .where(QUANTITY_ZONE_STOCK.SESSION_ID.eq(sessionId))
                         .orderBy(QUANTITY_ZONE_STOCK.ZONE_ID)
+                        .fetch(StockRows::toQuantityZoneStock));
+    }
+
+    @Override
+    public EventInventory findByEventId(long eventId) {
+        return bySession(eventId,
+                dsl.selectFrom(SEAT_STOCK)
+                        .where(SEAT_STOCK.EVENT_ID.eq(eventId))
+                        .orderBy(SEAT_STOCK.SESSION_ID, SEAT_STOCK.SEAT_ID)
+                        .fetch(StockRows::toSeatStock),
+                dsl.selectFrom(QUANTITY_ZONE_STOCK)
+                        .where(QUANTITY_ZONE_STOCK.EVENT_ID.eq(eventId))
+                        .orderBy(QUANTITY_ZONE_STOCK.SESSION_ID, QUANTITY_ZONE_STOCK.ZONE_ID)
                         .fetch(StockRows::toQuantityZoneStock));
     }
 
@@ -117,6 +131,31 @@ public class InventoryPersistenceAdapter implements InventoryRepository {
     }
 
     @Override
+    public void updateSeats(List<SeatStock> seats) {
+        dsl.batch(seats.stream()
+                .map(stock -> dsl.update(SEAT_STOCK)
+                        .set(SEAT_STOCK.STATUS, stock.status().name())
+                        .set(SEAT_STOCK.HOLD_ID, boxed(stock.holdId()))
+                        .set(SEAT_STOCK.TICKET_ID, boxed(stock.ticketId()))
+                        .set(SEAT_STOCK.INVITED_ON_EXCLUDED_SEAT, stock.isInvitedOnExcludedSeat())
+                        .where(SEAT_STOCK.SESSION_ID.eq(stock.sessionId()))
+                        .and(SEAT_STOCK.SEAT_ID.eq(stock.seatId())))
+                .toList()).execute();
+    }
+
+    @Override
+    public void updateStaffShares(List<QuantityZoneStock> quantityZones) {
+        for (QuantityZoneStock stock : quantityZones) {
+            dsl.update(QUANTITY_ZONE_STOCK)
+                    .set(QUANTITY_ZONE_STOCK.STAFF_RESERVED_COUNT, stock.staffReservedCount())
+                    .set(QUANTITY_ZONE_STOCK.INVITED_COUNT, stock.invitedCount())
+                    .where(QUANTITY_ZONE_STOCK.SESSION_ID.eq(stock.sessionId()))
+                    .and(QUANTITY_ZONE_STOCK.ZONE_ID.eq(stock.zoneId()))
+                    .execute();
+        }
+    }
+
+    @Override
     public void removeSession(SessionInventory session) {
         dsl.deleteFrom(SEAT_STOCK).where(SEAT_STOCK.SESSION_ID.eq(session.sessionId())).execute();
         dsl.deleteFrom(QUANTITY_ZONE_STOCK).where(QUANTITY_ZONE_STOCK.SESSION_ID.eq(session.sessionId())).execute();
@@ -170,6 +209,10 @@ public class InventoryPersistenceAdapter implements InventoryRepository {
     private static Map<Long, List<Long>> seatIdsBySession(List<SeatStock> seats) {
         return seats.stream().collect(Collectors.groupingBy(SeatStock::sessionId, TreeMap::new,
                 Collectors.mapping(SeatStock::seatId, Collectors.toList())));
+    }
+
+    private static Long boxed(OptionalLong id) {
+        return id.isPresent() ? id.getAsLong() : null;
     }
 
     private static Long[] array(List<Long> ids) {

@@ -183,20 +183,34 @@ public final class QuantityZoneStock {
      *                                많이 늘리면({@link InventoryErrorCode#STAFF_RESERVATION_EXCEEDS_REMAINING})
      */
     public boolean changeStaffReservation(int newCount) {
-        if (newCount < 0) {
-            throw new IllegalArgumentException("관계자 확보 수는 0 이상이어야 합니다: " + newCount);
+        Optional<InventoryErrorCode> rejection = staffReservationRejection(newCount);
+        if (rejection.isPresent()) {
+            throw new RuleViolationException(rejection.get(), describe() + ", 새 확보 수 " + newCount);
         }
         if (newCount == staffReservedCount) {
             return false;
         }
-        if (newCount < staffReservedCount && newCount < invitedCount) {
-            throw new RuleViolationException(InventoryErrorCode.STAFF_RESERVATION_BELOW_INVITED, describe() + ", 새 확보 수 " + newCount);
-        }
-        if (staffShare(newCount, invitedCount) - staffShare() > remaining()) {
-            throw new RuleViolationException(InventoryErrorCode.STAFF_RESERVATION_EXCEEDS_REMAINING, describe() + ", 새 확보 수 " + newCount);
-        }
         staffReservedCount = newCount;
         return true;
+    }
+
+    /**
+     * 관계자 확보 수를 그 값으로 바꿀 수 없는 까닭. 바꾸지 않고 본다 — 여러 회차를 한꺼번에 정할 때 먼저 모두 맞춰 본다.
+     *
+     * @param newCount 새 관계자 확보 수 (0 이상)
+     * @return 바꿀 수 있으면(이미 그 값인 경우 포함) 비어 있다
+     */
+    public Optional<InventoryErrorCode> staffReservationRejection(int newCount) {
+        if (newCount < 0) {
+            throw new IllegalArgumentException("관계자 확보 수는 0 이상이어야 합니다: " + newCount);
+        }
+        if (newCount < staffReservedCount && newCount < invitedCount) {
+            return Optional.of(InventoryErrorCode.STAFF_RESERVATION_BELOW_INVITED);
+        }
+        if (staffShare(newCount, invitedCount) - staffShare() > remaining()) {
+            return Optional.of(InventoryErrorCode.STAFF_RESERVATION_EXCEEDS_REMAINING);
+        }
+        return Optional.empty();
     }
 
     /**

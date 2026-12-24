@@ -392,6 +392,18 @@ public final class EventSchedule {
     }
 
     /**
+     * 아직 끝나지 않은 회차 — 취소되지 않았고 종료 시각이 지나지 않은 회차. 날짜 순, 같은 날짜는 시작 시각 순이다. 회차형인데 종료 시각을 비워
+     * 두었으면 끝을 알 수 없으므로 끝나지 않은 것으로 본다. 여러 회차에 한꺼번에 거는 일(판매 제외 · 관계자 확보의 "전 회차")이 이 회차들을 고른다.
+     */
+    public List<EventSession> unfinishedSessions(Instant now) {
+        Objects.requireNonNull(now, "now");
+        return sessions().stream()
+                .filter(session -> !session.isCancelled())
+                .filter(session -> timesOf(session).endsAt().map(now::isBefore).orElse(true))
+                .toList();
+    }
+
+    /**
      * 행사의 판매 종료 시각 — 마지막 회차의 예매 종료 시각(docs/04 "판매 중 → 판매 종료 — 마지막 회차의 예매 종료 시각"). 마지막 회차가 없으면
      * 비어 있다.
      */

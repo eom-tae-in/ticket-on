@@ -21,6 +21,9 @@ public interface InventoryRepository {
     /** 그 회차의 재고 — 좌석(id 순)과 수량형 구역(id 순). 잠그지 않는다. 한 문장씩 읽으므로 화면에 보이는 조회에 쓴다. 재고가 없으면 빈 재고다. */
     SessionInventory findBySessionId(long sessionId);
 
+    /** 그 행사 모든 회차의 재고. 잠그지 않는다. 재고가 있는 회차만 담긴다. */
+    EventInventory findByEventId(long eventId);
+
     /** 그 회차의 재고만 담은 행사 재고를 FOR UPDATE로 잠그고 읽는다. */
     EventInventory findSessionForUpdate(long eventId, long sessionId);
 
@@ -41,6 +44,12 @@ public interface InventoryRepository {
 
     /** 수량형 구역의 정원을 지금 값으로 쓴다. 판매 · 선점 · 관계자 확보 · 초대 발권 수는 쓰지 않는다. */
     void updateCapacities(List<QuantityZoneStock> quantityZones);
+
+    /** 좌석 재고의 상태(판매 제외 · 초대 발권)를 지금 값으로 쓴다. 관객의 선점 · 판매는 {@link SeatHoldingPort}가 쓴다. */
+    void updateSeats(List<SeatStock> seats);
+
+    /** 수량형 구역의 관계자 확보 수 · 초대 발권 수를 지금 값으로 쓴다. 정원 · 판매 · 선점 수는 쓰지 않는다. */
+    void updateStaffShares(List<QuantityZoneStock> quantityZones);
 
     /** 회차가 지워졌다 — 그 회차의 재고를 모두 지운다. */
     void removeSession(SessionInventory session);

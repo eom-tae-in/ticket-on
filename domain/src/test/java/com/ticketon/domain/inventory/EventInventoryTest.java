@@ -181,6 +181,36 @@ class EventInventoryTest {
     }
 
     @Nested
+    @DisplayName("관계자 확보")
+    class StaffReservation {
+
+        @Test
+        @DisplayName("고른 회차들의 관계자 확보 수를 한꺼번에 정한다 — 이미 그 수면 바뀐 것이 없다")
+        void chosenSessions() {
+            EventInventory inventory = eightSessions();
+
+            assertThat(inventory.changeStaffReservation(STANDING_A_ZONE, 10, List.of(FIRST_SESSION, THIRD_SESSION))).isTrue();
+
+            assertThat(inventory.sessions().stream().map(session -> session.quantityZone(STANDING_A_ZONE).staffReservedCount()))
+                    .containsExactly(10, 0, 10, 0, 0, 0, 0, 0);
+            assertThat(inventory.changeStaffReservation(STANDING_A_ZONE, 10, List.of(FIRST_SESSION, THIRD_SESSION))).isFalse();
+        }
+
+        @Test
+        @DisplayName("한 회차에서라도 발권한 초대권보다 줄게 되면 어느 회차도 바꾸지 않는다")
+        void belowInvitedInOneSession() {
+            EventInventory inventory = eightSessions();
+            inventory.changeStaffReservation(STANDING_A_ZONE, 10, EIGHT_SESSIONS);
+            inventory.session(THIRD_SESSION).quantityZone(STANDING_A_ZONE).issueInvitations(6, SessionStatus.ON_SALE);
+
+            assertRejected(() -> inventory.changeStaffReservation(STANDING_A_ZONE, 5, EIGHT_SESSIONS),
+                    InventoryErrorCode.STAFF_RESERVATION_BELOW_INVITED);
+
+            assertThat(inventory.sessions()).allMatch(session -> session.quantityZone(STANDING_A_ZONE).staffReservedCount() == 10);
+        }
+    }
+
+    @Nested
     @DisplayName("회차가 생기고 지워질 때")
     class Sessions {
 
