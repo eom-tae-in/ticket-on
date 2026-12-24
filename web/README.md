@@ -7,6 +7,7 @@ npm install
 npm run dev        # http://localhost:3000
 npm run build
 npm test           # Vitest
+npm run e2e        # 주최자 신청부터 QR까지 실제 브라우저로 도는 테스트 (e2e/README.md)
 npm run api:types  # 서버(:8080) 실행 중일 때 OpenAPI → src/shared/api/schema.d.ts
 ```
 
