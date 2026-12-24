@@ -65,9 +65,17 @@ class NotificationKindTest {
         }
 
         @Test
-        @DisplayName("관객 대상 종류는 표의 25개와 표 밖의 마케팅 수신 처리 결과 안내 하나가 전부다")
+        @DisplayName("관객 대상 종류는 표의 25개와 표 밖의 초대권 · 마케팅 수신 처리 결과 안내가 전부다")
         void audienceKindsAreExactlyTheTable() {
-            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(26);
+            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(27);
+        }
+
+        @Test
+        @DisplayName("초대권 링크는 계정이 아니라 연락처로 보내고, 끌 수 없다 (docs/09 \"전달 수단\")")
+        void invitationGoesToContact() {
+            assertThat(NotificationKind.INVITATION_DELIVERED.side()).isEqualTo(RecipientSide.AUDIENCE);
+            assertThat(NotificationKind.INVITATION_DELIVERED.channels()).containsExactly(EMAIL, SMS);
+            assertThat(NotificationPreference.covering(NotificationKind.INVITATION_DELIVERED)).isEmpty();
         }
 
         @Test
