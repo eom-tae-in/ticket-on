@@ -9,6 +9,7 @@ import { QueryView } from "@/shared/layout/QueryView";
 import { TwoColumns } from "@/shared/layout/TwoColumns";
 import { formatFullDate, formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
 import { useAction } from "@/shared/lib/useAction";
+import { withObjectParticle } from "@/shared/lib/particle";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { organizerDossierPage } from "@/shared/navigation/adminPages";
 import { Banner } from "@/shared/ui/Banner";
@@ -187,7 +188,8 @@ function SimilarClosedOrganizers({ review: { applicationId, status, similarClose
           </>
         }
       >
-        이 신청은 새 주최자가 아니라 {chosen?.organizerName}을(를) 다시 여는 신청이 됩니다. 행사 · 취소 · 정지 이력이 이어집니다.
+        이 신청은 새 주최자가 아니라 {withObjectParticle(chosen?.organizerName ?? "")} 다시 여는 신청이 됩니다. 행사 · 취소 · 정지 이력이
+        이어집니다.
       </Dialog>
     </Banner>
   );
@@ -206,11 +208,11 @@ function Decision({ review }: { review: Review }) {
 
   const approve = useSubmit(async () => {
     await approveApplication(applicationId);
-    await finish(`${review.form.name}을(를) ${reopening ? "다시 열었습니다" : "승인했습니다"}`);
+    await finish(`${withObjectParticle(review.form.name)} ${reopening ? "다시 열었습니다" : "승인했습니다"}`);
   });
   const reject = useSubmit(async () => {
     await rejectApplication(applicationId, reason);
-    await finish(`${review.form.name}을(를) 반려했습니다`);
+    await finish(`${withObjectParticle(review.form.name)} 반려했습니다`);
   });
 
   return (

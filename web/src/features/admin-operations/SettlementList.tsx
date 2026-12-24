@@ -25,7 +25,6 @@ const COLUMNS = [
 /** 정산 완료 처리 — 끝난 행사의 돈을 보내고 표시한다 */
 export function SettlementList() {
   const settlements = useQuery({ queryKey: SETTLEMENTS_KEY, queryFn: getSettlements, refetchOnMount: "always" });
-  const today = koreanToday();
   return (
     <QueryView query={settlements}>
       {(items) => (
@@ -36,7 +35,7 @@ export function SettlementList() {
           ) : (
             <Table label="정산할 행사" columns={COLUMNS}>
               {items.map((item) => (
-                <SettlementRow key={item.eventId} item={item} today={today} />
+                <SettlementRow key={item.eventId} item={item} today={koreanToday()} />
               ))}
             </Table>
           )}

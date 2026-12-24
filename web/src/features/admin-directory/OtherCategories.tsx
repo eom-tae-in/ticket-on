@@ -67,7 +67,7 @@ export function OtherCategories() {
       </QueryView>
       {promoting && (
         <FormDialog
-          title={`'${promoting.name}'을 ${TYPES[promoting.type]}의 정식 카테고리로 올릴까요?`}
+          title={`'${promoting.name}' 장르를 ${TYPES[promoting.type]}의 정식 카테고리로 올릴까요?`}
           submitLabel="올리기"
           onClose={() => setPromoting(undefined)}
           onSubmit={async () => {

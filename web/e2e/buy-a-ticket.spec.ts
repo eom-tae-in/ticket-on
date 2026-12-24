@@ -200,7 +200,7 @@ async function approveOrganizer(page: Page) {
     await checkbox.check();
   }
   await page.getByRole("button", { name: "승인", exact: true }).click();
-  await expect(page.getByText(`${organizerName}을(를) 승인했습니다`)).toBeVisible();
+  await expect(page.getByText(`${organizerName}를 승인했습니다`)).toBeVisible();
 }
 
 /** 판매를 시작하고 검표 계정을 돌려준다 */

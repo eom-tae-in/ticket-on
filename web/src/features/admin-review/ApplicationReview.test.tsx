@@ -1,9 +1,15 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
-import { approveApplication, getApplicationReview, rejectApplication, type ApplicationReview as Review } from "./adminReviewApi";
+import {
+  approveApplication,
+  getApplicationReview,
+  rejectApplication,
+  turnIntoReopening,
+  type ApplicationReview as Review,
+} from "./adminReviewApi";
 import { ApplicationReview } from "./ApplicationReview";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
@@ -13,6 +19,7 @@ vi.mock("./adminReviewApi", async (importOriginal) => ({
   getApplicationReview: vi.fn(),
   approveApplication: vi.fn(),
   rejectApplication: vi.fn(),
+  turnIntoReopening: vi.fn(),
 }));
 
 const REVIEW: Review = {
@@ -86,10 +93,14 @@ describe("주최자 신청 심사", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("같은 소유자나 단체명의 닫힌 주최자가 있으면 알린다", async () => {
+  it("같은 소유자나 단체명의 닫힌 주최자가 있으면 다시 열기 신청으로 돌릴 수 있다", async () => {
     renderReview({ similarClosedOrganizers: [{ organizerId: 8, organizerName: "극단 봄날", sameOwner: true, sameName: false }] });
 
-    expect(await screen.findByText("극단 봄날 (같은 소유자)")).toBeVisible();
+    expect(await screen.findByRole("link", { name: "극단 봄날" })).toHaveAttribute("href", "/admin/organizers/8");
+    await userEvent.click(screen.getByRole("button", { name: "다시 열기로 돌리기" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "다시 열기로 돌리기" }));
+
+    expect(turnIntoReopening).toHaveBeenCalledWith(3, 8);
   });
 
   it("이미 처리한 신청에는 승인과 반려 버튼이 없다", async () => {

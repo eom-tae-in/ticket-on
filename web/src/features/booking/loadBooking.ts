@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { ApiError } from "@/shared/api/ApiError";
 import { loginPageOf } from "@/shared/api/area";
 import { call } from "@/shared/api/client";
+import { isAudienceLoggedIn } from "@/shared/api/isAudienceLoggedIn";
 import type { components } from "@/shared/api/schema";
 import { serverApi } from "@/shared/api/serverApi";
 import { eventBookingHref, eventPageHref } from "@/shared/event/eventPages";
@@ -16,7 +17,7 @@ import { bookingTargetOf, type BookingTarget } from "./bookingTarget";
  * @param path 로그인하고 돌아올 주소
  */
 export async function loadBookableEvent(publicAddress: string, path: string): Promise<PublicEvent> {
-  if (!(await isLoggedIn())) {
+  if (!(await isAudienceLoggedIn())) {
     redirect(loginPageOf("audience", path));
   }
   const { event } = await loadEvent(publicAddress);
@@ -77,16 +78,4 @@ async function loadBookingChangeForm(bookingId: string, values: Record<string, s
 
 function queryOf(values: Record<string, string | string[] | undefined>): URLSearchParams {
   return new URLSearchParams(Object.entries(values).flatMap(([name, value]) => (typeof value === "string" ? [[name, value]] : [])));
-}
-
-async function isLoggedIn(): Promise<boolean> {
-  try {
-    await call((await serverApi()).GET("/api/audience/account"), { loginOptional: true });
-    return true;
-  } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
-      return false;
-    }
-    throw error;
-  }
 }

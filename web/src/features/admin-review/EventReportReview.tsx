@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { CONTENT_TARGETS } from "@/shared/event/contentTargets";
+import { REPORT_REASONS } from "@/shared/event/reportReasons";
 import { Breadcrumb } from "@/shared/layout/Breadcrumb";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
@@ -19,14 +20,6 @@ import { eventReportsKey, getEventReports, type EventReports } from "./adminRevi
 import { ReportActions } from "./ReportActions";
 import { formatMoment } from "./TaskFrame";
 import { WORK_QUEUE, WORK_QUEUE_PAGE } from "./workKinds";
-
-const REASONS: Record<EventReports["reports"][number]["reason"], string> = {
-  FALSE_INFORMATION: "허위 정보",
-  INAPPROPRIATE_CONTENT: "부적절한 내용",
-  SUSPECTED_FRAUD: "사기 의심",
-  PERFORMANCE_DELAY: "공연 지연",
-  PERFORMER_CHANGE: "출연자 변경",
-};
 
 /** 신고 처리 — 한 행사에 들어온 신고를 함께 보고 조치를 고른다 (docs/01 "신고") */
 export function EventReportReview({ eventId }: { eventId: number }) {
@@ -54,7 +47,7 @@ export function EventReportReview({ eventId }: { eventId: number }) {
 }
 
 function ReviewView({ review }: { review: EventReports }) {
-  const reasons = [...new Set(review.reports.map(({ reason }) => REASONS[reason]))];
+  const reasons = [...new Set(review.reports.map(({ reason }) => REPORT_REASONS[reason]))];
   return (
     <>
       <PageHeader
@@ -95,7 +88,7 @@ function Reports({ reports }: { reports: EventReports["reports"] }) {
         {reports.map((report) => (
           <li key={`${report.receivedAt}-${report.reporterEmail}`} className="flex flex-col gap-2xs py-sm first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center gap-xs text-caption text-text-secondary">
-              <Badge tone="warning">{REASONS[report.reason]}</Badge>
+              <Badge tone="warning">{REPORT_REASONS[report.reason]}</Badge>
               {formatMoment(report.receivedAt)} · {report.reporterEmail ?? "탈퇴한 관객"}
             </div>
             <p className="text-body-medium break-words whitespace-pre-wrap text-text-primary">
