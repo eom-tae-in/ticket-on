@@ -1,5 +1,6 @@
 package com.ticketon.application.booking.service;
 
+import com.ticketon.application.booking.port.in.TicketFaceResult;
 import com.ticketon.application.booking.port.in.TicketSessionResult;
 import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.event.SeatLabel;
@@ -54,6 +55,12 @@ record TicketsOnSale(EventForSale sale) {
                 .map(sessionId -> sessionOf(sessionId, false))
                 .sorted(SESSION_ORDER)
                 .toList();
+    }
+
+    /** 티켓 화면. */
+    TicketFaceResult faceOf(Ticket ticket) {
+        return new TicketFaceResult(seatLabelOf(ticket).map(SeatLabel::value).orElseGet(() -> ticket.number().shortValue()),
+                zoneNameOf(ticket).value(), BookingNoticeText.eventTitleOf(sale), sale.event().basicInformation().venue().name(), sessionsOf(ticket));
     }
 
     /** 입장 기록은 아직 없어(#92) 입장 완료는 나오지 않는다. */

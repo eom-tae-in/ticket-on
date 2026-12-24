@@ -146,6 +146,11 @@ public class TicketPersistenceAdapter implements TicketRepository {
     }
 
     @Override
+    public Optional<Ticket> findById(long ticketId) {
+        return toTickets(rowsWhere(TICKET.ID.eq(ticketId)).fetch()).stream().findFirst();
+    }
+
+    @Override
     public Optional<Ticket> findByIdForUpdate(long ticketId) {
         return toTickets(rowsWhere(TICKET.ID.eq(ticketId)).forUpdate().fetch()).stream().findFirst();
     }
