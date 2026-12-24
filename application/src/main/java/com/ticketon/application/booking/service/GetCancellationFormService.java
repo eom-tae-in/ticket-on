@@ -27,13 +27,15 @@ public class GetCancellationFormService implements GetCancellationFormUseCase {
     private final EventForSaleReader eventForSaleReader;
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
+    private final EnteredTickets enteredTickets;
     private final Clock clock;
 
     GetCancellationFormService(EventForSaleReader eventForSaleReader, BookingRepository bookingRepository, TicketRepository ticketRepository,
-            Clock clock) {
+            EnteredTickets enteredTickets, Clock clock) {
         this.eventForSaleReader = eventForSaleReader;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
+        this.enteredTickets = enteredTickets;
         this.clock = clock;
     }
 
@@ -54,8 +56,8 @@ public class GetCancellationFormService implements GetCancellationFormUseCase {
 
     private BookingChoices choicesOf(TicketsOnSale texts, Booking booking, Instant now) {
         long bookingId = booking.id().orElseThrow();
-        List<Choice> choices = CancellationChoice.of(texts.sale(), booking,
-                        ticketRepository.findByParent(TicketParentKind.BOOKING, bookingId), now).stream()
+        List<Ticket> tickets = ticketRepository.findByParent(TicketParentKind.BOOKING, bookingId);
+        List<Choice> choices = CancellationChoice.of(texts.sale(), booking, tickets, enteredTickets.idsAmong(tickets), now).stream()
                 .map(choice -> choiceOf(texts, choice))
                 .toList();
         return new BookingChoices(bookingId, booking.number().shown(), booking.paidAt().orElseThrow(), texts.sale().bundleNameOf(booking),

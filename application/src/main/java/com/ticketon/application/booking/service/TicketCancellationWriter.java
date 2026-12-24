@@ -41,17 +41,19 @@ class TicketCancellationWriter {
     private final PaymentRefundRepository paymentRefundRepository;
     private final CouponRepository couponRepository;
     private final SoldStock soldStock;
+    private final EnteredTickets enteredTickets;
     private final Clock clock;
 
     TicketCancellationWriter(BookingRepository bookingRepository, TicketRepository ticketRepository,
             PaymentHistoryRepository paymentHistoryRepository, PaymentRefundRepository paymentRefundRepository,
-            CouponRepository couponRepository, SoldStock soldStock, Clock clock) {
+            CouponRepository couponRepository, SoldStock soldStock, EnteredTickets enteredTickets, Clock clock) {
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
         this.paymentRefundRepository = paymentRefundRepository;
         this.couponRepository = couponRepository;
         this.soldStock = soldStock;
+        this.enteredTickets = enteredTickets;
         this.clock = clock;
     }
 
@@ -88,7 +90,8 @@ class TicketCancellationWriter {
     /** 이 예매 건에서 고른 것을 찾아 남은 선택에서 뺀다. */
     private Optional<Selected> select(EventForSale sale, Booking booking, List<CancelTicketsCommand.Choice> remaining, Instant now) {
         List<Ticket> tickets = ticketRepository.findByParentForUpdate(TicketParentKind.BOOKING, booking.id().orElseThrow());
-        List<CancellationChoice> choices = new ArrayList<>(CancellationChoice.of(sale, booking, tickets, now));
+        List<CancellationChoice> choices = new ArrayList<>(
+                CancellationChoice.of(sale, booking, tickets, enteredTickets.idsAmong(tickets), now));
         List<RefundableTicket> cancelling = new ArrayList<>();
         for (CancelTicketsCommand.Choice requested : List.copyOf(remaining)) {
             Optional<CancellationChoice> found = CancellationChoice.find(choices, requested.ticketId());
