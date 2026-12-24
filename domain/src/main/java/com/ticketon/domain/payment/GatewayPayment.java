@@ -22,4 +22,9 @@ public record GatewayPayment(String paymentKey, String orderId, GatewayPaymentSt
         Objects.requireNonNull(totalAmount, "totalAmount");
         Objects.requireNonNull(balanceAmount, "balanceAmount");
     }
+
+    /** 그 금액 그대로 승인된 결제인지. */
+    public boolean isApprovedFor(Money amount) {
+        return status == GatewayPaymentStatus.APPROVED && totalAmount.equals(amount);
+    }
 }

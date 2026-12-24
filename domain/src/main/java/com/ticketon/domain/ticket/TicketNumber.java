@@ -25,6 +25,7 @@ import java.util.Objects;
 public record TicketNumber(TicketParentNumber parentNumber, int sequence) {
 
     private static final String SEPARATOR = "-";
+    private static final int SHOWN_PARENT_LENGTH = 4;
 
     public TicketNumber {
         Objects.requireNonNull(parentNumber, "parentNumber");
@@ -40,6 +41,12 @@ public record TicketNumber(TicketParentNumber parentNumber, int sequence) {
     /** 화면에 보이는 번호 — "0091-2". */
     public String value() {
         return parentNumber.value() + SEPARATOR + sequence;
+    }
+
+    /** 화면에 보이는 짧은 번호 — 부모 번호의 끝 네 자리에 순번을 붙인다("0091-2"). 예매번호는 길어서 화면에도 "...0091"로 보인다(docs/07 "티켓 표기"). */
+    public String shortValue() {
+        String parent = parentNumber.value();
+        return parent.substring(Math.max(0, parent.length() - SHOWN_PARENT_LENGTH)) + SEPARATOR + sequence;
     }
 
     @Override

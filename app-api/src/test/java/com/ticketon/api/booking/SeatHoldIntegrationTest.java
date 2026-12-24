@@ -231,7 +231,7 @@ class SeatHoldIntegrationTest extends SeatHoldTestSupport {
         chooseStanding(seoyeon, hold, 3, 200);
         requestPayment(seoyeon, hold, null, 201);
         jdbcTemplate.update("UPDATE seat_hold SET expires_at = now() - interval '1 minute' WHERE id = ?", hold);
-        jdbcTemplate.update("UPDATE booking SET status = 'NEEDS_CONFIRMATION' WHERE seat_hold_id = ?", hold);
+        leaveUnconfirmed(hold);
         Browser friend = audience();
         long friendHold = start(friend, saturday).get("holdId").asLong();
 

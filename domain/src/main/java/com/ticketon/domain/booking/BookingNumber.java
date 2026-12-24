@@ -16,6 +16,7 @@ public record BookingNumber(String value) {
     /** 뒤 네 자리만 보이면서도 맞춰 볼 수 없을 만큼 길고, 전화로 불러 줄 수 있을 만큼 짧다. */
     public static final int LENGTH = 12;
 
+    private static final int SHOWN_LENGTH = 4;
     private static final Pattern FORMAT = Pattern.compile("[0-9]{" + LENGTH + "}");
 
     public BookingNumber {
@@ -28,6 +29,11 @@ public record BookingNumber(String value) {
     /** 밖에서 받은 값이 예매번호가 될 수 있는지. */
     public static boolean isValid(String input) {
         return input != null && FORMAT.matcher(input).matches();
+    }
+
+    /** 화면과 알림에 보이는 꼴 — "...0091". */
+    public String shown() {
+        return "..." + value.substring(LENGTH - SHOWN_LENGTH);
     }
 
     @Override

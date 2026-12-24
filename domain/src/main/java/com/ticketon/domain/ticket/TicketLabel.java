@@ -40,7 +40,7 @@ public record TicketLabel(String value) {
 
     /** 수량형 — "스탠딩A · 0091-2". */
     static TicketLabel quantity(ZoneName zoneName, TicketNumber number) {
-        return new TicketLabel(zoneName.value() + NUMBER_SEPARATOR + number.value());
+        return new TicketLabel(zoneName.value() + NUMBER_SEPARATOR + number.shortValue());
     }
 
     @Override

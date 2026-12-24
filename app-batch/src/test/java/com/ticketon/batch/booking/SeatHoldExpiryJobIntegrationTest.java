@@ -205,8 +205,8 @@ class SeatHoldExpiryJobIntegrationTest {
 
     /** 그 선점의 좌석 하나로 만든 예매 건. */
     private long booking(long hold, long seat, String status) {
-        long booking = insert("INSERT INTO booking (booking_number, event_id, audience_account_id, seat_hold_id, age_group, requested_at, status) "
-                + "SELECT '482915060091', event_id, audience_account_id, id, 'TWENTIES', now(), ? FROM seat_hold WHERE id = ? RETURNING id", status, hold);
+        long booking = insert("INSERT INTO booking (booking_number, event_id, audience_account_id, seat_hold_id, age_group, requested_at, status, "
+                + "payment_key, approval_requested_at) SELECT '482915060091', event_id, audience_account_id, id, 'TWENTIES', now(), ?, 'toss-key', now() FROM seat_hold WHERE id = ? RETURNING id", status, hold);
         jdbcTemplate.update("INSERT INTO booking_ticket (booking_id, sequence, event_id, zone_id, seat_id, base_price, discount_kind, "
                 + "discount_amount) VALUES (?, 1, ?, ?, ?, 50000, 'NONE', 0)", booking, play, reserved, seat);
         jdbcTemplate.update("INSERT INTO booking_ticket_session (booking_id, sequence, position, event_id, session_id, price) "

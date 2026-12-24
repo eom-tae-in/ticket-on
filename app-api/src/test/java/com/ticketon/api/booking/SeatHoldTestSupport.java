@@ -132,6 +132,27 @@ abstract class SeatHoldTestSupport {
         return audience.send("POST", bookingsPath(holdId), paymentRequest(couponCode, "CANCELLATION_POLICY"), expectedStatus);
     }
 
+    /** 승인을 요청했는데 답을 못 받은 채로 둔다. */
+    void leaveUnconfirmed(long holdId) {
+        jdbcTemplate.update("UPDATE booking SET status = 'NEEDS_CONFIRMATION', payment_key = booking_number, approval_requested_at = now() "
+                + "WHERE seat_hold_id = ?", holdId);
+    }
+
+    /** 앞에서부터 좌석을 그만큼 고른 토요일 선점. */
+    long holdSeats(Browser audience, int count) throws Exception {
+        long hold = start(audience, saturday).get("holdId").asLong();
+        for (long seat : seats.subList(0, count)) {
+            audience.send("PUT", seatPath(hold, seat), null, 200);
+        }
+        return hold;
+    }
+
+    void issueCoupon(String code, int percent, int usageLimit) throws Exception {
+        junghoon.send("POST", eventPath + "/coupons", Map.of("code", code, "discount", Map.of("method", "RATE", "value", percent), "usageLimit",
+                usageLimit, "onePerPerson", true, "validity", Map.of("startsAt", "2026-01-01T00:00:00+09:00", "endsAt",
+                        "2027-05-01T00:00:00+09:00")), 201);
+    }
+
     static Map<String, Object> paymentRequest(String couponCode, String... agreedConsents) {
         Map<String, Object> request = new HashMap<>(Map.of("agreedConsents", List.of(agreedConsents)));
         request.put("couponCode", couponCode);

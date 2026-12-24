@@ -95,7 +95,16 @@ public enum BookingErrorCode implements ErrorCode {
     BOOKING_CONSENT_MISSING("동의 항목을 모두 확인해 주세요."),
 
     /** 승인을 요청한 결제의 결과를 아직 모르는데 다시 결제하려 했다 — 두 번 결제되지 않게 막는다(docs/06 "응답이 안 오는 결제"). */
-    PAYMENT_BEING_CONFIRMED("결제를 확인하고 있습니다. 다시 결제하지 마세요. 결과를 이메일로 알려 드립니다.");
+    PAYMENT_BEING_CONFIRMED("결제를 확인하고 있습니다. 다시 결제하지 마세요. 결과를 이메일로 알려 드립니다."),
+
+    /** 결제창에서 돌아온 금액이 예매 건의 금액과 다르다 — 승인을 요청하지 않는다. */
+    PAYMENT_AMOUNT_MISMATCH("결제 금액이 예매한 금액과 달라 결제하지 않았습니다. 다시 결제해 주세요."),
+
+    /** 없거나 다른 관객의 예매 건. */
+    BOOKING_NOT_FOUND("예매 내역을 찾을 수 없습니다."),
+
+    /** 결제를 마친 선점 — 뒤로 가기로 돌아왔다. */
+    SEAT_HOLD_COMPLETED("이미 예매를 마쳤습니다. 내 티켓에서 확인해 주세요.");
 
     private final String message;
 

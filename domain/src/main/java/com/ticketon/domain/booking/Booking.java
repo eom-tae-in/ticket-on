@@ -1,5 +1,6 @@
 package com.ticketon.domain.booking;
 
+import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.pricing.Money;
 import java.time.Instant;
 import java.util.List;
@@ -32,10 +33,12 @@ public final class Booking {
     private final Instant requestedAt;
     private BookingPaymentStatus status;
     private BookingPaymentFailure failure;
+    private ApprovalRequest approvalRequest;
+    private Instant paidAt;
 
     private Booking(Long id, BookingNumber number, long eventId, long audienceAccountId, long seatHoldId, Long bundleProductId,
             BookerAgeGroup ageGroup, List<BookedTicket> tickets, Set<BookingConsentItem> consents, Instant requestedAt,
-            BookingPaymentStatus status, BookingPaymentFailure failure) {
+            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt) {
         this.id = id;
         this.number = Objects.requireNonNull(number, "number");
         this.eventId = eventId;
@@ -48,6 +51,8 @@ public final class Booking {
         this.requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
         this.status = Objects.requireNonNull(status, "status");
         this.failure = failure;
+        this.approvalRequest = approvalRequest;
+        this.paidAt = paidAt;
         if (this.tickets.isEmpty()) {
             throw new IllegalArgumentException("예매 건에는 티켓이 하나 이상 있습니다");
         }
@@ -56,6 +61,12 @@ public final class Booking {
         }
         if ((status == BookingPaymentStatus.FAILED) != (failure != null)) {
             throw new IllegalArgumentException("실패한 까닭은 결제 실패에만 있습니다: " + status + ", " + failure);
+        }
+        if ((status == BookingPaymentStatus.PAID) != (paidAt != null)) {
+            throw new IllegalArgumentException("결제한 시각은 결제 완료에만 있습니다: " + status + ", " + paidAt);
+        }
+        if (approvalRequest == null && (status == BookingPaymentStatus.NEEDS_CONFIRMATION || status == BookingPaymentStatus.PAID)) {
+            throw new IllegalArgumentException("승인을 요청하지 않은 예매 건입니다: " + status);
         }
     }
 
@@ -70,7 +81,7 @@ public final class Booking {
             Set<BookingConsentItem> consents, Instant now) {
         return new Booking(null, number, hold.eventId(), hold.audienceAccountId(), hold.id().orElseThrow(),
                 hold.bundleProductId().isPresent() ? hold.bundleProductId().getAsLong() : null, ageGroup, tickets, consents, now,
-                BookingPaymentStatus.AWAITING_PAYMENT, null);
+                BookingPaymentStatus.AWAITING_PAYMENT, null, null, null);
     }
 
     /**
@@ -81,12 +92,43 @@ public final class Booking {
      */
     public static Booking restore(long id, BookingNumber number, long eventId, long audienceAccountId, long seatHoldId, Long bundleProductId,
             BookerAgeGroup ageGroup, List<BookedTicket> tickets, Set<BookingConsentItem> consents, Instant requestedAt,
-            BookingPaymentStatus status, BookingPaymentFailure failure) {
+            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt) {
         if (id < 1) {
             throw new IllegalArgumentException("예매 건 id는 1 이상이어야 합니다: " + id);
         }
         return new Booking(id, number, eventId, audienceAccountId, seatHoldId, bundleProductId, ageGroup, tickets, consents, requestedAt,
-                status, failure);
+                status, failure, approvalRequest, paidAt);
+    }
+
+    /**
+     * 승인을 요청한다 — 요청하기 전에 저장해 두면 서버가 도중에 멈춰도 결과를 찾아볼 수 있다. 결과를 받을 때까지는 확인 필요다.
+     *
+     * @param paymentKey 결제창이 돌려준 결제 열쇠
+     * @param paid       관객이 결제창에서 인증한 금액
+     * @throws RuleViolationException 금액이 이 예매 건과 다르면({@link BookingErrorCode#PAYMENT_AMOUNT_MISMATCH})
+     * @throws IllegalStateException  결제 대기가 아니면
+     */
+    public void requestApproval(String paymentKey, Money paid, Instant now) {
+        requireStatus(BookingPaymentStatus.AWAITING_PAYMENT);
+        if (!amount().equals(paid)) {
+            throw new RuleViolationException(BookingErrorCode.PAYMENT_AMOUNT_MISMATCH,
+                    "예매 건 " + id + ", 예매 " + amount() + ", 결제창 " + paid);
+        }
+        approvalRequest = new ApprovalRequest(paymentKey, now);
+        status = BookingPaymentStatus.NEEDS_CONFIRMATION;
+    }
+
+    /** 승인됐다. */
+    public void confirmPaid(Instant now) {
+        requireStatus(BookingPaymentStatus.NEEDS_CONFIRMATION);
+        paidAt = Objects.requireNonNull(now, "now");
+        status = BookingPaymentStatus.PAID;
+    }
+
+    private void requireStatus(BookingPaymentStatus required) {
+        if (status != required) {
+            throw new IllegalStateException("결제 상태가 " + required + "여야 합니다: 예매 건 " + id + ", " + status);
+        }
     }
 
     /**
@@ -164,5 +206,31 @@ public final class Booking {
     /** 결제 실패면 그 까닭. */
     public Optional<BookingPaymentFailure> failure() {
         return Optional.ofNullable(failure);
+    }
+
+    /** 승인을 요청한 적이 없으면 비어 있다. */
+    public Optional<ApprovalRequest> approvalRequest() {
+        return Optional.ofNullable(approvalRequest);
+    }
+
+    /** 결제를 마치지 않았으면 비어 있다. */
+    public Optional<Instant> paidAt() {
+        return Optional.ofNullable(paidAt);
+    }
+
+    /**
+     * 승인 요청.
+     *
+     * @param paymentKey  결제 업체의 결제 열쇠 — 환불할 때도 쓴다
+     * @param requestedAt 요청한 시각
+     */
+    public record ApprovalRequest(String paymentKey, Instant requestedAt) {
+
+        public ApprovalRequest {
+            Objects.requireNonNull(requestedAt, "requestedAt");
+            if (paymentKey == null || paymentKey.isBlank()) {
+                throw new IllegalArgumentException("결제 열쇠가 비어 있습니다");
+            }
+        }
     }
 }
