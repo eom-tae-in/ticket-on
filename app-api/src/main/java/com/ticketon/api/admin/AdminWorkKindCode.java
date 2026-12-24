@@ -32,7 +32,10 @@ public enum AdminWorkKindCode {
     FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW),
 
     /** 연기 · 장소 변경 승인 — 대상 id는 신청 id다. 승인 화면에서 승인 · 반려하면 목록에서 빠진다. */
-    EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST);
+    EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST),
+
+    /** 미수금 납부 확인 — 대상 id는 미수금 id다. 납부를 확인하거나 다음 정산에서 빼면 목록에서 빠진다. */
+    RECEIVABLE_PAYMENT(AdminWorkKind.RECEIVABLE_PAYMENT);
 
     private final AdminWorkKind kind;
 
