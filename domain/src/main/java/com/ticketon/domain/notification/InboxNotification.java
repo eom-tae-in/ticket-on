@@ -47,14 +47,14 @@ public final class InboxNotification {
     }
 
     /**
-     * 그 받는 사람에게 보낸 알림을 알림함에 쌓을 한 줄. 관객 계정에 보낸 알림만 쌓는다 — 직접 연락처와 주최자는 비어 있다.
+     * 그 받는 사람에게 보낸 알림을 알림함에 쌓을 한 줄. 관객 계정에 보낸 알림만 쌓는다 — 직접 연락처와 주최자, 광고는 비어 있다.
      *
      * @param sentAt 보낸 시각. 이메일·문자의 성공 여부와 상관없이 남긴다.
      */
     public static Optional<InboxNotification> keptFor(NotificationRecipient recipient, NotificationKind kind,
             NotificationContent content, Instant sentAt) {
         Objects.requireNonNull(recipient, "recipient");
-        if (recipient instanceof NotificationRecipient.AudienceMember member) {
+        if (recipient instanceof NotificationRecipient.AudienceMember member && !kind.isAdvertisement()) {
             return Optional.of(new InboxNotification(null, member.audienceAccountId(), kind, content, sentAt, null));
         }
         return Optional.empty();

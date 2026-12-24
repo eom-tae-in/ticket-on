@@ -444,6 +444,11 @@ public final class AdminOperationRecord {
                 bookingNumber, request.ground().orElseThrow().label(), request.source()), null, request.closedAt().orElseThrow());
     }
 
+    /** 마케팅 발송 기록. */
+    public static AdminOperationRecord marketingMailSent(AccountRef admin, long marketingMailId, String title, int recipients, Instant now) {
+        return of(admin, AdminOperationKind.SEND_MARKETING_MAIL, marketingMailId, "마케팅 발송 — '%s' · %,d명".formatted(title, recipients), null, now);
+    }
+
     /** 주최자 정보 제공 거절 기록. */
     public static AdminOperationRecord informationRequestRejected(AccountRef admin, OrganizerInformationRequest request) {
         return of(admin, AdminOperationKind.REJECT_ORGANIZER_INFORMATION_REQUEST, request.organizerId(), "주최자 정보 제공 거절 — " + request.source(),
