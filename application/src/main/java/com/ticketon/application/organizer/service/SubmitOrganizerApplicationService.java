@@ -1,11 +1,13 @@
 package com.ticketon.application.organizer.service;
 
+import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.organizer.port.in.BusinessItems;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationCommand;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationResult;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationUseCase;
 import com.ticketon.application.organizer.port.out.OrganizerApplicationRepository;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.application.organizer.port.out.StaffBlockRepository;
 import com.ticketon.domain.organizer.BusinessDeclaration;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerApplication;
@@ -28,12 +30,17 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
 
     private final OrganizerRepository organizerRepository;
     private final OrganizerApplicationRepository applicationRepository;
+    private final StaffAccountRepository staffAccountRepository;
+    private final StaffBlockRepository blockRepository;
     private final Clock clock;
 
     public SubmitOrganizerApplicationService(OrganizerRepository organizerRepository,
-            OrganizerApplicationRepository applicationRepository, Clock clock) {
+            OrganizerApplicationRepository applicationRepository, StaffAccountRepository staffAccountRepository,
+            StaffBlockRepository blockRepository, Clock clock) {
         this.organizerRepository = organizerRepository;
         this.applicationRepository = applicationRepository;
+        this.staffAccountRepository = staffAccountRepository;
+        this.blockRepository = blockRepository;
         this.clock = clock;
     }
 
@@ -43,6 +50,8 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
         Instant now = clock.instant();
         long applicantStaffAccountId = command.account().id();
         OrganizerApplicationForm form = formOf(command);
+        StaffBlocks.requireNotBlocked(blockRepository,
+                staffAccountRepository.findById(applicantStaffAccountId).orElseThrow().personalInformation().email());
         OrganizerApplication.requireCanSubmit(applicationRepository.reviewStateOf(applicantStaffAccountId));
 
         Organizer organizer = organizerRepository.add(Organizer.underReview(form.name()));

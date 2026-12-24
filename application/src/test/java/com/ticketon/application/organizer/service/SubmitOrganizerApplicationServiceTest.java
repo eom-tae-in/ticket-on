@@ -50,8 +50,26 @@ class SubmitOrganizerApplicationServiceTest {
 
     private final FakeOrganizerApplicationRepository applicationRepository = new FakeOrganizerApplicationRepository();
 
+    private final FakeStaffAccountRepository staffAccountRepository = new FakeStaffAccountRepository();
+
+    private final FakeStaffBlockRepository blockRepository = new FakeStaffBlockRepository();
+
     private final SubmitOrganizerApplicationService service =
-            new SubmitOrganizerApplicationService(organizerRepository, applicationRepository, clock);
+            new SubmitOrganizerApplicationService(organizerRepository, applicationRepository, staffAccountRepository, blockRepository, clock);
+
+    SubmitOrganizerApplicationServiceTest() {
+        staffAccountRepository.storeActive(JUNGHOON.id(), "박정훈", "조용한고래", "junghoon@example.com");
+        staffAccountRepository.storeActive(DOHYUN.id(), "이도현", "밤의기타", "dohyun@example.com");
+    }
+
+    @Test
+    @DisplayName("영구 정지로 차단된 이메일이면 신청할 수 없다")
+    void blockedStaffCannotApply() {
+        blockRepository.block("junghoon@example.com");
+
+        assertRejected(() -> service.submit(twelveMonths(JUNGHOON)), OrganizerErrorCode.STAFF_BLOCKED);
+        assertThat(organizerRepository.savedOrganizers()).isEmpty();
+    }
 
     @Test
     @DisplayName("신청하면 주최자가 '심사 중'으로 생기고, 신청서는 심사 중으로 그 주최자를 가리킨다")

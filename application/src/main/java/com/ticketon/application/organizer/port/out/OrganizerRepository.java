@@ -97,4 +97,7 @@ public interface OrganizerRepository {
      * @throws IllegalArgumentException 저장 전 주최자이거나 표에 없는 주최자이면
      */
     void saveName(Organizer renamedOrganizer);
+
+    /** 영구 정지한 상태를 저장한다. 주최자 줄을 잠근 뒤 부른다. */
+    void savePermanentSuspension(Organizer suspendedOrganizer);
 }

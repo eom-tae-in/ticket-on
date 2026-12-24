@@ -160,7 +160,11 @@ class SessionCancellationExecutor {
         }
         request.sessionIds().forEach(sessionId -> schedule.cancelSession(sessionId, now));
         EventSchedule saved = scheduleRepository.save(schedule, now);
-        event.reflectSessionCancellation(saved, now);
+        if (request.initiator() == CancellationInitiator.ADMIN) {
+            event.reflectForcedCancellation(saved, now);
+        } else {
+            event.reflectSessionCancellation(saved, now);
+        }
         eventRepository.save(event);
         return saved;
     }

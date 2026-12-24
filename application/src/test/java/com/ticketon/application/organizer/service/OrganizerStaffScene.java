@@ -61,6 +61,7 @@ final class OrganizerStaffScene {
     final FakeOrganizerStaffRepository staffRepository = new FakeOrganizerStaffRepository();
     final FakeStaffInvitationRepository invitationRepository = new FakeStaffInvitationRepository();
     final FakeStaffAccountRepository staffAccountRepository = new FakeStaffAccountRepository(rowLockLog);
+    final FakeStaffBlockRepository blockRepository = new FakeStaffBlockRepository();
     final FakeOwnershipChangeRepository ownershipChangeRepository = new FakeOwnershipChangeRepository();
     final FakeOwnershipClaimRepository ownershipClaimRepository = new FakeOwnershipClaimRepository();
     final FakeOrganizerNameChangeRepository nameChangeRepository = new FakeOrganizerNameChangeRepository();
@@ -105,7 +106,7 @@ final class OrganizerStaffScene {
 
     AcceptStaffInvitationService acceptStaffInvitationService() {
         return new AcceptStaffInvitationService(staffAccountRepository, invitationRepository, organizerRepository,
-                staffRepository, checkStaffPermissionService, recordStaffOperationService, clock);
+                staffRepository, blockRepository, checkStaffPermissionService, recordStaffOperationService, clock);
     }
 
     DeclineStaffInvitationService declineStaffInvitationService() {

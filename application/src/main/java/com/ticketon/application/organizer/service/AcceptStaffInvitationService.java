@@ -12,6 +12,7 @@ import com.ticketon.application.organizer.port.in.RecordStaffOperationUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.application.organizer.port.out.OrganizerStaffRepository;
+import com.ticketon.application.organizer.port.out.StaffBlockRepository;
 import com.ticketon.application.organizer.port.out.StaffInvitationRepository;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.StaffAction;
@@ -53,18 +54,21 @@ public class AcceptStaffInvitationService implements AcceptStaffInvitationUseCas
     private final StaffInvitationRepository invitationRepository;
     private final OrganizerRepository organizerRepository;
     private final OrganizerStaffRepository staffRepository;
+    private final StaffBlockRepository blockRepository;
     private final CheckStaffPermissionUseCase checkStaffPermissionUseCase;
     private final RecordStaffOperationUseCase recordStaffOperationUseCase;
     private final Clock clock;
 
     public AcceptStaffInvitationService(StaffAccountRepository staffAccountRepository,
             StaffInvitationRepository invitationRepository, OrganizerRepository organizerRepository,
-            OrganizerStaffRepository staffRepository, CheckStaffPermissionUseCase checkStaffPermissionUseCase,
+            OrganizerStaffRepository staffRepository, StaffBlockRepository blockRepository,
+            CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, Clock clock) {
         this.staffAccountRepository = staffAccountRepository;
         this.invitationRepository = invitationRepository;
         this.organizerRepository = organizerRepository;
         this.staffRepository = staffRepository;
+        this.blockRepository = blockRepository;
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.clock = clock;
@@ -75,9 +79,11 @@ public class AcceptStaffInvitationService implements AcceptStaffInvitationUseCas
     public AcceptStaffInvitationResult accept(AnswerStaffInvitationCommand command) {
         Instant now = clock.instant();
         AnsweringInvitee invitee = AnsweringInvitee.of(staffAccountRepository, invitationRepository, command);
+        StaffBlocks.requireNotBlocked(blockRepository, invitee.email());
         StaffInvitation invitation = invitee.invitation();
         long organizerId = invitation.organizerId();
-        Organizer organizer = organizerRepository.findById(organizerId)
+        // 영구 정지(주최자 줄 FOR UPDATE)가 운영진을 모두 빼는 사이 들어오지 않게 한다
+        Organizer organizer = organizerRepository.findByIdForKeyShare(organizerId)
                 .orElseThrow(() -> new IllegalStateException("초대가 가리키는 주최자가 없습니다: " + organizerId));
 
         StaffMembership joined = invitation.accept(invitee.staffAccountId(), invitee.email(), organizer,

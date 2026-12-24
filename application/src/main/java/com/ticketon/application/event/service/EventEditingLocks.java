@@ -7,11 +7,14 @@ import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.application.organizer.port.out.OrganizerSuspensionRepository;
 import com.ticketon.application.organizer.service.StaffAccountLocks;
 import com.ticketon.domain.error.NotFoundException;
+import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventSchedule;
+import com.ticketon.domain.organizer.OrganizerErrorCode;
 import java.time.Clock;
 
 /**
@@ -58,6 +61,17 @@ public final class EventEditingLocks {
         organizerRepository.findByIdForKeyShare(organizerId)
                 .orElseThrow(() -> new IllegalStateException("권한을 확인한 주최자가 없습니다: " + organizerId));
         return checkStaffPermissionUseCase.check(query);
+    }
+
+    /**
+     * 정지 중이면 새 행사를 만들지 못한다(docs/01 "정지 4단계"). 정지는 주최자 줄을 잠그고 걸므로 {@link #lockOrganizer} 다음에 부른다.
+     *
+     * @throws RuleViolationException {@link OrganizerErrorCode#ORGANIZER_SUSPENDED}
+     */
+    static void requireNewEventAllowed(OrganizerSuspensionRepository suspensionRepository, StaffPermissionResult permission) {
+        if (suspensionRepository.findActive(permission.organizerId()).isPresent()) {
+            throw new RuleViolationException(OrganizerErrorCode.ORGANIZER_SUSPENDED, "주최자 " + permission.organizerId());
+        }
     }
 
     /**
