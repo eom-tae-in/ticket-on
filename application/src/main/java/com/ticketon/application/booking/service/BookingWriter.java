@@ -69,6 +69,8 @@ class BookingWriter {
     @Transactional
     public OpenedPayment request(EventForSale sale, RequestBookingCommand command) {
         long accountId = command.account().id();
+        // 계정 줄이 먼저다. 회원 탈퇴가 티켓이 없는 것을 확인한 사이에 새 결제를 열지 못한다
+        AudienceAccount audience = audienceAccountRepository.findByIdForUpdate(accountId).orElseThrow();
         SeatHold hold = seatHoldRepository.findByIdForUpdate(command.holdId())
                 .filter(found -> found.audienceAccountId() == accountId && found.replacement().isEmpty())
                 .orElseThrow(() -> new NotFoundException(BookingErrorCode.SEAT_HOLD_NOT_FOUND,
@@ -76,7 +78,6 @@ class BookingWriter {
         Instant now = clock.instant();
         hold.requireReadyToPayAt(now);
         unsettledBookings.closeForRestart(hold, now);
-        AudienceAccount audience = audienceAccountRepository.findById(accountId).orElseThrow();
         requireStillEligible(sale, hold, audience, now);
         sale.consentsFor(hold).requireAllIn(command.agreedConsents());
 

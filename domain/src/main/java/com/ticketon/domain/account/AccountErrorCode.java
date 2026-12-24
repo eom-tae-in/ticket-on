@@ -60,6 +60,12 @@ public enum AccountErrorCode implements ErrorCode {
      */
     AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED("이메일 인증을 마쳐야 로그인할 수 있습니다. 가입할 때 받은 메일의 인증 링크를 열어 주세요."),
 
+    /** 공연 전 티켓이 있는데 탈퇴하려 했다. 자동으로 취소하면 공제로 돈을 잃고, 남겨 두면 QR을 볼 계정이 없다(docs/01 "탈퇴와 주최자 닫기"). 화면은 장수를 함께 보인다. */
+    AUDIENCE_HAS_UPCOMING_TICKETS("공연 전 티켓이 있습니다. 티켓을 취소하거나, 공연이 끝난 뒤 탈퇴할 수 있습니다."),
+
+    /** 결제 결과를 아직 모르는 예매가 있는데 탈퇴하려 했다. 탈퇴한 뒤 결제가 확정되면 볼 사람이 없는 티켓이 생긴다. */
+    AUDIENCE_PAYMENT_IN_PROGRESS("결제가 끝나지 않은 예매가 있습니다. 잠시 뒤 다시 시도해 주세요."),
+
     /** 탈퇴한 계정에는 아무것도 할 수 없다. */
     AUDIENCE_WITHDRAWN("탈퇴한 계정입니다."),
 

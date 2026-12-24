@@ -2,7 +2,6 @@ package com.ticketon.application.account.service;
 
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.account.AudienceAccount;
-import com.ticketon.domain.account.AudienceAccountStatus;
 import com.ticketon.domain.account.AudiencePersonalInformation;
 import com.ticketon.domain.account.EmailAvailability;
 import com.ticketon.domain.account.OAuthProvider;
@@ -15,7 +14,7 @@ import java.time.LocalDateTime;
 
 /**
  * 메모리 관객 계정 저장소에 상태별 계정을 넣는다. 이름은 한서윤, 비밀번호는 {@value #RAW_PASSWORD}다(비밀번호 없는 계정은 빼고).
- * 이용 정지(#125)·탈퇴(#83)는 저장 기능이 아직 없어 계정의 상태를 바꿔 저장소에 바로 넣는다.
+ * 이용 정지(#125)는 저장 기능이 아직 없어 계정의 상태를 바꿔 저장소에 바로 넣는다.
  */
 final class StoredAudienceAccounts {
 
@@ -98,9 +97,8 @@ final class StoredAudienceAccounts {
     long withdrawn(String email, String phoneNumber) {
         long id = active(email, phoneNumber);
         AudienceAccount account = repository.findById(id).orElseThrow();
-        repository.replace(AudienceAccount.restore(id, account.personalInformation(), account.passwordHash().orElse(null),
-                account.signedUpAt(), account.consentRecords(), AudienceAccountStatus.WITHDRAWN,
-                account.emailVerifiedAt().orElse(null), account.suspensions()));
+        account.withdraw(SIGNUP_TIME.plus(Duration.ofDays(1)));
+        repository.replace(account);
         return id;
     }
 }

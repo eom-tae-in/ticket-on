@@ -17,6 +17,7 @@ import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.application.organizer.port.out.OrganizerStaffRepository;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AdminAction;
+import com.ticketon.domain.account.AudienceAccountStatus;
 import com.ticketon.domain.admin.AdminOperationRecord;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.event.EventCorrectionRequest;
@@ -109,8 +110,14 @@ public class HandleEventReportsService implements HandleEventReportsUseCase {
     }
 
     private Report reportOf(EventReport report) {
-        return new Report(report.reason(), report.content().orElse(null), report.receivedAt(),
-                audienceAccountRepository.findById(report.audienceAccountId()).orElseThrow().personalInformation().email().value());
+        return new Report(report.reason(), report.content().orElse(null), report.receivedAt(), reporterEmailOf(report.audienceAccountId()));
+    }
+
+    /** 탈퇴했으면 null이다. */
+    private String reporterEmailOf(long audienceAccountId) {
+        return audienceAccountRepository.findById(audienceAccountId)
+                .filter(account -> account.status() != AudienceAccountStatus.WITHDRAWN)
+                .map(account -> account.personalInformation().email().value()).orElse(null);
     }
 
     private static Session sessionOf(EventSchedule schedule, EventSession session, Target target) {

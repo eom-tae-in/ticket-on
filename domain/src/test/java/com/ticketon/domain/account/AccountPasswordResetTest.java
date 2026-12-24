@@ -61,9 +61,7 @@ class AccountPasswordResetTest {
         @DisplayName("탈퇴한 계정은 할 수 없다")
         void withdrawnAccountCannotReset() {
             AudienceAccount active = AudienceAccountFixtures.activeAccount();
-            AudienceAccount account = AudienceAccount.restore(ACCOUNT_ID, active.personalInformation(),
-                    active.passwordHash().orElse(null), active.signedUpAt(), active.consentRecords(), AudienceAccountStatus.WITHDRAWN,
-                    active.emailVerifiedAt().orElse(null), active.suspensions());
+            AudienceAccount account = AudienceAccount.restoreWithdrawn(ACCOUNT_ID, active.signedUpAt(), active.signedUpAt());
 
             assertThat(account.can(AudienceAction.RESET_PASSWORD)).isFalse();
             assertRejected(() -> account.resetPassword(NEW_PASSWORD_HASH), AccountErrorCode.AUDIENCE_WITHDRAWN);

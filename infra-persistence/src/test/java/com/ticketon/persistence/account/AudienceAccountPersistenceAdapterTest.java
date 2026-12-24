@@ -450,7 +450,7 @@ class AudienceAccountPersistenceAdapterTest {
             markWithdrawn(id);
 
             assertConflict(() -> adapter.savePassword(account), AccountErrorCode.AUDIENCE_NOT_ACTIVE);
-            assertThat(adapter.findById(id).orElseThrow().passwordHash()).contains(PASSWORD_HASH);
+            assertThat(adapter.findById(id).orElseThrow().passwordHash()).isEmpty();
         }
 
         @Test
@@ -561,8 +561,7 @@ class AudienceAccountPersistenceAdapterTest {
             markWithdrawn(id);
 
             assertConflict(() -> adapter.savePhoneNumber(account), AccountErrorCode.AUDIENCE_NOT_ACTIVE);
-            assertThat(dsl.select(AUDIENCE_ACCOUNT.PHONE_NUMBER).from(AUDIENCE_ACCOUNT).fetchSingle().value1())
-                    .isEqualTo("01012345678");
+            assertThat(dsl.select(AUDIENCE_ACCOUNT.PHONE_NUMBER).from(AUDIENCE_ACCOUNT).fetchSingle().value1()).isNull();
         }
 
         @Test
@@ -742,12 +741,17 @@ class AudienceAccountPersistenceAdapterTest {
         return account.id().getAsLong();
     }
 
-    /** 회원 탈퇴(#83)가 만들 상태를 흉내 낸다 — 상태만 바꾼다. */
-    private static void markWithdrawn(long id) {
-        markStatus(id, AudienceAccountStatus.WITHDRAWN);
+    /** 인증을 마치고 탈퇴한다. 인증 전이면 인증부터 한다. */
+    private void markWithdrawn(long id) {
+        AudienceAccount account = adapter.findById(id).orElseThrow();
+        if (!account.isEmailVerified()) {
+            account.verifyEmail(SIGNUP_TIME.plusSeconds(300));
+        }
+        account.withdraw(SIGNUP_TIME.plusSeconds(600));
+        adapter.saveWithdrawal(account);
     }
 
-    /** 아직 저장 기능이 없는 상태(이용 정지 #125, 탈퇴 #83)를 흉내 낸다 — 상태만 바꾼다. */
+    /** 아직 저장 기능이 없는 상태(이용 정지 #125)를 흉내 낸다 — 상태만 바꾼다. */
     private static void markStatus(long id, AudienceAccountStatus status) {
         dsl.update(AUDIENCE_ACCOUNT)
                 .set(AUDIENCE_ACCOUNT.STATUS, status.name())

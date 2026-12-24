@@ -285,8 +285,7 @@ class AudienceAccountSignUpTest {
         @Test
         @DisplayName("탈퇴한 계정은 인증할 수 없다")
         void withdrawnAccountCannotVerify() {
-            AudienceAccount account = AudienceAccount.restore(7, adultPersonalInformation(), PASSWORD_HASH, SIGNUP_TIME,
-                    REQUIRED_ONLY.recordsAt(SIGNUP_TIME), AudienceAccountStatus.WITHDRAWN, null, List.of());
+            AudienceAccount account = AudienceAccount.restoreWithdrawn(7, SIGNUP_TIME, SIGNUP_TIME);
 
             assertRejected(() -> account.verifyEmail(SIGNUP_TIME), AccountErrorCode.AUDIENCE_WITHDRAWN);
         }

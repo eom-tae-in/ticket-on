@@ -26,7 +26,7 @@ public record EventReportsReviewResult(long eventId, String eventTitle, String p
 
     /**
      * @param content       직접 적은 내용. 없으면 null
-     * @param reporterEmail 신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다
+     * @param reporterEmail 신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다. 탈퇴했으면 null
      */
     public record Report(EventReportReason reason, String content, Instant receivedAt, String reporterEmail) {
     }

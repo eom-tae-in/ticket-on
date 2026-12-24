@@ -166,8 +166,7 @@ class AudienceAccountSuspensionTest {
         @Test
         @DisplayName("탈퇴한 계정은 정지도 해제도 하지 않는다")
         void withdrawnAccountCannotBeSuspendedOrLifted() {
-            AudienceAccount withdrawn = restored(AudienceAccountStatus.WITHDRAWN,
-                    List.of(new AudienceSuspension(REASON, SUSPENDED_AT, null)));
+            AudienceAccount withdrawn = AudienceAccount.restoreWithdrawn(7, SIGNUP_TIME, SUSPENDED_AT);
 
             assertRejected(() -> withdrawn.suspend(REASON, LIFTED_AT), AccountErrorCode.AUDIENCE_WITHDRAWN);
             assertRejected(() -> withdrawn.lift(LIFTED_AT), AccountErrorCode.AUDIENCE_WITHDRAWN);
@@ -190,7 +189,7 @@ class AudienceAccountSuspensionTest {
         @DisplayName("인증 대기와 탈퇴는 로그인부터 할 수 없어 아무것도 못 한다")
         void pendingAndWithdrawnCanDoNothing(AudienceAction action) {
             assertThat(newlySignedUpAccount().can(action)).isFalse();
-            assertThat(restored(AudienceAccountStatus.WITHDRAWN, List.of()).can(action)).isFalse();
+            assertThat(AudienceAccount.restoreWithdrawn(7, SIGNUP_TIME, SIGNUP_TIME).can(action)).isFalse();
         }
     }
 
