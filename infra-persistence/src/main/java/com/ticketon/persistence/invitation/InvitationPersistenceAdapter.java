@@ -19,7 +19,7 @@ import java.util.Optional;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
-/** 초대권 저장소(invitation — V38) 어댑터. */
+/** 초대권 저장소(invitation — V39) 어댑터. */
 @Component
 public class InvitationPersistenceAdapter implements InvitationRepository {
 
