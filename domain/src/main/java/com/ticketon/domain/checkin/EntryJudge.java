@@ -73,8 +73,8 @@ public final class EntryJudge {
         return EntryJudgement.alreadyEntered(sessionId, entries.getFirst());
     }
 
-    /** 티켓이 가리키는 회차 중 지금 들어가려는 회차 — 쓸 수 있는 열린 회차, 열린 회차, 오늘 회차(곧 열릴 것 먼저), 다가오는 회차, 마지막 회차 순이다. */
-    private EventSession sessionToEnter(Ticket ticket, Instant now) {
+    /** 티켓이 가리키는 회차 중 지금 들어가려는 회차. 수동 검색이 찾은 표에도 같은 회차를 보인다. 순서는 쓸 수 있는 열린 회차, 열린 회차, 오늘 회차(곧 열릴 것 먼저), 다가오는 회차, 마지막 회차 순이다. */
+    public EventSession sessionToEnter(Ticket ticket, Instant now) {
         List<EventSession> sessions = sessionsOf(ticket);
         Predicate<EventSession> open = session -> isOpen(schedule.timesOf(session), now);
         Predicate<EventSession> usable = session -> !session.isCancelled() && !ticket.isForfeited(session.id().orElseThrow());
