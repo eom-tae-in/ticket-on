@@ -403,6 +403,26 @@ public final class EventSchedule {
                 .toList();
     }
 
+    /** 아직 시작하지 않은 회차 — 취소되지 않았고 시작 시각 전이다. 날짜 순. 행사 취소가 이 회차들을 취소한다(docs/04 "행사 취소"). */
+    public List<EventSession> unstartedSessions(Instant now) {
+        Objects.requireNonNull(now, "now");
+        return sessions().stream()
+                .filter(session -> !session.isCancelled())
+                .filter(session -> now.isBefore(timesOf(session).startsAt()))
+                .toList();
+    }
+
+    /**
+     * 회차를 취소한다 — 회차 줄은 일정에 그대로 남고 취소 시각만 붙는다. 취소할 수 있는 회차인지(시작 전, 취소 전)와 티켓의 환불 · 배상은 회차 취소가 보고
+     * 처리한다({@code domain.eventchange}). 행사 상태는 그 뒤 {@link Event#reflectSessionCancellation}이 정한다.
+     *
+     * @throws NotFoundException     일정에 없는 회차면({@link EventErrorCode#SESSION_NOT_FOUND})
+     * @throws IllegalStateException 이미 취소된 회차면
+     */
+    public void cancelSession(long sessionId, Instant now) {
+        session(sessionId).cancel(now);
+    }
+
     /**
      * 행사의 판매 종료 시각 — 마지막 회차의 예매 종료 시각(docs/04 "판매 중 → 판매 종료 — 마지막 회차의 예매 종료 시각"). 마지막 회차가 없으면
      * 비어 있다.

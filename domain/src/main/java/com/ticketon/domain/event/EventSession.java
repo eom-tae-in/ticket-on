@@ -27,7 +27,7 @@ public final class EventSession {
     private TimedSessionTime time;
     private SessionPerformers performers;
     private SessionPriceAdjustment priceAdjustment;
-    private final Instant cancelledAt;
+    private Instant cancelledAt;
 
     private EventSession(Long id, TimedSessionTime time, SessionPerformers performers, SessionPriceAdjustment priceAdjustment,
             Instant cancelledAt) {
@@ -85,6 +85,14 @@ public final class EventSession {
     /** 취소된 회차인지. */
     public boolean isCancelled() {
         return cancelledAt != null;
+    }
+
+    /** 회차를 취소한다. 취소는 되돌리지 않는다. */
+    void cancel(Instant now) {
+        if (cancelledAt != null) {
+            throw new IllegalStateException("이미 취소된 회차입니다: " + id);
+        }
+        cancelledAt = Objects.requireNonNull(now, "now");
     }
 
     /** 취소 시각. 취소되지 않았으면 비어 있다. */
