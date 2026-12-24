@@ -85,7 +85,7 @@ class BookingRequestIntegrationTest extends SeatHoldTestSupport {
         Browser seoyeon = audience();
         long hold = holdSeats(seoyeon, 1);
         requestPayment(seoyeon, hold, null, 201);
-        jdbcTemplate.update("UPDATE booking SET status = 'NEEDS_CONFIRMATION' WHERE seat_hold_id = ?", hold);
+        leaveUnconfirmed(hold);
 
         assertThat(requestPayment(seoyeon, hold, null, 409).get("code").asString()).isEqualTo("PAYMENT_BEING_CONFIRMED");
     }
@@ -178,21 +178,6 @@ class BookingRequestIntegrationTest extends SeatHoldTestSupport {
         assertThat(requestPayment(seoyeon, hold, null, 201).get("amount").asLong()).isEqualTo(54_000);
         assertThat(jdbcTemplate.queryForList("SELECT session_id FROM booking_ticket_session WHERE event_id = ? AND price = 30000 ORDER BY position",
                 Long.class, eventId)).containsExactly(saturday, sunday);
-    }
-
-    /** 앞에서부터 좌석을 그만큼 고른 토요일 선점. */
-    private long holdSeats(Browser audience, int count) throws Exception {
-        long hold = start(audience, saturday).get("holdId").asLong();
-        for (long seat : seats.subList(0, count)) {
-            audience.send("PUT", seatPath(hold, seat), null, 200);
-        }
-        return hold;
-    }
-
-    private void issueCoupon(String code, int percent, int usageLimit) throws Exception {
-        junghoon.send("POST", eventPath + "/coupons", Map.of("code", code, "discount", Map.of("method", "RATE", "value", percent), "usageLimit",
-                usageLimit, "onePerPerson", true, "validity", Map.of("startsAt", "2026-01-01T00:00:00+09:00", "endsAt",
-                        "2027-05-01T00:00:00+09:00")), 201);
     }
 
     private static String formPath(long holdId) {
