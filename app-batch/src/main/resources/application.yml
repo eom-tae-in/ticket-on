@@ -19,3 +19,12 @@ ticketon:
     local:
       directory: ${LOCAL_STORAGE_DIRECTORY:${user.home}/.ticket-on/storage}
       public-base-url: ${LOCAL_STORAGE_PUBLIC_BASE_URL:http://localhost:8080/api/public/files}
+  # 결제 — 토스페이먼츠(docs/16, infra-payment). 시크릿 키는 환경 변수로만 받는다(.env.example). 비어 있으면 토스가 요청을 거절해 결제가 실패한다
+  payment:
+    toss:
+      # 키 없이 개발할 때는 가짜 결제 서버(tools/fake-toss)의 주소를 넣는다
+      api-base-url: ${TOSS_API_BASE_URL:https://api.tosspayments.com}
+      secret-key: ${TOSS_SECRET_KEY:}
+      # 넘으면 실패가 아니라 '응답 없음'으로 다룬다. 카드사 승인이 늦을 수 있어 응답은 넉넉히 기다린다
+      connect-timeout: 3s
+      read-timeout: 30s

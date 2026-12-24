@@ -24,6 +24,7 @@ infra-message/        나가는 어댑터 · 문자·이메일
 infra-storage/        나가는 어댑터 · 파일
 common/               순수 유틸만
 build-logic/          공통 빌드 설정 (convention 플러그인)
+tools/fake-toss/      가짜 결제 서버 — 토스 키 없이 로컬에서 결제 흐름을 볼 때만
 docs/                 기획 문서
 ```
 
