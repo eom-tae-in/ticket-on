@@ -104,7 +104,16 @@ public enum BookingErrorCode implements ErrorCode {
     BOOKING_NOT_FOUND("예매 내역을 찾을 수 없습니다."),
 
     /** 결제를 마친 선점 — 뒤로 가기로 돌아왔다. */
-    SEAT_HOLD_COMPLETED("이미 예매를 마쳤습니다. 내 티켓에서 확인해 주세요.");
+    SEAT_HOLD_COMPLETED("이미 예매를 마쳤습니다. 내 티켓에서 확인해 주세요."),
+
+    /** 이미 취소된 티켓을 다시 취소하려 했다 — 다른 화면에서 먼저 취소했거나 회차가 취소됐다. */
+    TICKET_CANCELLED_ALREADY("이미 취소된 티켓입니다."),
+
+    /** 입장 기록이 있는 티켓을 취소하려 했다 — 묶음권은 첫날만 입장했어도 전체 취소가 막힌다(docs/08 "취소 마감"). */
+    CANCELLATION_AFTER_ENTRY("이미 입장한 티켓은 취소할 수 없습니다."),
+
+    /** 취소 마감이 지났다 — 회차형은 회차 시작, 종일형은 전날 자정이다(docs/08 "취소 마감"). */
+    CANCELLATION_CLOSED("취소할 수 있는 기한이 지났습니다.");
 
     private final String message;
 
