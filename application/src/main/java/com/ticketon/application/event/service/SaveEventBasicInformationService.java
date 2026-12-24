@@ -17,10 +17,13 @@ import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventBasicInformation;
 import com.ticketon.domain.event.EventChangeHistory;
+import com.ticketon.domain.event.EventChangeHistoryVersion;
+import com.ticketon.domain.event.NoticeableChange;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -51,13 +54,14 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
     private final EventCategoryRepository categoryRepository;
     private final EventPosterStoragePort posterStorage;
     private final EventChangeHistoryRecorder historyRecorder;
+    private final EventChangeNotices changeNotices;
     private final Clock clock;
 
     public SaveEventBasicInformationService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
             OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
             EventCategoryRepository categoryRepository, EventPosterStoragePort posterStorage, EventChangeHistoryRecorder historyRecorder,
-            Clock clock) {
+            EventChangeNotices changeNotices, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -67,6 +71,7 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
         this.categoryRepository = categoryRepository;
         this.posterStorage = posterStorage;
         this.historyRecorder = historyRecorder;
+        this.changeNotices = changeNotices;
         this.clock = clock;
     }
 
@@ -82,8 +87,12 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
         EventBasicInformation before = event.basicInformation();
 
         if (event.saveBasicInformationStep(basicInformation, now)) {
+            List<EventChangeHistoryVersion> versions = EventChangeHistory.basicInformationVersions(event, before);
+            List<NoticeableChange> changes = NoticeableChange.of(versions);
+            List<Long> recipients = changeNotices.recipientsOf(command.eventId(), changes, command.changeNotice());
             eventRepository.save(event);
-            historyRecorder.record(permission, command.eventId(), EventChangeHistory.basicInformationVersions(event, before), now);
+            historyRecorder.record(permission, command.eventId(), versions, !recipients.isEmpty(), now);
+            changeNotices.send(event, changes, recipients);
             recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                     command.eventId(), OPERATION_SUMMARY, now));
         }

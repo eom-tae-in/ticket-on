@@ -3,6 +3,7 @@ package com.ticketon.application.event.service;
 import com.ticketon.application.event.port.out.EventChangeHistoryRepository;
 import com.ticketon.domain.event.EventChangeAuthor;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
+import com.ticketon.domain.event.NoticeableChange;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -55,7 +56,8 @@ final class FakeEventChangeHistoryRepository implements EventChangeHistoryReposi
     }
 
     @Override
-    public void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, Instant changedAt) {
+    public void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, boolean noticeSent,
+            Instant changedAt) {
         Set<String> items = new HashSet<>();
         versions.forEach(version -> {
             if (!items.add(version.target() + ":" + version.sessionId())) {
@@ -64,7 +66,8 @@ final class FakeEventChangeHistoryRepository implements EventChangeHistoryReposi
         });
         for (EventChangeHistoryVersion version : versions) {
             rows.replaceAll(row -> row.isSameItem(eventId, version) && row.validUntil() == null ? row.closedAt(changedAt) : row);
-            rows.add(new StoredVersion(nextId++, eventId, version, changedAt, null, author, false));
+            rows.add(new StoredVersion(nextId++, eventId, version, changedAt, null, author,
+                    noticeSent && NoticeableChange.recordsNotice(version.target())));
         }
     }
 

@@ -7,12 +7,14 @@ import static com.ticketon.application.event.service.EventWizardScene.YEOREUM;
 import static com.ticketon.application.event.service.EventWizardScene.acting;
 import static com.ticketon.application.event.service.EventWizardScene.springPlayItems;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.ticketon.application.event.port.in.AddSeatBlockCommand;
 import com.ticketon.application.event.port.in.AddTimedSessionCommand;
+import com.ticketon.application.event.port.in.ChangeNoticeRequiredException;
 import com.ticketon.application.event.port.in.ChangeSessionPerformersCommand;
 import com.ticketon.application.event.port.in.ChooseSessionModeCommand;
 import com.ticketon.application.event.port.in.CreateEventCommand;
@@ -32,6 +34,7 @@ import com.ticketon.domain.event.BlockAngle;
 import com.ticketon.domain.event.BlockName;
 import com.ticketon.domain.event.BlockSize;
 import com.ticketon.domain.event.CanvasPoint;
+import com.ticketon.domain.event.ChangeNoticeDecision;
 import com.ticketon.domain.event.EventChangeHistoryTarget;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
 import com.ticketon.domain.event.EventPoster;
@@ -393,6 +396,40 @@ class EventChangeHistoryRecordingTest {
 
             assertThat(scene.floorPlanRepository.findByEventId(springPlay).block(blockId).name().value()).isEqualTo("1층");
             assertThat(scene.historyRepository.versionsOf(springPlay)).hasSize(7);
+        }
+    }
+
+    @Nested
+    @DisplayName("예매자가 있는 행사의 포스터 (docs/04 \"예매자에게 알리기\")")
+    class PosterNotice {
+
+        private void upload(ChangeNoticeDecision decision) {
+            SimulatedTransaction.run(() -> uploadService.upload(new UploadEventPosterCommand(acting(JUNGHOON, scene.twelveMonths),
+                    springPlay, EventPosterImage.of("image/jpeg", TestImages.jpeg(300, 400)), decision)));
+        }
+
+        @Test
+        @DisplayName("고르지 않으면 파일도 저장하지 않고 지금 포스터의 주소를 비교로 준다. 알리기를 고르면 예매자마다 보내고 이력에 남긴다")
+        void asksThenNotifies() {
+            startSalesByPlanner();
+            scene.audience.audience = List.of(71L, 72L);
+
+            assertThatExceptionOfType(ChangeNoticeRequiredException.class).isThrownBy(() -> upload(null)).satisfies(asked -> {
+                assertThat(asked.audienceCount()).isEqualTo(2);
+                assertThat(asked.changes()).singleElement().satisfies(change -> {
+                    assertThat(change.before()).endsWith(DRAFT_POSTER_TOKEN + ".jpg");
+                    assertThat(change.after()).isNull();
+                });
+            });
+            assertThat(scene.posterStorage.storedKeys()).containsExactly(DRAFT_POSTER_TOKEN + ".jpg");
+
+            upload(ChangeNoticeDecision.NOTIFY);
+
+            assertThat(scene.sendNotificationUseCase.sentCommands())
+                    .allMatch(command -> command.kind() == NotificationKind.EVENT_INFORMATION_CHANGED)
+                    .extracting(SendNotificationCommand::recipient)
+                    .containsExactly(NotificationRecipient.audience(71), NotificationRecipient.audience(72));
+            assertThat(versionsOf(EventChangeHistoryTarget.POSTER)).last().satisfies(stored -> assertThat(stored.noticeSent()).isTrue());
         }
     }
 

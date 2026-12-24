@@ -4,6 +4,7 @@ import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.event.port.in.RenameSeatBlockCommand;
 import com.ticketon.application.event.port.in.RenameSeatBlockUseCase;
 import com.ticketon.application.event.port.in.SeatBlockResult;
+import com.ticketon.application.event.port.out.EventAudiencePort;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
@@ -16,10 +17,12 @@ import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.event.BlockName;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.FloorPlan;
+import com.ticketon.domain.event.NoticeableChange;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,12 +44,14 @@ public class RenameSeatBlockService implements RenameSeatBlockUseCase {
     private final EventRepository eventRepository;
     private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
+    private final EventAudiencePort audiencePort;
+    private final EventChangeNotices changeNotices;
     private final Clock clock;
 
     public RenameSeatBlockService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
             OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
-            FloorPlanRepository floorPlanRepository, Clock clock) {
+            FloorPlanRepository floorPlanRepository, EventAudiencePort audiencePort, EventChangeNotices changeNotices, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -54,6 +59,8 @@ public class RenameSeatBlockService implements RenameSeatBlockUseCase {
         this.eventRepository = eventRepository;
         this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
+        this.audiencePort = audiencePort;
+        this.changeNotices = changeNotices;
         this.clock = clock;
     }
 
@@ -65,19 +72,30 @@ public class RenameSeatBlockService implements RenameSeatBlockUseCase {
     @Override
     @Transactional
     public SeatBlockResult rename(RenameSeatBlockCommand command) {
-        Instant now = clock.instant();
         StaffPermissionResult permission = lockOrganizer(new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
         Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
+        Instant now = clock.instant();
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
         BlockName before = floorPlan.block(command.blockId()).name();
 
         if (event.renameBlock(floorPlan, command.blockId(), command.name(), now)) {
+            BlockName after = floorPlan.block(command.blockId()).name();
+            List<NoticeableChange> changes = noticeableChanges(command, before, after);
+            List<Long> recipients = changeNotices.recipientsOf(command.eventId(), changes, command.changeNotice());
             floorPlanRepository.save(floorPlan, now);
             eventRepository.save(event);
             recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
-                    command.eventId(), operationSummary(before, floorPlan.block(command.blockId()).name()), now));
+                    command.eventId(), operationSummary(before, after), now));
+            changeNotices.send(event, changes, recipients);
         }
         return FloorPlanResults.of(floorPlan.block(command.blockId()));
+    }
+
+    /** 팔린 좌석이 있는 블록만 알릴 거리다. 이력은 남기지 않는다. */
+    private List<NoticeableChange> noticeableChanges(RenameSeatBlockCommand command, BlockName before, BlockName after) {
+        return audiencePort.hasSoldSeat(command.eventId(), command.blockId())
+                ? List.of(NoticeableChange.ofBlockName(before, after))
+                : List.of();
     }
 
     private StaffPermissionResult lockOrganizer(CheckStaffPermissionQuery query) {

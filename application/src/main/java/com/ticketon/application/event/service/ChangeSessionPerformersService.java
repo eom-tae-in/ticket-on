@@ -52,7 +52,8 @@ public class ChangeSessionPerformersService implements ChangeSessionPerformersUs
         EventScheduleResult saved = editing.saveChanged(locked, schedule, placementsBefore,
                 operationSummary(ScheduleResults.sessionLabel(schedule, command.sessionId())));
         historyRecorder.record(locked.permission(), command.eventId(),
-                EventChangeHistory.performersVersion(event, schedule, command.sessionId(), before).stream().toList(), locked.now());
+                EventChangeHistory.performersVersion(event, schedule, command.sessionId(), before).stream().toList(), false,
+                locked.now());
         return saved;
     }
 }

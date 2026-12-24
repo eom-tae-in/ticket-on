@@ -47,9 +47,11 @@ class EventChangeHistoryRecorder {
      * 하지 않는다.
      *
      * @param permission 잠근 뒤 다시 확인한 권한 — 바꾼 운영진과 그때의 역할
+     * @param noticeSent 예매자에게 알렸는지. 알릴 수 있는 칸(제목 · 소개 · 포스터)에만 적힌다
      * @param changedAt  바꾼 순간 — 그 흐름의 지금 시각
      */
-    void record(StaffPermissionResult permission, long eventId, List<EventChangeHistoryVersion> versions, Instant changedAt) {
+    void record(StaffPermissionResult permission, long eventId, List<EventChangeHistoryVersion> versions, boolean noticeSent,
+            Instant changedAt) {
         Objects.requireNonNull(permission, "permission");
         Objects.requireNonNull(versions, "versions");
         Objects.requireNonNull(changedAt, "changedAt");
@@ -57,7 +59,7 @@ class EventChangeHistoryRecorder {
             return;
         }
         EventChangeAuthor author = authorOf(permission);
-        historyRepository.add(eventId, versions, author, changedAt);
+        historyRepository.add(eventId, versions, author, noticeSent, changedAt);
         versions.stream()
                 .filter(version -> EventChangeHistory.notifiesOwner(version, permission.role()))
                 .forEach(titleChange -> sendNotificationUseCase.send(EventTitleChangedByOperatorNotice.commandFor(
