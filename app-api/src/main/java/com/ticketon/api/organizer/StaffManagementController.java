@@ -2,6 +2,8 @@ package com.ticketon.api.organizer;
 
 import com.ticketon.api.security.CurrentStaff;
 import com.ticketon.application.organizer.port.in.ActingStaff;
+import com.ticketon.application.organizer.port.in.CancelStaffInvitationCommand;
+import com.ticketon.application.organizer.port.in.CancelStaffInvitationUseCase;
 import com.ticketon.application.organizer.port.in.GetStaffListQuery;
 import com.ticketon.application.organizer.port.in.GetStaffListUseCase;
 import com.ticketon.application.organizer.port.in.InviteOperatorUseCase;
@@ -31,7 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
  */
 @RestController
 @RequestMapping("/api/organizer/organizers/{organizerId}")
-@Tag(name = "운영진 관리", description = "운영진 목록 · 운영자 초대 · 내보내기 · 소유자 넘기기 · 소유자 이전 신청 · 이 주최자에서 나가기 "
+@Tag(name = "운영진 관리", description = "운영진 목록 · 운영자 초대와 취소 · 내보내기 · 소유자 넘기기 · 소유자 이전 신청 · 이 주최자에서 나가기 "
         + "(docs/01 \"운영자 초대\", \"권한 두 가지\", \"소유자 넘기기\", docs/13 \"운영진 관리\")")
 public class StaffManagementController {
 
@@ -39,16 +41,19 @@ public class StaffManagementController {
 
     private final GetStaffListUseCase getStaffListUseCase;
     private final InviteOperatorUseCase inviteOperatorUseCase;
+    private final CancelStaffInvitationUseCase cancelStaffInvitationUseCase;
     private final RemoveOperatorUseCase removeOperatorUseCase;
     private final LeaveOrganizerUseCase leaveOrganizerUseCase;
     private final TransferOwnershipUseCase transferOwnershipUseCase;
     private final SubmitOwnershipClaimUseCase submitOwnershipClaimUseCase;
 
     public StaffManagementController(GetStaffListUseCase getStaffListUseCase, InviteOperatorUseCase inviteOperatorUseCase,
-            RemoveOperatorUseCase removeOperatorUseCase, LeaveOrganizerUseCase leaveOrganizerUseCase,
-            TransferOwnershipUseCase transferOwnershipUseCase, SubmitOwnershipClaimUseCase submitOwnershipClaimUseCase) {
+            CancelStaffInvitationUseCase cancelStaffInvitationUseCase, RemoveOperatorUseCase removeOperatorUseCase,
+            LeaveOrganizerUseCase leaveOrganizerUseCase, TransferOwnershipUseCase transferOwnershipUseCase,
+            SubmitOwnershipClaimUseCase submitOwnershipClaimUseCase) {
         this.getStaffListUseCase = getStaffListUseCase;
         this.inviteOperatorUseCase = inviteOperatorUseCase;
+        this.cancelStaffInvitationUseCase = cancelStaffInvitationUseCase;
         this.removeOperatorUseCase = removeOperatorUseCase;
         this.leaveOrganizerUseCase = leaveOrganizerUseCase;
         this.transferOwnershipUseCase = transferOwnershipUseCase;
@@ -56,7 +61,7 @@ public class StaffManagementController {
     }
 
     @Operation(summary = "운영진 목록", description = "그 주최자의 지금 운영진(소유자 · 운영자)을 닉네임 · 역할 · 소속 일시와 함께 돌려준다. "
-            + "운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(나갔거나 내보내졌으면, 없는 주최자도) 403 NOT_ORGANIZER_STAFF, "
+            + "운영진 누구나 본다. 운영진의 이메일과 답을 기다리는 초대는 소유자가 볼 때만 담긴다. 그 주최자에 지금 소속된 운영진이 아니면(나갔거나 내보내졌으면, 없는 주최자도) 403 NOT_ORGANIZER_STAFF, "
             + "활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE.")
     @GetMapping("/staff")
     public StaffListResponse staff(@CurrentStaff ActingStaff actingStaff) {
@@ -73,6 +78,17 @@ public class StaffManagementController {
     public StaffInvitationResponse invite(@CurrentStaff ActingStaff actingStaff,
             @Valid @RequestBody InviteOperatorRequest request) {
         return StaffInvitationResponse.from(inviteOperatorUseCase.invite(request.toCommand(actingStaff)));
+    }
+
+    @Operation(summary = "운영자 초대 취소", description = "소유자가 답을 기다리는 초대를 취소한다. 받은 사람의 받은 초대에서 사라지고(메일은 "
+            + "가지 않는다), 같은 이메일로 바로 다시 초대할 수 있다. 운영자가 취소하면 403 OWNER_ONLY_ACTION, 없는 초대이거나 다른 주최자의 "
+            + "초대면 404 STAFF_INVITATION_NOT_FOUND, 이미 답했으면 409 STAFF_INVITATION_ALREADY_ANSWERED, 유효 기간이 지났거나 이미 "
+            + "취소했으면 409 STAFF_INVITATION_EXPIRED. 운영진 조작 기록에 남는다.")
+    @PostMapping("/staff-invitations/{invitationId}/cancellation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void cancelInvitation(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long invitationId) {
+        cancelStaffInvitationUseCase.cancel(new CancelStaffInvitationCommand(actingStaff, invitationId));
     }
 
     @Operation(summary = "운영자 내보내기", description = "소유자가 운영자를 내보낸다. 그 사람의 소속이 끝나고(소속 이력은 남는다) 그 사람에게 "

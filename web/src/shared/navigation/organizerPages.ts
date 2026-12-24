@@ -3,6 +3,33 @@ export function eventsPage(organizerId: number | string): string {
   return `/organizer/${organizerId}/events`;
 }
 
+/** 그 주최자의 운영진 */
+export function staffPage(organizerId: number | string): string {
+  return `/organizer/${organizerId}/staff`;
+}
+
+/** 소유자와 연락이 끊겼을 때 운영자가 내는 신청 */
+export function ownershipClaimPage(organizerId: number | string): string {
+  return `${staffPage(organizerId)}/ownership-claim`;
+}
+
+/** 주최자 페이지에 보이는 소개 · SNS · 로고 고치기 */
+export function publicProfilePage(organizerId: number | string): string {
+  return `/organizer/${organizerId}/public-profile`;
+}
+
+/** 주최자명 · 사업자 정보 · 정산 계좌 · 닫기 — 소유자만 */
+export function organizerSettingsPage(organizerId: number | string): string {
+  return `/organizer/${organizerId}/settings`;
+}
+
+/** 내 프로필. 주최자를 고른 채 들어오면 왼쪽 메뉴를 그대로 둔다 */
+export const MY_PROFILE_PAGE = "/organizer/me";
+
+export function myProfilePage(organizerId?: number | string): string {
+  return organizerId === undefined ? MY_PROFILE_PAGE : `${MY_PROFILE_PAGE}?organizer=${organizerId}`;
+}
+
 /** 그 행사의 예매 현황 — 판매를 시작한 행사의 첫 화면 */
 export function bookingStatusPage(organizerId: number | string, eventId: number | string): string {
   return `${eventsPage(organizerId)}/${eventId}`;

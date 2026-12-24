@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.organizer.port.in.AcceptStaffInvitationUseCase;
+import com.ticketon.application.organizer.port.in.CancelStaffInvitationUseCase;
 import com.ticketon.application.organizer.port.in.DeclineStaffInvitationUseCase;
 import com.ticketon.application.organizer.port.in.GetStaffListUseCase;
 import com.ticketon.application.organizer.port.in.InviteOperatorUseCase;
@@ -48,6 +49,9 @@ class StaffManagementApiDocsTest {
 
     @MockitoBean
     private InviteOperatorUseCase inviteOperatorUseCase;
+
+    @MockitoBean
+    private CancelStaffInvitationUseCase cancelStaffInvitationUseCase;
 
     @MockitoBean
     private RemoveOperatorUseCase removeOperatorUseCase;
@@ -99,13 +103,26 @@ class StaffManagementApiDocsTest {
     }
 
     @Test
-    @DisplayName("운영진 목록은 운영진마다 계정 id · 닉네임 · 역할 · 소속 일시를 돌려준다")
+    @DisplayName("초대 취소는 경로의 organizerId · invitationId만 받고 본문 없이 204다")
+    void cancelInvitationOperation() throws Exception {
+        String cancellationPath = ORGANIZER_PATH + "/staff-invitations/{invitationId}/cancellation']";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(cancellationPath + ".post.parameters[*].name",
+                        containsInAnyOrder("organizerId", "invitationId")))
+                .andExpect(jsonPath(cancellationPath + ".post.responses['204']").exists())
+                .andExpect(jsonPath(cancellationPath + ".post.requestBody").doesNotExist());
+    }
+
+    @Test
+    @DisplayName("운영진 목록은 운영진마다 계정 id · 닉네임 · 역할 · 소속 일시와(이메일은 없을 수 있다) 답을 기다리는 초대를 돌려준다")
     void staffListOperation() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath(ORGANIZER_PATH + "/staff'].get.responses['200']"
                         + ".content['application/json'].schema['$ref']").value("#/components/schemas/StaffListResponse"))
-                .andExpect(jsonPath("$.components.schemas.StaffListResponse.required", containsInAnyOrder("members")))
+                .andExpect(jsonPath("$.components.schemas.StaffListResponse.required",
+                        containsInAnyOrder("members", "invitations")))
                 .andExpect(jsonPath("$.components.schemas.StaffMember.required", containsInAnyOrder(
                         "staffAccountId", "nickname", "role", "since")))
                 .andExpect(jsonPath("$.components.schemas.StaffMember.properties.role.enum",

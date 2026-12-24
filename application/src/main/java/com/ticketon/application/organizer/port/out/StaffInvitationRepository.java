@@ -48,6 +48,14 @@ public interface StaffInvitationRepository {
     void saveReinvitation(StaffInvitation reinvitedInvitation);
 
     /**
+     * 취소한 초대의 유효 기간 끝을 저장한다. 표에서 아직 답을 기다리고 유효할 때만 바꾼다.
+     *
+     * @param cancelledInvitation {@link StaffInvitation#cancel}로 취소한 저장된 초대
+     * @throws ConflictException 그 사이 받은 사람이 먼저 답했으면({@code STAFF_INVITATION_ALREADY_ANSWERED})
+     */
+    void saveCancellation(StaffInvitation cancelledInvitation);
+
+    /**
      * 수락·거절한 초대의 상태와 답한 일시 · 사람을 저장한다. 표에서 아직 답을 기다릴 때만 바꾼다.
      *
      * @param answeredInvitation {@link StaffInvitation#accept} 또는 {@link StaffInvitation#decline}으로 답한 저장된 초대

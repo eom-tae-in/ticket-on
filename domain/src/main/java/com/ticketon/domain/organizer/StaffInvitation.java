@@ -27,6 +27,7 @@ import java.util.OptionalLong;
  *       아직 주최자 쪽 로그인이 없는 사람에게도 보낸다 — 받은 사람이 그 이메일로 로그인을 만들어 답한다.</li>
  *   <li><b>유효 기간</b> — 보낸 때부터 {@link TimePolicy#STAFF_INVITATION_VALIDITY}. 끝나는 일시 그 순간부터 답할 수
  *       없다. 만료는 상태로 저장하지 않고 시각으로 계산한다({@link #isExpiredAt}).</li>
+ *   <li><b>소유자는 답을 기다리는 초대를 취소할 수 있다</b>({@link #cancel}).</li>
  *   <li><b>한 번만 답한다.</b> 수락하거나 거절한 초대에는 다시 답할 수 없다.</li>
  *   <li><b>운영자는 심사를 받지 않는다.</b> 수락하면 바로 운영자 소속이 시작된다({@link OrganizerStaff#addOperator}).</li>
  * </ul>
@@ -196,6 +197,26 @@ public final class StaffInvitation {
         requireAddressedTo(email);
         requireAwaitingAnswer(now);
         answer(StaffInvitationStatus.DECLINED, staffAccountId, now);
+    }
+
+    /**
+     * 답을 기다리는 초대를 소유자가 취소한다 — 유효 기간을 지금으로 끝낸다. 받은 사람은 유효 기간이 지난 초대와 똑같이 답할 수 없고, 소유자는
+     * 같은 이메일로 다시 초대할 수 있다({@link #reinvite}).
+     *
+     * @param staff                    초대한 주최자의 운영진 명단
+     * @param cancelledByStaffAccountId 취소하는 사람 — 그 주최자의 소유자
+     * @throws PermissionDeniedException 취소하는 사람이 그 주최자의 소유자가 아니면
+     * @throws RuleViolationException    이미 답했거나({@link OrganizerErrorCode#STAFF_INVITATION_ALREADY_ANSWERED}), 유효 기간이 이미
+     *                                   지났으면({@link OrganizerErrorCode#STAFF_INVITATION_EXPIRED})
+     * @throws IllegalArgumentException  다른 주최자의 명단이면
+     */
+    public void cancel(OrganizerStaff staff, long cancelledByStaffAccountId, Instant now) {
+        Objects.requireNonNull(staff, "staff");
+        Objects.requireNonNull(now, "now");
+        requireSameOrganizer(staff.organizerId());
+        staff.requirePermission(cancelledByStaffAccountId, StaffAction.INVITE_STAFF);
+        requireAwaitingAnswer(now);
+        this.expiresAt = now;
     }
 
     /** 그 이메일로 온 초대인지 — 대소문자를 가리지 않는다. */

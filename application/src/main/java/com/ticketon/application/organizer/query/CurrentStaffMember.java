@@ -10,13 +10,15 @@ import java.util.Objects;
  *
  * @param staffAccountId 운영진 계정 id — 내보낼 사람을 가리킬 때 쓴다
  * @param nickname       지금 닉네임
+ * @param email          운영진 로그인 이메일 — 소유자에게만 보인다
  * @param role           그 주최자에서의 역할
  * @param since          지금 역할로 소속된 일시
  */
-public record CurrentStaffMember(long staffAccountId, String nickname, StaffRole role, Instant since) {
+public record CurrentStaffMember(long staffAccountId, String nickname, String email, StaffRole role, Instant since) {
 
     public CurrentStaffMember {
         Objects.requireNonNull(nickname, "nickname");
+        Objects.requireNonNull(email, "email");
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(since, "since");
     }

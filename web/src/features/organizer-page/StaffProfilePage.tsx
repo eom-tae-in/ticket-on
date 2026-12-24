@@ -2,6 +2,7 @@ import { Building2 } from "lucide-react";
 import type { Metadata } from "next";
 import { PageSection } from "@/shared/layout/PageSection";
 import { PageUnavailable } from "@/shared/layout/PageUnavailable";
+import { recentFirst, yearsOf } from "@/shared/organizer/participation";
 import { organizerPageHref } from "@/shared/organizer/publicPages";
 import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
 import { Badge } from "@/shared/ui/Badge";
@@ -9,8 +10,6 @@ import { InitialAvatar } from "@/shared/ui/InitialAvatar";
 import { LinkRow } from "@/shared/ui/LinkRow";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { loadStaffProfile, type StaffProfile } from "./loadPages";
-
-type Participation = StaffProfile["participatedOrganizers"][number];
 
 const NOT_FOUND = "운영진을 찾을 수 없습니다";
 
@@ -59,18 +58,4 @@ export function StaffProfileView({ profile }: { profile: StaffProfile }) {
       </PageSection>
     </main>
   );
-}
-
-/** 지금 참여하는 곳이 먼저, 그 안에서는 나중에 시작한 곳이 먼저 */
-function recentFirst(one: Participation, other: Participation): number {
-  return Number(Boolean(one.endedAt)) - Number(Boolean(other.endedAt)) || other.startedAt.localeCompare(one.startedAt);
-}
-
-/** 2019~, 2023~2024, 한 해 안이면 2023 */
-function yearsOf({ startedAt, endedAt }: Participation): string {
-  const [start, end] = [startedAt.slice(0, 4), endedAt?.slice(0, 4)];
-  if (!end) {
-    return `${start}~`;
-  }
-  return start === end ? start : `${start}~${end}`;
 }

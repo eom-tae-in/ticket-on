@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
-import { acceptInvitation, getMyNickname, getOrganizerHome, type OrganizerHome as Home } from "./organizerApi";
+import { acceptInvitation, getMyProfile, getOrganizerHome, type OrganizerHome as Home } from "./organizerApi";
 import { OrganizerHome } from "./OrganizerHome";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./organizerApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./organizerApi")>()),
   getOrganizerHome: vi.fn(),
-  getMyNickname: vi.fn(),
+  getMyProfile: vi.fn(),
   acceptInvitation: vi.fn(),
 }));
 
@@ -34,7 +34,11 @@ function renderHome(home: Partial<Home>) {
 describe("주최 관리 첫 화면", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.mocked(getMyNickname).mockResolvedValue("느린오후");
+    vi.mocked(getMyProfile).mockResolvedValue({
+      staffAccountId: 9,
+      nickname: "느린오후",
+      avatar: { initial: "느", paletteIndex: 0 },
+    });
   });
 
   it("소속이 없으면 새로 신청하거나 받은 초대에 답하게 한다", async () => {
@@ -69,6 +73,13 @@ describe("주최 관리 첫 화면", () => {
 
     expect(await screen.findByText("사유: 연락이 닿지 않음")).toBeVisible();
     expect(screen.getByRole("link", { name: "다시 신청" })).toHaveAttribute("href", "/organizer/applications/new");
+  });
+
+  it("닫은 주최자가 있으면 다시 열기를 신청할 수 있다", async () => {
+    renderHome({ reopenableOrganizers: [{ organizerId: 12, organizerName: "극단 열두달", closedAt: "2025-09-30T10:00:00+09:00" }] });
+
+    expect(await screen.findByRole("link", { name: "다시 열기 신청" })).toHaveAttribute("href", "/organizer/applications/new?reopen=12");
+    expect(screen.getByText(/2025\.9\.30에 닫음/)).toBeVisible();
   });
 
   it("소속이 있으면 그 주최자의 행사 목록으로 옮긴다", async () => {

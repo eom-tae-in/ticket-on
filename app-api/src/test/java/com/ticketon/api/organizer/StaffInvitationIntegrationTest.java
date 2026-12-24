@@ -233,6 +233,38 @@ class StaffInvitationIntegrationTest {
     }
 
     @Test
+    @DisplayName("소유자가 취소한 초대는 목록과 받은 초대에서 빠지고 수락하지 못하며, 바로 다시 초대할 수 있다 — 이메일과 초대는 소유자에게만 보인다")
+    void cancelInvitation() throws Exception {
+        try (Browser owner = new Browser(); Browser operator = new Browser(); Browser invitee = new Browser()) {
+            owner.logInStaff(junghoonEmail);
+            operator.logInStaff(plannerEmail);
+            invitee.logInStaff(dohyunEmail);
+            long invitationId = invite(owner, dohyunEmail).invitationId();
+            String cancellationPath = invitationsPath(twelveMonths) + "/" + invitationId + "/cancellation";
+
+            assertThat(staffList(owner).members()).extracting(StaffListResponse.StaffMember::email)
+                    .containsExactly(junghoonEmail, plannerEmail);
+            assertThat(staffList(owner).invitations()).extracting(StaffInvitationResponse::inviteeEmail)
+                    .containsExactly(dohyunEmail);
+            assertThat(staffList(operator).members()).extracting(StaffListResponse.StaffMember::email)
+                    .containsOnlyNulls();
+            assertThat(staffList(operator).invitations()).isEmpty();
+
+            expectError(operator.post(cancellationPath, null), 403, "OWNER_ONLY_ACTION");
+            assertThat(owner.post(cancellationPath, null).statusCode()).isEqualTo(204);
+            expectError(owner.post(cancellationPath, null), 409, "STAFF_INVITATION_EXPIRED");
+
+            assertThat(staffList(owner).invitations()).isEmpty();
+            assertThat(home(invitee).receivedInvitations()).isEmpty();
+            expectError(invitee.post(RECEIVED_INVITATION_PATH + invitationId + "/acceptance", null), 409,
+                    "STAFF_INVITATION_EXPIRED");
+            assertThat(recordsOf(twelveMonths)).extracting(record -> record.get("summary"))
+                    .containsExactly("운영자 초대 · " + dohyunEmail, "운영자 초대 취소 · " + dohyunEmail);
+            assertThat(invite(owner, dohyunEmail).invitationId()).isEqualTo(invitationId);
+        }
+    }
+
+    @Test
     @DisplayName("거절하면 받은 초대에서 빠지고 소속은 생기지 않으며, 거절한 초대에는 다시 답하지 못한다")
     void declineInvitation() throws Exception {
         try (Browser owner = new Browser(); Browser invitee = new Browser()) {
@@ -345,6 +377,12 @@ class StaffInvitationIntegrationTest {
         HttpResponse<String> response = owner.post(invitationsPath(twelveMonths), Map.of("email", email));
         assertThat(response.statusCode()).isEqualTo(201);
         return jsonMapper.readValue(response.body(), StaffInvitationResponse.class);
+    }
+
+    private StaffListResponse staffList(Browser staff) throws Exception {
+        HttpResponse<String> response = staff.get(staffPath(twelveMonths));
+        assertThat(response.statusCode()).isEqualTo(200);
+        return jsonMapper.readValue(response.body(), StaffListResponse.class);
     }
 
     private OrganizerHomeResponse home(Browser staff) throws Exception {

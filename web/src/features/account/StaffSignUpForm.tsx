@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { BottomAction } from "@/shared/layout/NarrowPage";
+import { NicknameField } from "@/shared/organizer/NicknameField";
 import { Button } from "@/shared/ui/Button";
 import { Form } from "@/shared/ui/Form";
 import { TextField } from "@/shared/ui/TextField";
-import { getRandomNickname, signUpStaff } from "./accountApi";
+import { signUpStaff } from "./accountApi";
 import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
 import { FormError } from "@/shared/ui/FormError";
 import { FIELD_OF_SIGN_UP_ERROR } from "./signUpErrors";
@@ -16,7 +17,6 @@ const REQUIRED_FIELDS = ["name", "nickname", "email", "password"];
 
 /** 주최자 회원가입 — 단체가 아니라 사람의 로그인을 만든다. 주최자(단체) 신청은 로그인한 뒤에 한다(docs/01) */
 export function StaffSignUpForm({ returnPath }: { returnPath?: string }) {
-  const nicknameRef = useRef<HTMLInputElement>(null);
   const [filled, setFilled] = useState(false);
   const [signedUpEmail, setSignedUpEmail] = useState<string>();
 
@@ -31,17 +31,6 @@ export function StaffSignUpForm({ returnPath }: { returnPath?: string }) {
         returnPath,
       });
       setSignedUpEmail(email);
-    },
-    { fieldOfCode: FIELD_OF_SIGN_UP_ERROR },
-  );
-  const randomNickname = useSubmit(
-    async () => {
-      const nickname = await getRandomNickname();
-      if (nicknameRef.current) {
-        nicknameRef.current.value = nickname;
-        // 직접 적은 것과 같게 알려 가입하기 버튼이 켜지게 한다
-        nicknameRef.current.dispatchEvent(new Event("input", { bubbles: true }));
-      }
     },
     { fieldOfCode: FIELD_OF_SIGN_UP_ERROR },
   );
@@ -66,19 +55,7 @@ export function StaffSignUpForm({ returnPath }: { returnPath?: string }) {
         helper="공개 페이지에는 나오지 않습니다"
         error={signUp.fieldErrors.name}
       />
-      <TextField
-        ref={nicknameRef}
-        label="닉네임"
-        name="nickname"
-        autoComplete="off"
-        helper="운영진 프로필에 이름 대신 보입니다 · 20자 이하"
-        error={signUp.fieldErrors.nickname ?? randomNickname.fieldErrors.nickname ?? randomNickname.formError?.message}
-        beside={
-          <Button variant="secondary" pending={randomNickname.pending} onClick={() => randomNickname.submit()}>
-            랜덤 생성
-          </Button>
-        }
-      />
+      <NicknameField error={signUp.fieldErrors.nickname} />
       <TextField
         label="이메일"
         name="email"

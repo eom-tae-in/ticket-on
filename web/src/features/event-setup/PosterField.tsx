@@ -2,8 +2,8 @@
 
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { ImageCropDialog } from "@/shared/image/ImageCropDialog";
 import { useToast } from "@/shared/ui/Toast";
-import { PosterCropDialog } from "./PosterCropDialog";
 
 type PosterFieldProps = {
   /** 이미 올린 포스터 */
@@ -72,7 +72,12 @@ export function PosterField({ posterUrl, error, locked = false, onPick }: Poster
         }}
       />
       {original && (
-        <PosterCropDialog
+        <ImageCropDialog
+          title="포스터 자르기"
+          description="목록과 행사 화면에 이 모양으로 보입니다."
+          frameLabel="포스터에 담을 자리"
+          ratio={3 / 4}
+          maxWidth={1200}
           imageUrl={original}
           onClose={() => setOriginal(undefined)}
           onUnreadable={() => {
