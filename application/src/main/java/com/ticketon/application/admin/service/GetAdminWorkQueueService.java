@@ -65,7 +65,7 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
 
     private AdminWorkQueueResult.Item toItem(PendingAdminWork work, LocalDate today) {
         return switch (work.kind()) {
-            case ORGANIZER_APPLICATION -> {
+            case ORGANIZER_APPLICATION, ORGANIZER_REOPENING -> {
                 OrganizerReviewDeadline deadline = OrganizerReviewDeadline.of(work.receivedAt(), businessDayCalculator);
                 yield item(work, deadline.dueDate(), deadline.isApproaching(today, businessDayCalculator));
             }

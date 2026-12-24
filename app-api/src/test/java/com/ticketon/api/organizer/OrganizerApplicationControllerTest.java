@@ -28,6 +28,7 @@ import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.organizer.BusinessStatus;
 import com.ticketon.domain.organizer.ExternalLink;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerType;
@@ -106,12 +107,12 @@ class OrganizerApplicationControllerTest {
     @DisplayName("로그인한 운영진과 신청 항목을 Command로 넘기고, 201에 심사 중인 신청(한국 시각)만 돌려준다 — 연락처·계좌는 돌려주지 않는다")
     void convertsRequestToCommand() throws Exception {
         given(submitOrganizerApplicationUseCase.submit(any()))
-                .willReturn(new SubmitOrganizerApplicationResult(3, "극단 열두달", SUBMITTED_AT));
+                .willReturn(new SubmitOrganizerApplicationResult(3, OrganizerApplicationKind.NEW, "극단 열두달", SUBMITTED_AT));
 
         mockMvc.perform(submit(TWELVE_MONTHS_BODY).with(loggedInAs(JUNGHOON)))
                 .andExpect(status().isCreated())
                 .andExpect(content().json("""
-                        {"applicationId": 3, "organizerName": "극단 열두달", "submittedAt": "2026-10-15T10:00:00+09:00"}""",
+                        {"applicationId": 3, "kind": "NEW", "organizerName": "극단 열두달", "submittedAt": "2026-10-15T10:00:00+09:00"}""",
                         JsonCompareMode.STRICT));
 
         assertThat(capturedCommand()).isEqualTo(new SubmitOrganizerApplicationCommand(JUNGHOON, OrganizerType.GROUP,
@@ -120,14 +121,14 @@ class OrganizerApplicationControllerTest {
                 List.of(ExternalLink.of("https://www.instagram.com/twelve_months_theater"),
                         ExternalLink.of("https://blog.example/twelve-months")),
                 "2019년부터 소극장 정기공연을 해마다 두 번 올립니다.", BusinessStatus.NON_BUSINESS, BusinessItems.none(),
-                new SettlementAccount("국민은행", "123456-78-901234", "박정훈")));
+                new SettlementAccount("국민은행", "123456-78-901234", "박정훈"), null));
     }
 
     @Test
     @DisplayName("사업자 정보는 적은 그대로 Command에 담는다 — 빠졌는지는 신청 규칙이 본다")
     void businessInformationAsWritten() throws Exception {
         given(submitOrganizerApplicationUseCase.submit(any()))
-                .willReturn(new SubmitOrganizerApplicationResult(4, "늦여름", SUBMITTED_AT));
+                .willReturn(new SubmitOrganizerApplicationResult(4, OrganizerApplicationKind.NEW, "늦여름", SUBMITTED_AT));
 
         mockMvc.perform(submit(LATE_SUMMER_BODY).with(loggedInAs(JUNGHOON)))
                 .andExpect(status().isCreated());
@@ -320,7 +321,7 @@ class OrganizerApplicationControllerTest {
                 "010-9876-5432", "hello@late-summer.example", List.of(), "인디 페스티벌 3회 개최.", BusinessStatusCode.BUSINESS,
                 new SubmitOrganizerApplicationRequest.BusinessInformationRequest("늦여름 레코드", "최여름", "와우산로 12",
                         "02-123-4567", "123-45-67890"),
-                new SubmitOrganizerApplicationRequest.SettlementAccountRequest("신한은행", "110-123-456789", "늦여름 레코드"));
+                new SubmitOrganizerApplicationRequest.SettlementAccountRequest("신한은행", "110-123-456789", "늦여름 레코드"), null);
 
         assertThat(request.toString()).contains("늦여름")
                 .doesNotContain("010-9876-5432", "110-123-456789", "123-45-67890", "와우산로", "02-123-4567");

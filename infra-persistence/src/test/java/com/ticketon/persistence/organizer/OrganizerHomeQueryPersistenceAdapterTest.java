@@ -11,6 +11,7 @@ import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.organizer.BusinessDeclaration;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerStatus;
@@ -126,7 +127,7 @@ class OrganizerHomeQueryPersistenceAdapterTest {
         long second = submit(resubmittedAt);
         reject(second, "정보가 부족함", secondReviewedAt);
 
-        assertThat(adapter.latestApplicationOf(junghoon)).contains(new LatestOrganizerApplication(second, "극단 열두달",
+        assertThat(adapter.latestApplicationOf(junghoon)).contains(new LatestOrganizerApplication(second, OrganizerApplicationKind.NEW, "극단 열두달",
                 OrganizerApplicationStatus.REJECTED, resubmittedAt, secondReviewedAt, "정보가 부족함"));
     }
 

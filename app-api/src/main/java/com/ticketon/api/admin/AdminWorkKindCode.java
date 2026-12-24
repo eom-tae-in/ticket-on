@@ -44,7 +44,10 @@ public enum AdminWorkKindCode {
     EVENT_CORRECTION(AdminWorkKind.EVENT_CORRECTION),
 
     /** 미수금 납부 확인 — 대상 id는 미수금 id다. 납부를 확인하거나 다음 정산에서 빼면 목록에서 빠진다. */
-    RECEIVABLE_PAYMENT(AdminWorkKind.RECEIVABLE_PAYMENT);
+    RECEIVABLE_PAYMENT(AdminWorkKind.RECEIVABLE_PAYMENT),
+
+    /** 다시 열기 신청 — 대상 id는 신청서 id다. 주최자 심사 화면에서 승인 · 반려하면 목록에서 빠진다. */
+    ORGANIZER_REOPENING(AdminWorkKind.ORGANIZER_REOPENING);
 
     private final AdminWorkKind kind;
 

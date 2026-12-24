@@ -19,6 +19,7 @@ import com.ticketon.application.admin.port.in.GetOrganizerChangeRequestReviewUse
 import com.ticketon.application.admin.port.in.GetOwnershipClaimReviewUseCase;
 import com.ticketon.application.admin.port.in.IssueAdminAccountUseCase;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationUseCase;
+import com.ticketon.application.admin.port.in.TurnApplicationIntoReopeningUseCase;
 import com.ticketon.application.admin.port.in.RejectOrganizerChangeRequestUseCase;
 import com.ticketon.application.admin.port.in.RejectOwnershipClaimUseCase;
 import org.junit.jupiter.api.DisplayName;
@@ -63,6 +64,9 @@ class AdminApiDocsTest {
 
     @MockitoBean
     private ApproveOrganizerApplicationUseCase approveOrganizerApplicationUseCase;
+
+    @MockitoBean
+    private TurnApplicationIntoReopeningUseCase turnIntoReopeningUseCase;
 
     @MockitoBean
     private RejectOrganizerApplicationUseCase rejectOrganizerApplicationUseCase;
@@ -236,7 +240,7 @@ class AdminApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.AdminWorkItem.properties.kind.enum",
                         containsInAnyOrder("ORGANIZER_APPLICATION", "OWNERSHIP_CHANGE", "OWNERSHIP_CLAIM", "QR_REISSUE", "FORCE_MAJEURE_REVIEW", "EVENT_CHANGE_REQUEST",
                                 "ORGANIZER_NAME_CHANGE", "ORGANIZER_CHANGE_REQUEST", "EVENT_REPORT", "EVENT_CORRECTION",
-                                "RECEIVABLE_PAYMENT", "CANCELLATION_INQUIRY")));
+                                "RECEIVABLE_PAYMENT", "ORGANIZER_REOPENING", "CANCELLATION_INQUIRY")));
     }
 
     @Test
@@ -253,7 +257,7 @@ class AdminApiDocsTest {
                         containsInAnyOrder("applicationId", "organizerId", "applicantStaffAccountId",
                                 "applicantNickname", "applicantSignedUpAt", "status",
                                 "submittedAt", "reviewDueDate", "form", "checklist", "rejectionReasonTemplates",
-                                "similarClosedOrganizers")))
+                                "similarClosedOrganizers", "kind")))
                 .andExpect(jsonPath("$.components.schemas.ReviewedApplicationForm.required",
                         containsInAnyOrder("organizerType", "name", "contactPhoneNumber", "email", "websiteAndSnsLinks",
                                 "eventHistoryOrPlan", "businessStatus", "settlementAccount")))

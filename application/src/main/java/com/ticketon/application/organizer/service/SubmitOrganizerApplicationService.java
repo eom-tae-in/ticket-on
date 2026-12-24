@@ -6,12 +6,15 @@ import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationComm
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationResult;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationUseCase;
 import com.ticketon.application.organizer.port.out.OrganizerApplicationRepository;
+import com.ticketon.application.organizer.port.out.OrganizerHomeQueryPort;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.application.organizer.port.out.StaffBlockRepository;
+import com.ticketon.domain.error.PermissionDeniedException;
 import com.ticketon.domain.organizer.BusinessDeclaration;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerErrorCode;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -30,15 +33,17 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
 
     private final OrganizerRepository organizerRepository;
     private final OrganizerApplicationRepository applicationRepository;
+    private final OrganizerHomeQueryPort homeQueryPort;
     private final StaffAccountRepository staffAccountRepository;
     private final StaffBlockRepository blockRepository;
     private final Clock clock;
 
     public SubmitOrganizerApplicationService(OrganizerRepository organizerRepository,
-            OrganizerApplicationRepository applicationRepository, StaffAccountRepository staffAccountRepository,
-            StaffBlockRepository blockRepository, Clock clock) {
+            OrganizerApplicationRepository applicationRepository, OrganizerHomeQueryPort homeQueryPort,
+            StaffAccountRepository staffAccountRepository, StaffBlockRepository blockRepository, Clock clock) {
         this.organizerRepository = organizerRepository;
         this.applicationRepository = applicationRepository;
+        this.homeQueryPort = homeQueryPort;
         this.staffAccountRepository = staffAccountRepository;
         this.blockRepository = blockRepository;
         this.clock = clock;
@@ -54,12 +59,30 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
                 staffAccountRepository.findById(applicantStaffAccountId).orElseThrow().personalInformation().email());
         OrganizerApplication.requireCanSubmit(applicationRepository.reviewStateOf(applicantStaffAccountId));
 
+        OrganizerApplication application = applicationRepository.add(command.reopeningOrganizerId() == null
+                ? newOrganizerApplication(applicantStaffAccountId, form, now)
+                : reopeningApplication(command.reopeningOrganizerId(), applicantStaffAccountId, form, now));
+        long applicationId = application.id().orElseThrow(() -> new IllegalStateException("저장한 신청서에 id가 없습니다"));
+        return new SubmitOrganizerApplicationResult(applicationId, application.kind(), form.name().value(), application.submittedAt());
+    }
+
+    private OrganizerApplication newOrganizerApplication(long applicantStaffAccountId, OrganizerApplicationForm form,
+            Instant now) {
         Organizer organizer = organizerRepository.add(Organizer.underReview(form.name()));
         long organizerId = organizer.id().orElseThrow(() -> new IllegalStateException("저장한 주최자에 id가 없습니다"));
-        OrganizerApplication application = applicationRepository.add(
-                OrganizerApplication.submit(organizerId, applicantStaffAccountId, form, now));
-        long applicationId = application.id().orElseThrow(() -> new IllegalStateException("저장한 신청서에 id가 없습니다"));
-        return new SubmitOrganizerApplicationResult(applicationId, form.name().value(), application.submittedAt());
+        return OrganizerApplication.submit(organizerId, applicantStaffAccountId, form, now);
+    }
+
+    private OrganizerApplication reopeningApplication(long organizerId, long applicantStaffAccountId,
+            OrganizerApplicationForm form, Instant now) {
+        boolean lastOwner = homeQueryPort.reopenableOrganizersOf(applicantStaffAccountId).stream()
+                .anyMatch(reopenable -> reopenable.organizerId() == organizerId);
+        if (!lastOwner) {
+            throw new PermissionDeniedException(OrganizerErrorCode.REOPENING_BY_LAST_OWNER_ONLY,
+                    "주최자 " + organizerId + ", 운영진 " + applicantStaffAccountId);
+        }
+        Organizer closedOrganizer = organizerRepository.findById(organizerId).orElseThrow();
+        return OrganizerApplication.submitReopening(closedOrganizer, applicantStaffAccountId, form, now);
     }
 
     private static OrganizerApplicationForm formOf(SubmitOrganizerApplicationCommand command) {

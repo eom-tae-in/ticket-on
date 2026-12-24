@@ -192,10 +192,10 @@ class OrganizerSuspensionIntegrationTest extends EventChangeTestSupport {
     /** 승인된 신청서 — 차단 목록에 연락처를 보인다. */
     private void approvedApplication() {
         jdbcTemplate.update("""
-                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, status, organizer_type, name, contact_phone_number, email,
+                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, kind, status, organizer_type, name, contact_phone_number, email,
                     event_history_or_plan, business_status, settlement_bank_name, settlement_account_number, settlement_account_holder,
                     submitted_at, reviewed_at)
-                SELECT organizer_id, staff_account_id, 'APPROVED', 'GROUP', ?, '010-2345-6789', 'saebyeok@example.com', '소극장 정기공연',
+                SELECT organizer_id, staff_account_id, 'NEW', 'APPROVED', 'GROUP', ?, '010-2345-6789', 'saebyeok@example.com', '소극장 정기공연',
                     'NON_BUSINESS', '국민은행', '123456-78-901234', '박정훈', now() - interval '30 days', now() - interval '29 days'
                 FROM staff_membership WHERE organizer_id = ? AND role = 'OWNER'""", organizerName, organizerId);
     }

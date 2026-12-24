@@ -49,4 +49,11 @@ public interface OrganizerApplicationRepository {
      * @throws IllegalArgumentException 저장 전 신청서이거나 아직 심사 중인 신청서면
      */
     void saveReview(OrganizerApplication reviewedApplication);
+
+    /**
+     * 다시 열기 신청으로 돌린 신청서의 종류와 가리키는 주최자를 저장한다. 표에서 아직 심사 중일 때만 바꾼다.
+     *
+     * @throws ConflictException 다른 처리가 먼저 심사를 마쳤으면({@code APPLICATION_ALREADY_REVIEWED})
+     */
+    void saveTurnedIntoReopening(OrganizerApplication application);
 }

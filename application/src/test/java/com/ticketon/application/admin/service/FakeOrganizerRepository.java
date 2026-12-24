@@ -8,6 +8,7 @@ import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerPublicProfile;
 import com.ticketon.domain.organizer.OrganizerStatus;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -121,5 +122,10 @@ final class FakeOrganizerRepository implements OrganizerRepository {
     /** 변경을 승인해 사업자 정보 · 정산 계좌를 저장한 횟수. */
     int businessDetailsSaves() {
         return businessDetailsSaves;
+    }
+
+    @Override
+    public void saveClosing(Organizer closedOrganizer, Instant closedAt) {
+        throw new UnsupportedOperationException("주최자 닫기는 통합 테스트가 봅니다");
     }
 }

@@ -2,6 +2,7 @@ package com.ticketon.application.admin.service;
 
 import com.ticketon.application.admin.port.out.OrganizerApplicationReviewQueryPort;
 import com.ticketon.application.admin.query.OrganizerApplicant;
+import com.ticketon.application.admin.query.ReopeningHistory;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.domain.organizer.OrganizerName;
 import java.time.Instant;
@@ -38,5 +39,10 @@ final class FakeOrganizerApplicationReviewQueryPort implements OrganizerApplicat
     @Override
     public OrganizerApplicant applicant(long applicantStaffAccountId) {
         return APPLICANT;
+    }
+
+    @Override
+    public ReopeningHistory reopeningHistory(long organizerId, long applicantStaffAccountId) {
+        throw new UnsupportedOperationException("다시 열기 심사는 통합 테스트가 봅니다");
     }
 }

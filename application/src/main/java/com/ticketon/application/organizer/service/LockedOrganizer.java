@@ -30,9 +30,9 @@ import java.util.Objects;
  * @param actor      조작하는 사람의 운영진 계정 — 외래 키 확인 잠금을 걸고 읽었다
  * @param organizer  FOR UPDATE로 잠그고 읽은 주최자
  */
-record LockedOrganizer(StaffPermissionResult permission, StaffAccount actor, Organizer organizer) {
+public record LockedOrganizer(StaffPermissionResult permission, StaffAccount actor, Organizer organizer) {
 
-    LockedOrganizer {
+    public LockedOrganizer {
         Objects.requireNonNull(permission, "permission");
         Objects.requireNonNull(actor, "actor");
         Objects.requireNonNull(organizer, "organizer");
@@ -44,7 +44,7 @@ record LockedOrganizer(StaffPermissionResult permission, StaffAccount actor, Org
      * @throws com.ticketon.domain.error.PermissionDeniedException 처음 확인이나 잠근 뒤의 다시 확인에서 막히면 — 둘 다
      *                                                             {@link CheckStaffPermissionUseCase#check}의 규칙이다
      */
-    static LockedOrganizer lock(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
+    public static LockedOrganizer lock(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             StaffAccountRepository staffAccountRepository, OrganizerRepository organizerRepository,
             CheckStaffPermissionQuery query) {
         StaffPermissionResult checked = checkStaffPermissionUseCase.check(query);

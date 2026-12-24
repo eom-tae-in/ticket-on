@@ -6,6 +6,7 @@ import com.ticketon.domain.organizer.OrganizerBusinessDetails;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerPublicProfile;
 import com.ticketon.domain.organizer.OrganizerStatus;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -82,5 +83,10 @@ final class FakeOrganizerRepository implements OrganizerRepository {
     @Override
     public void saveName(Organizer renamedOrganizer) {
         throw new UnsupportedOperationException("행사 유스케이스는 주최자명을 저장하지 않습니다");
+    }
+
+    @Override
+    public void saveClosing(Organizer closedOrganizer, Instant closedAt) {
+        throw new UnsupportedOperationException("주최자 닫기는 통합 테스트가 봅니다");
     }
 }

@@ -9,7 +9,7 @@ import java.util.Optional;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
-/** 행사 페이지 내리기 저장소(event_page_takedown — V53) 어댑터. */
+/** 행사 페이지 내리기 저장소(event_page_takedown — V54) 어댑터. */
 @Component
 public class EventPageTakedownPersistenceAdapter implements EventPageTakedownRepository {
 
