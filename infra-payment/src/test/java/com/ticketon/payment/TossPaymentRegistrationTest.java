@@ -2,9 +2,9 @@ package com.ticketon.payment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.ticketon.application.payment.port.out.PaymentApprovalRequest;
 import com.ticketon.application.payment.port.out.PaymentGatewayPort;
-import com.ticketon.application.payment.port.out.PaymentGatewayResult;
+import com.ticketon.domain.payment.PaymentApprovalRequest;
+import com.ticketon.domain.payment.PaymentGatewayResult;
 import com.ticketon.domain.pricing.Money;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -13,8 +13,8 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
-import org.springframework.format.support.DefaultFormattingConversionService;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.format.support.DefaultFormattingConversionService;
 
 /** 실행 모듈은 com.ticketon 전체를 스캔해 runtimeOnly로 묶인 어댑터를 포트에 연결한다. */
 @DisplayName("토스페이먼츠 어댑터의 빈 등록")

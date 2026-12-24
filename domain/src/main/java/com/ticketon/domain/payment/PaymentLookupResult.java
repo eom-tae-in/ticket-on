@@ -1,4 +1,4 @@
-package com.ticketon.application.payment.port.out;
+package com.ticketon.domain.payment;
 
 import java.util.Objects;
 

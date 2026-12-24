@@ -10,12 +10,12 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-import com.ticketon.application.payment.port.out.GatewayPayment;
-import com.ticketon.application.payment.port.out.GatewayPaymentStatus;
-import com.ticketon.application.payment.port.out.PaymentApprovalRequest;
-import com.ticketon.application.payment.port.out.PaymentCancelRequest;
-import com.ticketon.application.payment.port.out.PaymentGatewayResult;
-import com.ticketon.application.payment.port.out.PaymentLookupResult;
+import com.ticketon.domain.payment.GatewayPayment;
+import com.ticketon.domain.payment.GatewayPaymentStatus;
+import com.ticketon.domain.payment.PaymentApprovalRequest;
+import com.ticketon.domain.payment.PaymentCancelRequest;
+import com.ticketon.domain.payment.PaymentGatewayResult;
+import com.ticketon.domain.payment.PaymentLookupResult;
 import com.ticketon.domain.pricing.Money;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;

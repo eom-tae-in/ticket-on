@@ -1,5 +1,10 @@
 package com.ticketon.application.payment.port.out;
 
+import com.ticketon.domain.payment.PaymentApprovalRequest;
+import com.ticketon.domain.payment.PaymentCancelRequest;
+import com.ticketon.domain.payment.PaymentGatewayResult;
+import com.ticketon.domain.payment.PaymentLookupResult;
+
 /**
  * 결제 업체에 승인 · 취소 · 조회를 요청한다(docs/16 "결제"). 셋 다 바깥 서버를 기다리는 일이라 <b>DB 트랜잭션 안에서 부르지 않는다</b> — 응답을
  * 기다리는 동안 좌석과 계정의 잠금을 쥐고 있게 된다.

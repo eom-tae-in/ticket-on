@@ -1,8 +1,8 @@
 package com.ticketon.payment;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.ticketon.application.payment.port.out.GatewayPayment;
-import com.ticketon.application.payment.port.out.GatewayPaymentStatus;
+import com.ticketon.domain.payment.GatewayPayment;
+import com.ticketon.domain.payment.GatewayPaymentStatus;
 import com.ticketon.domain.pricing.Money;
 
 /** 토스페이먼츠 Payment 객체에서 쓰는 칸만 읽는다. */

@@ -1,4 +1,4 @@
-package com.ticketon.application.payment.port.out;
+package com.ticketon.domain.payment;
 
 /** 결제 업체 쪽 결제의 상태 — 우리가 가려 쓰는 만큼만 나눈다. */
 public enum GatewayPaymentStatus {

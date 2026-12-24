@@ -1,11 +1,11 @@
 package com.ticketon.payment;
 
-import com.ticketon.application.payment.port.out.GatewayPayment;
-import com.ticketon.application.payment.port.out.PaymentApprovalRequest;
-import com.ticketon.application.payment.port.out.PaymentCancelRequest;
 import com.ticketon.application.payment.port.out.PaymentGatewayPort;
-import com.ticketon.application.payment.port.out.PaymentGatewayResult;
-import com.ticketon.application.payment.port.out.PaymentLookupResult;
+import com.ticketon.domain.payment.GatewayPayment;
+import com.ticketon.domain.payment.PaymentApprovalRequest;
+import com.ticketon.domain.payment.PaymentCancelRequest;
+import com.ticketon.domain.payment.PaymentGatewayResult;
+import com.ticketon.domain.payment.PaymentLookupResult;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
