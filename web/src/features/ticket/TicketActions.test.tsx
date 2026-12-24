@@ -21,7 +21,7 @@ const router = { replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./ticketApi");
 
-const session = { date: "2026-03-15", startTime: "19:30", forfeited: false, cancelled: false };
+const session = { date: "2026-03-15", startTime: "19:30", forfeited: false, cancelled: false, entered: false };
 /** 6일 전, 공제 20% */
 const refund = (paidAmount: number, changes: Partial<TicketRefund> = {}): TicketRefund => ({
   paidAmount,
@@ -141,7 +141,7 @@ describe("예매 취소", () => {
   });
 
   it("묶음권의 바뀐 날을 포기하면 그날 몫의 계산을 보이고 돌려준다", async () => {
-    const day = (date: string) => ({ date, forfeited: false, cancelled: false });
+    const day = (date: string) => ({ date, forfeited: false, cancelled: false, entered: false });
     vi.mocked(getDayForfeitForm).mockResolvedValue({
       ticketId: 77,
       eventTitle: "늦여름 페스티벌",

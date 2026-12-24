@@ -21,7 +21,7 @@ vi.mock("./paymentWindow", async (original) => ({ ...(await original<typeof impo
 // 서버에서만 도는 파일이라 화면 테스트에서는 부르지 않는다
 vi.mock("./loadBooking", () => ({}));
 
-const session = { date: "2026-03-14", startTime: "19:30", forfeited: false, cancelled: false };
+const session = { date: "2026-03-14", startTime: "19:30", forfeited: false, cancelled: false, entered: false };
 /** 이틀 전, 공제 30% */
 const refund = {
   paidAmount: 50000,

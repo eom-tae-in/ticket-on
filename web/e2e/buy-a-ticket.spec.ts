@@ -15,7 +15,7 @@ const audience = { name: "한서윤", email: `seoyun-${run}@example.com`, phoneN
 const organizerName = `극단 새벽 ${run}`;
 const eventTitle = `열두 번째 달 ${run}`;
 
-test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나누고, 입구에서 QR을 읽는다", async ({ browser }) => {
+test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나누고, 입구에서 QR을 읽고, 바꾸고, 취소한다", async ({ browser }) => {
   const organizerPage = await open(browser, { viewport: DESKTOP });
 
   await test.step("주최자가 가입하고 단체를 신청한다", async () => {
@@ -23,8 +23,9 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await applyForOrganizer(organizerPage);
   });
 
+  const adminPage = await open(browser, { viewport: DESKTOP });
   await test.step("관리자가 신청을 승인한다", async () => {
-    await approveOrganizer(await open(browser, { viewport: DESKTOP }));
+    await approveOrganizer(adminPage);
   });
 
   const checkinAccount = await test.step("주최자가 행사를 만들어 판매를 시작한다", async () => {
@@ -52,9 +53,9 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await expect(audiencePage.getByText("2장 중 1번째")).toBeVisible();
   });
 
+  const friendPage = await open(browser, PHONE);
   const qrKey = await test.step("친구가 로그인하지 않고 공유 링크로 같은 QR을 연다", async () => {
     const qrKey = await readQr(audiencePage.getByRole("img", { name: /QR/ }).first());
-    const friendPage = await open(browser, PHONE);
     await friendPage.goto(`/t/${qrKey}`);
     await expect(friendPage.getByText(eventTitle)).toBeVisible();
     expect(await readQr(friendPage.getByRole("img", { name: /QR/ }))).toBe(qrKey);
@@ -91,6 +92,31 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await guestPage.getByRole("button", { name: "차례로 넘기기" }).click();
     await expect(guestPage.getByText("1 / 2")).toBeVisible();
     await expect(guestPage.getByRole("img", { name: /10열 1번 입장 QR/ })).toBeVisible();
+  });
+
+  await test.step("관객이 QR 재발행을 신청하고, 관리자가 처리하면 친구의 링크가 무효가 된다", async () => {
+    await requestQrReissue(audiencePage);
+    await reissueQr(adminPage);
+    await friendPage.reload();
+    await expect(friendPage.getByText(/재발행/)).toBeVisible();
+    await expect(friendPage.getByRole("img", { name: /QR/ })).toHaveCount(0);
+  });
+
+  await test.step("관객이 한 장을 다른 자리로 바꾼다", async () => {
+    await changeOneSeat(audiencePage);
+    await expect(audiencePage.getByText("총 2장")).toBeVisible();
+    await expect(audiencePage.getByText(/^취소됨/)).toHaveCount(1);
+  });
+
+  await test.step("관객이 남은 표를 모두 취소하고 환불받는다", async () => {
+    await cancelAll(audiencePage);
+    await audiencePage.getByRole("link", { name: "지난 예매" }).click();
+    await expect(audiencePage.getByRole("heading", { name: eventTitle })).toBeVisible();
+    await expect(audiencePage.getByText("실 결제액 0원")).toBeVisible();
+
+    // 관계자석 열 자리는 판매하는 좌석에서 빠졌다
+    await organizerPage.goto("/organizer");
+    await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("0 / 90");
   });
 });
 
@@ -266,6 +292,56 @@ async function issueGroupInvitation(page: Page): Promise<string> {
   await page.getByRole("button", { name: "목록으로" }).click();
   await expect(page.getByRole("row", { name: /극단 후원회/ })).toContainText("R석 10열 1–2번");
   return invitations[0].link;
+}
+
+async function requestQrReissue(page: Page) {
+  await page.goto("/tickets");
+  await page.getByRole("link", { name: "QR 재발행 신청" }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  for (const ticket of await page.getByRole("checkbox").all()) {
+    await ticket.check();
+  }
+  await page.getByRole("radio", { name: "티켓이 외부에 유출됨" }).check();
+  await page.getByRole("button", { name: "재발행 신청" }).click();
+  await expect(page.getByText("QR 재발행을 신청했습니다")).toBeVisible();
+}
+
+async function reissueQr(page: Page) {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: new RegExp(eventTitle) }).click();
+  await page.getByRole("button", { name: "2장 재발행" }).click();
+  await expect(page.getByText("2장의 QR을 재발행했습니다")).toBeVisible();
+}
+
+async function changeOneSeat(page: Page) {
+  await page.goto("/tickets");
+  await page.getByRole("link", { name: "좌석·회차 변경" }).click();
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "새 좌석 1석 고르기" }).click();
+  const seatMap = page.getByRole("group", { name: /^좌석 배치도/ });
+  await seatMap.getByRole("button", { name: /R석/, disabled: false }).last().press("Enter");
+  await expect(page.getByText("선택한 좌석 1 / 1석")).toBeVisible();
+  await page.getByRole("link", { name: "다음 (1석)" }).click();
+
+  // 30일 뒤 공연이라 공제가 없고, 같은 구역이라 더 내거나 돌려받을 돈도 없다
+  await expect(page.getByText("더 내거나 돌려받을 돈")).toBeVisible();
+  for (const consent of await page.getByRole("checkbox").all()) {
+    await consent.check();
+  }
+  await page.getByRole("button", { name: "변경 확정" }).click();
+  await page.getByRole("button", { name: "승인", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "내 티켓" })).toBeVisible();
+}
+
+async function cancelAll(page: Page) {
+  await page.getByRole("link", { name: "취소", exact: true }).click();
+  await expect(page.getByRole("checkbox")).toHaveCount(2);
+  for (const ticket of await page.getByRole("checkbox").all()) {
+    await ticket.check();
+  }
+  await page.getByRole("button", { name: "2장 취소 · 60,000원 환불" }).click();
+  await page.getByRole("button", { name: "환불받기" }).click();
+  await expect(page.getByText("2장을 취소했습니다")).toBeVisible();
 }
 
 function daysFromToday(days: number): string {

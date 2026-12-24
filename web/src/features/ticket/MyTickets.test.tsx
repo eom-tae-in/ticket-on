@@ -99,8 +99,8 @@ describe("내 티켓", () => {
 
   it("묶음권은 변경 대신 출연자가 바뀐 날의 포기를 두고, 포기한 날의 금액을 적는다", async () => {
     const days = [
-      { date: "2026-08-28", forfeited: true, cancelled: false },
-      { date: "2026-08-29", forfeited: false, cancelled: false },
+      { date: "2026-08-28", forfeited: true, cancelled: false, entered: false },
+      { date: "2026-08-29", forfeited: false, cancelled: false, entered: false },
     ];
     const bundle = line({ sessions: days, forfeitedDays: [{ date: "2026-08-28", refundAmount: 29833, compensation: 2983 }], forfeitableDates: ["2026-08-29"] });
     const booking = { ...card([bundle]).bookings[0], bundleName: "3일권" };
