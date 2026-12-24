@@ -38,6 +38,11 @@ public record TicketRefund(LocalDate viewingDate, long daysBefore, Percent deduc
                 compensated ? baseAmount.percentShare(QuantityPolicy.COMPENSATION_RATE) : Money.ZERO);
     }
 
+    /** 배상을 뺀 같은 환불 — 변경은 그 회차를 포기하는 것이 아니라 배상이 붙지 않는다(docs/08 "공제 면제가 붙은 티켓"). */
+    TicketRefund withoutCompensation() {
+        return new TicketRefund(viewingDate, daysBefore, deductionRate, baseAmount, Money.ZERO);
+    }
+
     /** 공제액(취소 수수료) — 원 미만은 버린다. 올리면 관객이 손해다. */
     public Money deduction() {
         return baseAmount.percentShare(deductionRate);
