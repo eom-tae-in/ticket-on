@@ -11,6 +11,7 @@ import { formatWon } from "@/shared/lib/money";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
 import { sessionsText } from "@/shared/ticket/ticketSessions";
+import { Banner } from "@/shared/ui/Banner";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
 import { Dialog } from "@/shared/ui/Dialog";
@@ -111,6 +112,11 @@ function CancellationContent({ publicAddress, form, onOutdated }: ContentProps) 
                 onChange={(count) => setCounts((current) => ({ ...current, [choice.ticketId]: count }))}
               />
             ))}
+            {changesIn(booking.choices).map((change) => (
+              <Banner key={change} title={`출연자가 바뀌었습니다: ${change}`}>
+                원하지 않으시면 공제 없이 취소하고 10%를 배상받을 수 있습니다.
+              </Banner>
+            ))}
             {booking.bundleName && <p className="text-caption text-text-secondary">묶음권은 묶은 날짜 전체를 함께 취소합니다.</p>}
           </fieldset>
         ))}
@@ -146,6 +152,11 @@ function CancellationContent({ publicAddress, form, onOutdated }: ContentProps) 
       </Dialog>
     </>
   );
+}
+
+/** 이 예매에서 배상받을 수 있는 출연자 변경 — 알린 순서대로 */
+function changesIn(choices: CancellationChoice[]): string[] {
+  return [...new Set(choices.flatMap((choice) => choice.performerChanges))];
 }
 
 type ChoiceRowProps = { choice: CancellationChoice; count: number; onChange: (count: number) => void };

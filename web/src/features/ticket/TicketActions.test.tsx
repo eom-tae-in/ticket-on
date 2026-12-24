@@ -42,6 +42,7 @@ const choice = (ticketId: number, label: string, tickets: TicketRefund[], change
   byQuantity: false,
   sessions: [session],
   tickets,
+  performerChanges: [],
   ...changes,
 });
 const booking = (bookingId: number, choices: CancellationChoice[]) => ({
@@ -98,11 +99,13 @@ describe("예매 취소", () => {
         booking(91, [
           choice(1, "스탠딩", [refund(50000, { ...exempt, refundAmount: 50000, compensation: 5000 }), refund(35000, { ...exempt, refundAmount: 35000, compensation: 3500 })], {
             byQuantity: true,
+            performerChanges: ["주연 김배우 → 이배우"],
           }),
         ]),
       ],
     });
     show();
+    expect(await screen.findByText("출연자가 바뀌었습니다: 주연 김배우 → 이배우")).toBeVisible();
 
     await userEvent.click(within(await screen.findByRole("group", { name: "스탠딩 취소할 매수" })).getByRole("button", { name: "한 장 더하기" }));
 
