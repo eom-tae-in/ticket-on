@@ -11,7 +11,11 @@ export default function VerifyEmailPage({ searchParams }: PageProps<"/verify-ema
     <NarrowPage title="회원가입" backHref="/login">
       <Suspense>
         {searchParams.then((values) => (
-          <VerifyEmail kind="audience" token={singleValue(values.token) ?? ""} />
+          <VerifyEmail
+            kind="audience"
+            token={singleValue(values.token) ?? ""}
+            returnPath={singleValue(values.returnPath)}
+          />
         ))}
       </Suspense>
     </NarrowPage>

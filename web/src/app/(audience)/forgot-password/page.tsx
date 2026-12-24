@@ -11,7 +11,10 @@ export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-
     <NarrowPage title="비밀번호 찾기" backHref="/login">
       <Suspense>
         {searchParams.then((values) => (
-          <ForgotPasswordForm initialKind={singleValue(values.account) === "staff" ? "staff" : "audience"} />
+          <ForgotPasswordForm
+            initialKind={singleValue(values.account) === "staff" ? "staff" : "audience"}
+            returnPath={singleValue(values.returnPath)}
+          />
         ))}
       </Suspense>
     </NarrowPage>

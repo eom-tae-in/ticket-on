@@ -11,7 +11,11 @@ export default function OrganizerVerifyEmailPage({ searchParams }: PageProps<"/o
     <NarrowPage title="주최자 회원가입" backHref="/organizer/login">
       <Suspense>
         {searchParams.then((values) => (
-          <VerifyEmail kind="staff" token={singleValue(values.token) ?? ""} />
+          <VerifyEmail
+            kind="staff"
+            token={singleValue(values.token) ?? ""}
+            returnPath={singleValue(values.returnPath)}
+          />
         ))}
       </Suspense>
     </NarrowPage>

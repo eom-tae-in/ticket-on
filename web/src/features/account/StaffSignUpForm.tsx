@@ -7,7 +7,6 @@ import { Button } from "@/shared/ui/Button";
 import { Form } from "@/shared/ui/Form";
 import { TextField } from "@/shared/ui/TextField";
 import { getRandomNickname, signUpStaff } from "./accountApi";
-import { LOGIN_PAGE, withReturnPath } from "./accountPages";
 import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
 import { FormError } from "@/shared/ui/FormError";
 import { FIELD_OF_SIGN_UP_ERROR } from "./signUpErrors";
@@ -29,6 +28,7 @@ export function StaffSignUpForm({ returnPath }: { returnPath?: string }) {
         nickname: textOf(values, "nickname"),
         email,
         password: textOf(values, "password"),
+        returnPath,
       });
       setSignedUpEmail(email);
     },
@@ -47,7 +47,7 @@ export function StaffSignUpForm({ returnPath }: { returnPath?: string }) {
   );
 
   if (signedUpEmail) {
-    return <VerificationMailSent kind="staff" email={signedUpEmail} loginHref={withReturnPath(LOGIN_PAGE.staff, returnPath)} />;
+    return <VerificationMailSent kind="staff" email={signedUpEmail} returnPath={returnPath} />;
   }
   return (
     <Form

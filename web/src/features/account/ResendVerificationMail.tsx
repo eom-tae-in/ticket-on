@@ -6,11 +6,11 @@ import { Button } from "@/shared/ui/Button";
 import { resendVerificationMail, type EmailAccountKind } from "./accountApi";
 
 /** 인증 메일 다시 보내기 — 가입을 마친 화면과, 인증하지 않은 계정으로 로그인하려 할 때 보인다(docs/01) */
-export function ResendVerificationMail({ kind, email }: { kind: EmailAccountKind; email: string }) {
+export function ResendVerificationMail({ kind, email, returnPath }: { kind: EmailAccountKind; email: string; returnPath?: string }) {
   const [sent, setSent] = useState(false);
   const { submit, pending, fieldErrors, formError } = useSubmit(async () => {
     setSent(false);
-    await resendVerificationMail(kind, email);
+    await resendVerificationMail(kind, { email, returnPath });
     setSent(true);
   });
   const error = fieldErrors.email ?? formError?.message;

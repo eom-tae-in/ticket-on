@@ -4454,6 +4454,11 @@ export interface components {
             email: string;
             /** @description 비밀번호 */
             password: string;
+            /**
+             * @description 로그인한 뒤 돌아갈 화면 경로 — 같은 사이트 안의 경로('/'로 시작)만 메일의 링크에 싣는다
+             * @example /organizer/3/events
+             */
+            returnPath?: string;
         };
         /** @description 운영진 로그인 가입 응답 */
         SignUpStaffResponse: {
@@ -4477,6 +4482,11 @@ export interface components {
              * @example seoyun@example.com
              */
             email: string;
+            /**
+             * @description 로그인한 뒤 돌아갈 화면 경로 — 같은 사이트 안의 경로('/'로 시작)만 메일의 링크에 싣는다
+             * @example /events/12/booking
+             */
+            returnPath?: string;
         };
         /** @description 운영진 로그인 요청 */
         LogInStaffRequest: {
@@ -4513,6 +4523,11 @@ export interface components {
              * @example seoyun@example.com
              */
             email: string;
+            /**
+             * @description 로그인한 뒤 돌아갈 화면 경로 — 같은 사이트 안의 경로('/'로 시작)만 메일의 링크에 싣는다
+             * @example /events/12/booking
+             */
+            returnPath?: string;
         };
         /** @description 관객 직접 가입 요청 */
         SignUpAudienceRequest: {
@@ -4547,6 +4562,11 @@ export interface components {
             minimumAgeConfirmed: boolean;
             /** @description 마케팅 수신 동의 (선택) */
             marketingAgreed: boolean;
+            /**
+             * @description 로그인한 뒤 돌아갈 화면 경로 — 같은 사이트 안의 경로('/'로 시작)만 메일의 링크에 싣는다
+             * @example /events/12/booking
+             */
+            returnPath?: string;
         };
         /** @description 관객 직접 가입 응답 */
         SignUpAudienceResponse: {

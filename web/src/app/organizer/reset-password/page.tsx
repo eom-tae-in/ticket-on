@@ -11,7 +11,11 @@ export default function OrganizerResetPasswordPage({ searchParams }: PageProps<"
     <NarrowPage title="주최자 비밀번호 재설정" backHref="/organizer/login">
       <Suspense>
         {searchParams.then((values) => (
-          <ResetPasswordForm kind="staff" token={singleValue(values.token) ?? ""} />
+          <ResetPasswordForm
+            kind="staff"
+            token={singleValue(values.token) ?? ""}
+            returnPath={singleValue(values.returnPath)}
+          />
         ))}
       </Suspense>
     </NarrowPage>

@@ -21,7 +21,7 @@ const submitButton = () => screen.getByRole("button", { name: "가입하기" });
 describe("관객 회원가입", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    render(<AudienceSignUpForm />);
+    render(<AudienceSignUpForm returnPath="/events/1/booking" />);
   });
 
   it("칸을 다 채우고 필수 항목에 동의해야 누를 수 있다", async () => {
@@ -35,7 +35,7 @@ describe("관객 회원가입", () => {
     expect(submitButton()).toBeDisabled();
   });
 
-  it("모두 동의는 광고 수신까지 동의하지 않는다. 날짜는 서버 모양으로 보낸다", async () => {
+  it("모두 동의는 광고 수신까지 동의하지 않는다. 날짜는 서버 모양으로, 보던 화면도 함께 보낸다", async () => {
     await fillFields();
     await agreeAll();
     await userEvent.click(submitButton());
@@ -50,6 +50,7 @@ describe("관객 회원가입", () => {
       personalInformationCollectionAgreed: true,
       minimumAgeConfirmed: true,
       marketingAgreed: false,
+      returnPath: "/events/1/booking",
     });
     expect(await screen.findByText("인증 메일을 보냈습니다")).toBeVisible();
   });

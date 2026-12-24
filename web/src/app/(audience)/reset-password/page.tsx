@@ -11,7 +11,11 @@ export default function ResetPasswordPage({ searchParams }: PageProps<"/reset-pa
     <NarrowPage title="비밀번호 재설정" backHref="/login">
       <Suspense>
         {searchParams.then((values) => (
-          <ResetPasswordForm kind="audience" token={singleValue(values.token) ?? ""} />
+          <ResetPasswordForm
+            kind="audience"
+            token={singleValue(values.token) ?? ""}
+            returnPath={singleValue(values.returnPath)}
+          />
         ))}
       </Suspense>
     </NarrowPage>

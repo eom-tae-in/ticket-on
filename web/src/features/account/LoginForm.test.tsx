@@ -36,15 +36,18 @@ describe("로그인", () => {
     await waitFor(() => expect(leaveTo).toHaveBeenCalledWith("/events/1"));
   });
 
-  it("이메일 인증만 남았으면 인증 메일을 다시 받을 수 있다", async () => {
+  it("이메일 인증만 남았으면 인증 메일을 다시 받을 수 있다. 메일의 링크로도 보던 화면에 돌아오게 알린다", async () => {
     vi.mocked(logIn).mockRejectedValue(new ApiError("이메일 인증을 마쳐야 합니다", 409, "AUDIENCE_LOGIN_EMAIL_NOT_VERIFIED", {}));
-    render(<LoginForm kind="audience" />);
+    render(<LoginForm kind="audience" returnPath="/events/1" />);
 
     await logInWith("seoyun@example.com", "seoyun1234");
     expect(await screen.findByText("이메일 인증을 마쳐야 합니다")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "인증 메일 다시 받기" }));
 
-    expect(resendVerificationMail).toHaveBeenCalledWith("audience", "seoyun@example.com");
+    expect(resendVerificationMail).toHaveBeenCalledWith("audience", {
+      email: "seoyun@example.com",
+      returnPath: "/events/1",
+    });
   });
 
   it("다른 까닭으로 실패하면 서버 문구만 보인다", async () => {
@@ -67,6 +70,16 @@ describe("로그인", () => {
       "/api/auth/audience/oauth2/authorization/google?returnPath=%2Fevents%2F1",
     );
     expect(screen.queryByRole("link", { name: "카카오 로그인" })).toBeNull();
+  });
+
+  it("회원가입과 비밀번호 찾기로 갈 때도 보던 화면을 이어 간다", () => {
+    render(<LoginForm kind="staff" returnPath="/organizer/3/events" />);
+
+    expect(screen.getByRole("link", { name: /회원가입/ })).toHaveAttribute("href", "/organizer/signup?returnPath=%2Forganizer%2F3%2Fevents");
+    expect(screen.getByRole("link", { name: /비밀번호/ })).toHaveAttribute(
+      "href",
+      "/forgot-password?account=staff&returnPath=%2Forganizer%2F3%2Fevents",
+    );
   });
 
   it("관리자에게는 가입과 비밀번호 찾기를 보이지 않는다", () => {

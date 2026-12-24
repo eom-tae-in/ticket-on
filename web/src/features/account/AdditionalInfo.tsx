@@ -11,7 +11,7 @@ import { Button } from "@/shared/ui/Button";
 import { Form } from "@/shared/ui/Form";
 import { TextField } from "@/shared/ui/TextField";
 import { getOAuthResult, signUpWithOAuth, type OAuthLoginResult } from "./accountApi";
-import { LOGIN_PAGE, PROVIDER_NAMES, withReturnPath } from "./accountPages";
+import { PROVIDER_NAMES } from "./accountPages";
 import { areRequiredConsentsAgreed, ConsentFields, NO_CONSENTS } from "./ConsentFields";
 import { BirthDateField, PhoneNumberField } from "./DigitsFields";
 import { areAllFilled, textOf } from "@/shared/lib/fieldValues";
@@ -65,7 +65,7 @@ function AdditionalInfoForm({ result, pendingSignUp }: { result: OAuthLoginResul
   );
 
   if (mailSentTo) {
-    return <VerificationMailSent kind="audience" email={mailSentTo} loginHref={withReturnPath(LOGIN_PAGE.audience, result.returnPath)} />;
+    return <VerificationMailSent kind="audience" email={mailSentTo} returnPath={result.returnPath} />;
   }
   return (
     <Form

@@ -12,5 +12,5 @@ export const PROVIDER_NAMES: Record<OAuthProvider, string> = { KAKAO: "카카오
 
 /** 로그인하면 돌아갈 경로를 이어 붙인다 */
 export function withReturnPath(page: string, returnPath: string | undefined): string {
-  return returnPath ? `${page}?returnPath=${encodeURIComponent(returnPath)}` : page;
+  return returnPath ? `${page}${page.includes("?") ? "&" : "?"}returnPath=${encodeURIComponent(returnPath)}` : page;
 }
