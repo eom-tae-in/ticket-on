@@ -2,6 +2,7 @@ package com.ticketon.application.stats.service;
 
 import com.ticketon.application.checkin.port.out.EntryStatisticsRepository;
 import com.ticketon.application.event.port.out.EventScheduleRepository;
+import com.ticketon.application.event.port.out.OpenAlertRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.inventory.port.out.RemainingSeatsQueryPort;
 import com.ticketon.application.inventory.query.ZoneRemainingSeats;
@@ -68,12 +69,13 @@ public class BookingStatusService implements GetBookingStatusUseCase {
     private final EntryStatisticsRepository entryStatisticsRepository;
     private final EntryStatusQueryPort entryStatusQueryPort;
     private final BookingStatusQueryPort bookingStatusQueryPort;
+    private final OpenAlertRepository openAlertRepository;
     private final Clock clock;
 
     BookingStatusService(ViewedEvents viewedEvents, EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository,
             RemainingSeatsQueryPort remainingSeatsQueryPort, EarlyBirdRepository earlyBirdRepository, CouponRepository couponRepository,
             EntryStatisticsRepository entryStatisticsRepository, EntryStatusQueryPort entryStatusQueryPort,
-            BookingStatusQueryPort bookingStatusQueryPort, Clock clock) {
+            BookingStatusQueryPort bookingStatusQueryPort, OpenAlertRepository openAlertRepository, Clock clock) {
         this.viewedEvents = viewedEvents;
         this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
@@ -83,6 +85,7 @@ public class BookingStatusService implements GetBookingStatusUseCase {
         this.entryStatisticsRepository = entryStatisticsRepository;
         this.entryStatusQueryPort = entryStatusQueryPort;
         this.bookingStatusQueryPort = bookingStatusQueryPort;
+        this.openAlertRepository = openAlertRepository;
         this.clock = clock;
     }
 
@@ -99,7 +102,8 @@ public class BookingStatusService implements GetBookingStatusUseCase {
         return new BookingStatusResult(totalOf(sessions, tickets, bookingStatusQueryPort.salesAmountOf(eventId)), sessions,
                 earlyBirdRepository.findByEventId(eventId).all().stream().map(earlyBird -> useOf(earlyBird, now)).toList(),
                 couponRepository.findByEventId(eventId).stream().map(BookingStatusService::useOf).toList(),
-                ageGroupsOf(bookers, null), now);
+                ageGroupsOf(bookers, null),
+                event.statusAt(schedule, now) == EventStatus.AWAITING_OPEN ? openAlertRepository.countRequests(eventId) : null, now);
     }
 
     private List<Session> sessionsOf(Event event, EventSchedule schedule, FloorPlan floorPlan, List<ZoneTickets> tickets,
