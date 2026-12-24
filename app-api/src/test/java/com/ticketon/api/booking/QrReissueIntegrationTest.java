@@ -10,7 +10,6 @@ import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
@@ -123,15 +122,6 @@ class QrReissueIntegrationTest extends BoughtTicketsTestSupport {
         seoyeon.send("POST", reissuePath(booking), Map.of("ticketIds", List.of(tickets.get(0)), "reason", "OTHER"), 400);
         long request = count("SELECT id FROM qr_reissue_request WHERE event_id = ?");
         seoyeon.send("POST", "/api/admin/qr-reissue-requests/" + request + "/approval", Map.of("ticketIds", List.of(tickets.get(0))), 401);
-    }
-
-    private Browser admin() throws Exception {
-        String email = "admin-" + UUID.randomUUID().toString().substring(0, 8) + "@ticket-on.example";
-        jdbcTemplate.update("INSERT INTO admin_account (grade, email, email_lowercase, password_hash, issued_at) VALUES ('ADMIN', ?, ?, ?, now())",
-                email, email, passwordHash());
-        Browser browser = new Browser();
-        browser.send("POST", "/api/auth/admin/login", Map.of("email", email, "password", "saebyeok1234!"), 200);
-        return browser;
     }
 
     /** 이 행사의 재발행 신청. 없으면 null. */

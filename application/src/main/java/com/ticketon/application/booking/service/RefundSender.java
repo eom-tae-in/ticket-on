@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /** 저장해 둔 환불을 결제 업체에 요청하고 답을 적는다. 트랜잭션 밖에서 부른다. 두 곳에서 함께 보내도 멱등 키가 같아 한 번만 돌려준다. */
 @Component
-class RefundSender {
+public class RefundSender {
 
     private final PaymentGatewayPort paymentGatewayPort;
     private final PaymentRefundRepository paymentRefundRepository;
@@ -26,7 +26,7 @@ class RefundSender {
     }
 
     /** @return 결제 업체의 답. 끝나지 않았으면 나중에 다시 보낸다 */
-    PaymentGatewayResult send(PaymentRefund refund) {
+    public PaymentGatewayResult send(PaymentRefund refund) {
         String paymentKey = bookingRepository.findById(refund.bookingId()).orElseThrow().approvalRequest().orElseThrow().paymentKey();
         PaymentGatewayResult answer = paymentGatewayPort.cancel(refund.toCancelRequest(paymentKey));
         switch (answer) {

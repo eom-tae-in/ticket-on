@@ -2,6 +2,7 @@ package com.ticketon.application.booking.service;
 
 import com.ticketon.application.booking.port.out.BookingRepository;
 import com.ticketon.application.booking.port.out.SeatHoldRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
 import com.ticketon.application.pricing.port.out.CouponRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
@@ -31,11 +32,12 @@ import org.springframework.transaction.annotation.Transactional;
  * 다른 트랜잭션에서 결과를 저장한다. 그 사이 서버가 멈추면 확인 필요로 남아 나중에 맞춘다(#75). 결과를 저장하는 두 메서드는 부르는 쪽이 읽은 뒤 결제
  * 상태가 바뀌었으면 아무것도 하지 않는다 — 웹훅과 화면이 함께 결과를 들고 와도 한 번만 반영된다.
  * <p>
- * <b>잠금 순서</b> — 선점 줄 → 예매 건 줄 → 재고 줄 → 쿠폰 줄.
+ * <b>잠금 순서</b> — (승인됐으면) 회차 줄 → 선점 줄 → 예매 건 줄 → 재고 줄 → 쿠폰 줄.
  */
 @Component
 class BookingApprovalWriter {
 
+    private final EventScheduleRepository scheduleRepository;
     private final SeatHoldRepository seatHoldRepository;
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
@@ -46,9 +48,11 @@ class BookingApprovalWriter {
     private final TokenGenerator tokenGenerator;
     private final Clock clock;
 
-    BookingApprovalWriter(SeatHoldRepository seatHoldRepository, BookingRepository bookingRepository, TicketRepository ticketRepository,
+    BookingApprovalWriter(EventScheduleRepository scheduleRepository, SeatHoldRepository seatHoldRepository,
+            BookingRepository bookingRepository, TicketRepository ticketRepository,
             PaymentHistoryRepository paymentHistoryRepository, CouponRepository couponRepository, HeldStock heldStock,
             UnsettledBookings unsettledBookings, TokenGenerator tokenGenerator, Clock clock) {
+        this.scheduleRepository = scheduleRepository;
         this.seatHoldRepository = seatHoldRepository;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
@@ -91,14 +95,18 @@ class BookingApprovalWriter {
     /**
      * 승인됐다 — 티켓을 발급하고 자리를 팔고 내역에 결제 줄을 남긴다. 쓴 쿠폰은 그대로 쓴 것이다.
      *
-     * @throws SeatsLostException 자리를 확정할 수 없으면 — 아무것도 저장하지 않는다. 부르는 쪽이 전액 환불한다
+     * @throws SeatsLostException 결제하는 사이 회차가 취소됐거나 자리를 확정할 수 없으면 — 아무것도 저장하지 않는다. 부르는 쪽이 전액 환불한다
      */
     @Transactional
     public Settlement complete(Booking found) {
+        boolean sessionsOpen = scheduleRepository.lockForSale(found.sessionIds());
         SeatHold hold = lockHold(found);
         Booking booking = lock(found);
         if (booking.status() != found.status()) {
             return new Settlement(booking, hold, false, List.of());
+        }
+        if (!sessionsOpen) {
+            throw new SeatsLostException("예매 건 " + booking.id().orElseThrow() + " — 결제하는 사이 취소된 회차: " + found.sessionIds());
         }
         if (hold.status() != SeatHoldStatus.ACTIVE) {
             throw new SeatsLostException("선점 " + booking.seatHoldId() + " — 이미 끝남: " + hold.status());

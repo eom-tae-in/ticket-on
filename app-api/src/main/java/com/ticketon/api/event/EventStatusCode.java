@@ -39,7 +39,7 @@ public enum EventStatusCode {
         this.status = status;
     }
 
-    static EventStatusCode from(EventStatus status) {
+    public static EventStatusCode from(EventStatus status) {
         for (EventStatusCode code : values()) {
             if (code.status == status) {
                 return code;

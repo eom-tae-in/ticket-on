@@ -15,6 +15,7 @@ import java.util.List;
  * @param bookingNumber   보이는 예매번호
  * @param eventTitle      행사 이름
  * @param entries         내역 줄 — 오래된 것부터
+ * @param heldCompensation 관리자가 확인하고 있는 배상 합계(원)
  * @param discountSummary 적용된 할인
  * @param netPaidAmount   실 결제액(원)
  */
@@ -29,6 +30,9 @@ public record PaymentHistoryResponse(
         @ArraySchema(arraySchema = @Schema(description = "내역 줄 — 오래된 것부터", requiredMode = REQUIRED))
         List<EntryResponse> entries,
 
+        @Schema(description = "불가항력인지 관리자가 확인하고 있는 배상 합계(원). 없으면 0 — 내역의 줄은 배상하기로 정한 뒤에 생긴다", example = "0", requiredMode = REQUIRED)
+        long heldCompensation,
+
         @Schema(description = "적용된 할인", example = "조기예매 2매", requiredMode = REQUIRED)
         String discountSummary,
 
@@ -37,7 +41,7 @@ public record PaymentHistoryResponse(
 
     static PaymentHistoryResponse from(PaymentHistoryResult result) {
         return new PaymentHistoryResponse(result.bookingNumber(), result.eventTitle(), result.entries().stream().map(EntryResponse::from).toList(),
-                result.discountSummary(), result.netPaidAmount());
+                result.heldCompensation(), result.discountSummary(), result.netPaidAmount());
     }
 
     /**

@@ -10,10 +10,12 @@ import java.util.List;
  * @param bookingNumber   보이는 예매번호 — "...0091"
  * @param eventTitle      행사 이름
  * @param entries         내역 줄 — 오래된 것부터
+ * @param heldCompensation 관리자가 확인하고 있는 배상 합계(원). 없으면 0
  * @param discountSummary 적용된 할인 — "조기예매 2매", 없으면 "없음"
  * @param netPaidAmount   실 결제액(원)
  */
-public record PaymentHistoryResult(String bookingNumber, String eventTitle, List<Entry> entries, String discountSummary, long netPaidAmount) {
+public record PaymentHistoryResult(String bookingNumber, String eventTitle, List<Entry> entries, long heldCompensation, String discountSummary,
+        long netPaidAmount) {
 
     /**
      * 내역 한 줄.
