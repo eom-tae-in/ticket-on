@@ -5,7 +5,8 @@ import { useState } from "react";
 import { formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
 import { useAction } from "@/shared/lib/useAction";
 import { useSubmit } from "@/shared/lib/useSubmit";
-import { Button } from "@/shared/ui/Button";
+import { venueChangePage } from "@/shared/navigation/organizerPages";
+import { Button, ButtonLink } from "@/shared/ui/Button";
 import { FormError } from "@/shared/ui/FormError";
 import { Select } from "@/shared/ui/Select";
 import { Switch } from "@/shared/ui/Switch";
@@ -98,6 +99,7 @@ export function SettingsForm({ path, wizard, phase }: SettingsFormProps) {
       >
         <fieldset disabled={!editable} className="grid min-w-0 items-start gap-3xl lg:grid-cols-2 lg:gap-xl">
           <BasicFields
+            path={path}
             form={basic}
             phase={phase}
             fieldErrors={fieldErrors}
@@ -130,6 +132,7 @@ export function SettingsForm({ path, wizard, phase }: SettingsFormProps) {
 }
 
 type BasicFieldsProps = {
+  path: EventPath;
   form: BasicInformation;
   phase: SettingsFormProps["phase"];
   fieldErrors: Readonly<Record<string, string>>;
@@ -138,7 +141,7 @@ type BasicFieldsProps = {
   onPickPoster: (poster: Blob) => void;
 };
 
-function BasicFields({ form, phase, fieldErrors, posterUrl, onChange, onPickPoster }: BasicFieldsProps) {
+function BasicFields({ path, form, phase, fieldErrors, posterUrl, onChange, onPickPoster }: BasicFieldsProps) {
   const categories = useQuery({ queryKey: EVENT_CATEGORIES_KEY, queryFn: getEventCategories, staleTime: Infinity });
   const isOpen = phase === "open";
 
@@ -185,11 +188,18 @@ function BasicFields({ form, phase, fieldErrors, posterUrl, onChange, onPickPost
           <TextField size="medium" label="주소" {...field("venueAddress")} />
         </>
       ) : (
-        <LockedField
-          label="장소"
-          value={`${form.venueName} · ${form.venueAddress}`}
-          reason={isOpen ? "혼자 바꿀 수 없습니다 — 관리자 승인 · 예매자 전원 알림 · 그 표는 공제 면제" : undefined}
-        />
+        <div>
+          <LockedField
+            label="장소"
+            value={`${form.venueName} · ${form.venueAddress}`}
+            reason={isOpen ? "혼자 바꿀 수 없습니다 — 관리자 승인 · 예매자 전원 알림 · 그 표는 공제 면제" : undefined}
+          />
+          {isOpen && (
+            <ButtonLink href={venueChangePage(path)} variant="tertiary" size="medium">
+              장소 변경 신청
+            </ButtonLink>
+          )}
+        </div>
       )}
       <TextField size="medium" label="상세 안내 (선택)" {...field("venueDetails", "판매 중에도 바꿀 수 있습니다. 바꾼 이력이 남습니다")} />
       <TextField size="medium" label="지도 링크 (선택)" inputMode="url" {...field("mapLink", "장소는 그대로이고 링크만 바뀝니다. 바꾼 이력이 남습니다")} />

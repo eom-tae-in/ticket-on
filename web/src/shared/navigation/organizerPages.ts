@@ -37,3 +37,50 @@ export function entryStatusPage(organizerId: number | string, eventId: number | 
 export function checkinSetupPage(organizerId: number | string, eventId: number | string): string {
   return `${eventsPage(organizerId)}/${eventId}/checkin`;
 }
+
+type EventIds = { organizerId: number; eventId: number };
+type SessionIds = EventIds & { sessionId: number };
+
+function sessionPage({ organizerId, eventId, sessionId }: SessionIds): string {
+  return `${bookingStatusPage(organizerId, eventId)}/sessions/${sessionId}`;
+}
+
+/** 연기 신청 */
+export function postponePage(session: SessionIds): string {
+  return `${sessionPage(session)}/postpone`;
+}
+
+/** 회차 취소 */
+export function cancelSessionPage(session: SessionIds): string {
+  return `${sessionPage(session)}/cancel`;
+}
+
+/** 출연자 변경 알림 */
+export function performerChangePage(session: SessionIds): string {
+  return `${sessionPage(session)}/performer-change`;
+}
+
+/** 공연 지연 처리 */
+export function delayPage(session: SessionIds): string {
+  return `${sessionPage(session)}/delay`;
+}
+
+/** 공연 중단 처리 */
+export function interruptionPage(session: SessionIds): string {
+  return `${sessionPage(session)}/interruption`;
+}
+
+/** 행사 취소 */
+export function cancelEventPage({ organizerId, eventId }: EventIds): string {
+  return `${bookingStatusPage(organizerId, eventId)}/cancel`;
+}
+
+/** 장소 변경 신청 */
+export function venueChangePage({ organizerId, eventId }: EventIds): string {
+  return `${bookingStatusPage(organizerId, eventId)}/venue-change`;
+}
+
+/** 옮겨 갈 장소의 새 배치도 그리기 */
+export function newFloorPlanPage({ organizerId, eventId }: EventIds, draftEventId: number): string {
+  return `${venueChangePage({ organizerId, eventId })}/seat-map/${draftEventId}`;
+}

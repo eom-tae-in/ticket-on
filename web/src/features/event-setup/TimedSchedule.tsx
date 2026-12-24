@@ -24,12 +24,11 @@ import { FormDialog } from "@/shared/ui/FormDialog";
 import { ManyDaysDialog } from "./ManyDaysDialog";
 import { StepSection } from "./SetupFrame";
 
-/** 예매가 열린 뒤에는 산 사람에게 알림과 공제 면제가 함께 나가야 해서 회차 시간을 여기서 바꾸지 않는다 */
-export const TIMES_LOCKED_REASON = "예매가 열린 뒤에는 지금 바꿀 수 없습니다";
+/** 예매가 끝난 회차의 날짜와 시간은 연기 신청으로만 옮긴다 */
+const TIMES_LOCKED_REASON = "예매가 끝나 바꿀 수 없습니다. 예매 현황에서 연기를 신청해 주세요";
 
-export function areTimesLocked(phase: EditPhase): boolean {
-  return phase === "open" || phase === "closed";
-}
+/** 이미 산 사람이 있는 회차의 시간을 바꾸면 따라오는 일 */
+export const TIME_CHANGE_NOTICE = "바꾸면 이미 산 분에게 알리고, 그 표는 공제 없이 취소할 수 있습니다. 회차 시작 1주일 전부터는 연기를 신청해 주세요.";
 
 export type ScheduleProps = { path: EventPath; schedule: EventSchedule; phase: EditPhase; onChange: () => Promise<unknown> };
 
@@ -65,27 +64,31 @@ export function TimedSchedule({ path, schedule, phase, onChange }: ScheduleProps
             const name = `${formatMonthDayWeekday(session.date)} ${session.startTime}`;
             return (
               <TableRow key={session.sessionId}>
-                <TableCell primary>{formatMonthDayWeekday(session.date)}</TableCell>
+                <TableCell primary caption={session.cancelled && "취소됨"}>
+                  {formatMonthDayWeekday(session.date)}
+                </TableCell>
                 <TableCell>{session.startTime}</TableCell>
                 <TableCell>{session.endTime ?? "–"}</TableCell>
                 <TableCell>{session.performers ?? "–"}</TableCell>
                 <TableCell align="end">
-                  <Menu
-                    label={`${name} 회차 메뉴`}
-                    align="end"
-                    items={[
-                      { label: "고치기", onSelect: () => setDialog(session) },
-                      ...(phase === "closed" ? [] : [{ label: "지우기", onSelect: () => remove.run(session) }]),
-                    ]}
-                    trigger={(button) => (
-                      <IconButton
-                        {...button}
-                        size="small"
-                        label={`${name} 회차 메뉴`}
-                        icon={<EllipsisVertical aria-hidden className="size-icon-md" />}
-                      />
-                    )}
-                  />
+                  {!session.cancelled && (
+                    <Menu
+                      label={`${name} 회차 메뉴`}
+                      align="end"
+                      items={[
+                        { label: "고치기", onSelect: () => setDialog(session) },
+                        ...(phase === "closed" ? [] : [{ label: "지우기", onSelect: () => remove.run(session) }]),
+                      ]}
+                      trigger={(button) => (
+                        <IconButton
+                          {...button}
+                          size="small"
+                          label={`${name} 회차 메뉴`}
+                          icon={<EllipsisVertical aria-hidden className="size-icon-md" />}
+                        />
+                      )}
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             );
@@ -140,7 +143,7 @@ type SessionDialogProps = {
 
 function SessionDialog({ path, session, lastSession, phase, onChange, onClose }: SessionDialogProps) {
   const initial = session ?? lastSession;
-  const timesLocked = !!session && areTimesLocked(phase);
+  const timesLocked = !!session && phase === "closed";
   // 비어 있던 종료 시각은 판매가 끝난 뒤에도 적을 수 있다. 행사가 끝났는지를 그것으로 안다
   const endTimeLocked = timesLocked && !!session.endTime;
 
@@ -189,6 +192,7 @@ function SessionDialog({ path, session, lastSession, phase, onChange, onClose }:
             startTimeLocked={timesLocked}
             endTimeLocked={endTimeLocked}
           />
+          {session && phase === "open" && <p>{TIME_CHANGE_NOTICE}</p>}
           <TextField
             size="medium"
             label="출연 (선택)"

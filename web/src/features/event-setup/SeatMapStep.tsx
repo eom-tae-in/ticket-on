@@ -45,7 +45,7 @@ import { CANVAS_MARGIN, SeatCanvas } from "./SeatCanvas";
 import { normalizeAngle, withActivation, withAttribute, withBlockAngle, withBlockPosition, withZone } from "./seatEditorState";
 import { SeatPanel } from "./SeatPanel";
 import { rowsOfZone } from "@/shared/seatmap/describeSeats";
-import { SetupFrame } from "./SetupFrame";
+import { SetupFrame, type Detour } from "./SetupFrame";
 import { exclusionOf, type StaffSession } from "./staffSeats";
 import { TemplatePicker } from "./TemplatePicker";
 import { useChangeNotice } from "./useChangeNotice";
@@ -55,13 +55,13 @@ import { ZonePanel } from "./ZonePanel";
 import { summarizeZones } from "./zoneSummary";
 
 /** 3단계 좌석·구역 — 배치도 에디터 */
-export function SeatMapStep({ path, wizard }: StepProps) {
+export function SeatMapStep({ path, wizard, detour }: StepProps & { detour?: Detour }) {
   const floorPlan = useQuery({ queryKey: eventPartKey(path, "floor-plan"), queryFn: () => getFloorPlan(path) });
   const staffSeats = useQuery({ queryKey: eventPartKey(path, "staff-seats"), queryFn: () => getStaffSeats(path) });
   return (
     <QueryView query={floorPlan}>
       {(plan) => (
-        <QueryView query={staffSeats}>{({ sessions }) => <SeatMapEditor path={path} wizard={wizard} plan={plan} sessions={sessions} />}</QueryView>
+        <QueryView query={staffSeats}>{({ sessions }) => <SeatMapEditor path={path} wizard={wizard} plan={plan} sessions={sessions} detour={detour} />}</QueryView>
       )}
     </QueryView>
   );
@@ -84,9 +84,9 @@ type OpenDialog =
   | { kind: "zone"; zone?: Zone }
   | { kind: "remove-zone"; zone: Zone };
 
-type SeatMapEditorProps = { path: EventPath; wizard: EventWizard; plan: FloorPlan; sessions: StaffSeats["sessions"] };
+type SeatMapEditorProps = { path: EventPath; wizard: EventWizard; plan: FloorPlan; sessions: StaffSeats["sessions"]; detour?: Detour };
 
-function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
+function SeatMapEditor({ path, wizard, plan, sessions, detour }: SeatMapEditorProps) {
   const { edit, save, pending } = useFloorPlanEdit(path);
   const { saveWithNotice, dialog: changeNoticeDialog } = useChangeNotice();
   const [selectedSeats, setSelectedSeats] = useState<ReadonlySet<number>>(new Set());
@@ -169,6 +169,7 @@ function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
       wizard={wizard}
       step="SEATING"
       width="full"
+      detour={detour}
       saving={pending}
       footnote="데스크톱 우선 · 휴대폰에서도 템플릿·블록·구역 배정까지 됩니다 (개별 좌석은 확대해서)"
     >
