@@ -7,6 +7,7 @@ import com.ticketon.domain.account.EmailAvailability;
 import com.ticketon.domain.account.PhoneNumber;
 import com.ticketon.domain.account.PhoneNumberAvailability;
 import com.ticketon.domain.error.ConflictException;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -104,4 +105,14 @@ public interface AudienceAccountRepository {
      * @param changedAccount {@link AudienceAccount#suspend}나 {@link AudienceAccount#lift}를 부른 계정
      */
     void saveSuspension(AudienceAccount changedAccount);
+
+    /**
+     * 탈퇴를 저장한다 — 줄은 남기고 개인정보와 동의 기록을 지운다.
+     *
+     * @throws com.ticketon.domain.error.ConflictException 그 사이 이미 탈퇴했으면
+     */
+    void saveWithdrawal(AudienceAccount withdrawnAccount);
+
+    /** 다시 가입하지 못하게 번호를 차단 목록에 남긴다. 이미 있으면 그대로 둔다. */
+    void blockPhoneNumber(PhoneNumber phoneNumber, Instant blockedAt);
 }

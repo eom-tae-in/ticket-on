@@ -56,6 +56,8 @@ class ChangeRequestWriter {
     @Transactional
     public BookingWriter.OpenedPayment request(EventForSale sale, RequestBookingChangeCommand command) {
         long accountId = command.account().id();
+        // 계정 줄이 먼저다. 회원 탈퇴가 티켓이 없는 것을 확인한 사이에 새 결제를 열지 못한다
+        AudienceAccount audience = audienceAccountRepository.findByIdForUpdate(accountId).orElseThrow();
         SeatHold hold = seatHoldRepository.findByIdForUpdate(command.holdId())
                 .filter(found -> found.audienceAccountId() == accountId)
                 .orElseThrow(() -> new NotFoundException(BookingErrorCode.SEAT_HOLD_NOT_FOUND,
@@ -65,7 +67,6 @@ class ChangeRequestWriter {
         hold.requireReadyToPayAt(now);
         ChangingTickets.Change changing = changingTickets.lock(sale, hold, now);
         unsettledBookings.closeForRestart(hold, now);
-        AudienceAccount audience = audienceAccountRepository.findById(accountId).orElseThrow();
         ChangingTickets.judge(sale, audience, ownTicketReader.ticketsIn(sale.eventId(), accountId), hold.replacement())
                 .atTicketChoice(sale.selectionOf(hold), hold.tickets().size(), now)
                 .requireEligible();

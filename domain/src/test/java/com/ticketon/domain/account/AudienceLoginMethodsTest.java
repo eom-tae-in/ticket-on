@@ -234,6 +234,9 @@ class AudienceLoginMethodsTest {
      * @param passwordHash 비밀번호 해시. 카카오·구글로만 가입해 비밀번호가 없으면 null.
      */
     private static AudienceAccount account(AudienceAccountStatus status, PasswordHash passwordHash) {
+        if (status == AudienceAccountStatus.WITHDRAWN) {
+            return AudienceAccount.restoreWithdrawn(SEOYUN_ID, SIGNUP_TIME, SIGNUP_TIME);
+        }
         Instant emailVerifiedAt = status == AudienceAccountStatus.PENDING_VERIFICATION ? null : SIGNUP_TIME;
         List<AudienceSuspension> suspensions = status == AudienceAccountStatus.SUSPENDED
                 ? List.of(AudienceSuspension.startingAt("번호를 바꿔가며 1인 매수 제한을 넘는 예매", SIGNUP_TIME.plusSeconds(60)))

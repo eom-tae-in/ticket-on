@@ -10,6 +10,7 @@ import com.ticketon.domain.account.EmailAvailability;
 import com.ticketon.domain.account.PhoneNumber;
 import com.ticketon.domain.account.PhoneNumberAvailability;
 import com.ticketon.domain.error.ConflictException;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -59,7 +60,7 @@ final class FakeAudienceAccountRepository implements AudienceAccountRepository {
     }
 
     /**
-     * 저장된 계정을 바꿔 둔다 — 아직 저장 기능이 없는 관리자 이용 정지(#125)·회원 탈퇴(#83)가 만들 상태를 흉내 낸다.
+     * 저장된 계정을 바꿔 둔다 — 아직 저장 기능이 없는 관리자 이용 정지(#125)가 만들 상태를 흉내 낸다.
      *
      * @param changedAccount 저장된 계정을 읽어 상태를 바꾼 것(id가 있어야 한다)
      */
@@ -194,6 +195,18 @@ final class FakeAudienceAccountRepository implements AudienceAccountRepository {
                 stored.emailVerifiedAt().orElse(null), stored.suspensions()));
     }
 
+    @Override
+    public void saveWithdrawal(AudienceAccount withdrawnAccount) {
+        long id = withdrawnAccount.id().getAsLong();
+        accountWriteLog.record("탈퇴 저장 AUDIENCE:" + id);
+        accounts.put(id, copyOf(withdrawnAccount, id));
+    }
+
+    @Override
+    public void blockPhoneNumber(PhoneNumber phoneNumber, Instant blockedAt) {
+        blockedPhoneNumbers.add(phoneNumber.digits());
+    }
+
     private java.util.stream.Stream<AudienceAccount> registeredAccounts() {
         return accounts.values().stream().filter(account -> account.status() != AudienceAccountStatus.WITHDRAWN);
     }
@@ -203,6 +216,9 @@ final class FakeAudienceAccountRepository implements AudienceAccountRepository {
     }
 
     private static AudienceAccount copyOf(AudienceAccount account, long id) {
+        if (account.withdrawnAt().isPresent()) {
+            return AudienceAccount.restoreWithdrawn(id, account.signedUpAt(), account.withdrawnAt().get());
+        }
         return AudienceAccount.restore(id, account.personalInformation(), account.passwordHash().orElse(null), account.signedUpAt(),
                 new ArrayList<>(account.consentRecords()), account.status(), account.emailVerifiedAt().orElse(null),
                 account.suspensions());

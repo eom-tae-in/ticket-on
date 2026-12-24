@@ -89,7 +89,7 @@ public record EventReportsReviewResponse(
             @Schema(description = "받은 시각", requiredMode = REQUIRED)
             OffsetDateTime receivedAt,
 
-            @Schema(description = "신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다", requiredMode = REQUIRED)
+            @Schema(description = "신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다. 탈퇴했으면 없다", nullable = true)
             String reporterEmail) {
     }
 

@@ -313,9 +313,7 @@ class ResetPasswordServiceTest {
             long id = audienceAccounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
             requestAudienceReset(SEOYUN_EMAIL);
             AudienceAccount account = audienceAccountRepository.findById(id).orElseThrow();
-            audienceAccountRepository.replace(AudienceAccount.restore(id, account.personalInformation(),
-                    account.passwordHash().orElse(null), account.signedUpAt(), account.consentRecords(), AudienceAccountStatus.WITHDRAWN,
-                    account.emailVerifiedAt().orElse(null), account.suspensions()));
+            audienceAccountRepository.replace(AudienceAccount.restoreWithdrawn(id, account.signedUpAt(), account.signedUpAt()));
 
             assertRejected(() -> service.resetPassword(audienceReset(FIRST_TOKEN)), AccountErrorCode.AUDIENCE_WITHDRAWN);
             assertThat(tokenRepository.savedTokens()).singleElement()

@@ -97,9 +97,7 @@ class AudienceAccountPhoneNumberChangeTest {
     @Test
     @DisplayName("탈퇴한 계정은 바꿀 수 없다")
     void withdrawnAccountCannotChange() {
-        AudienceAccount account = AudienceAccount.restore(7, adultPersonalInformation(), PASSWORD_HASH, SIGNUP_TIME,
-                SignupConsentChoices.agreeingToAllRequired(false).recordsAt(SIGNUP_TIME), AudienceAccountStatus.WITHDRAWN,
-                SIGNUP_TIME.plusSeconds(300), List.of());
+        AudienceAccount account = AudienceAccount.restoreWithdrawn(7, SIGNUP_TIME, SIGNUP_TIME);
 
         assertRejected(() -> account.changePhoneNumber(NEW_NUMBER, PhoneNumberAvailability.AVAILABLE),
                 AccountErrorCode.AUDIENCE_NOT_ACTIVE);

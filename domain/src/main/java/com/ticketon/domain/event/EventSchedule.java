@@ -381,6 +381,14 @@ public final class EventSchedule {
     }
 
     /**
+     * 보관 기간을 세는 끝난 날 — 취소되지 않은 마지막 회차의 날짜. 회차가 모두 취소됐으면 취소된 회차까지 넣어 센다. 회차가 없으면 비어 있다.
+     */
+    public Optional<LocalDate> retentionStartDate() {
+        return lastSession().map(session -> timesOf(session).date())
+                .or(() -> sessions().stream().map(session -> timesOf(session).date()).max(Comparator.naturalOrder()));
+    }
+
+    /**
      * 마지막 회차 — 취소되지 않은 회차 중 시작({@link SessionTimes#startsAt})이 가장 늦은 회차(docs/04 "전환 트리거"). 회차가 없거나 모두
      * 취소됐으면 비어 있다.
      */

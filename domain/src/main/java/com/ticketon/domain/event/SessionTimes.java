@@ -136,6 +136,12 @@ public final class SessionTimes {
         return SessionStatus.ON_SALE;
     }
 
+    /** 그 회차가 끝났는지. 종료 시각을 비워 두었으면 그날이 지난 때 끝난 것으로 본다. */
+    public boolean isOver(Instant now) {
+        Objects.requireNonNull(now, "now");
+        return hasPassed(endsAt, now) || hasPassed(stoppedAt, now) || (endsAt == null && KoreanTime.toDate(now).isAfter(date));
+    }
+
     /**
      * 그 회차의 시간 수정이 잠기는 순간 — 시작({@link #startsAt}) 1주일 전({@link TimePolicy#SESSION_TIME_EDIT_LOCK_BEFORE_START}). 잠금은
      * 회차마다 따로다 — 첫 공연이 시작했어도 아직 열흘 남은 마지막 주 회차는 고칠 수 있다(docs/04 "회차 시간 잠금은 회차마다 따로입니다").

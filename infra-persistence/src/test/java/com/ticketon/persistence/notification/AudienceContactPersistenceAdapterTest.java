@@ -92,7 +92,11 @@ class AudienceContactPersistenceAdapterTest {
     @Test
     @DisplayName("탈퇴한 계정은 찾지 않는다")
     void withdrawnAccountHasNoContact() {
-        setStatus(AudienceAccountStatus.WITHDRAWN);
+        setStatus(AudienceAccountStatus.ACTIVE);
+        AudienceAccountPersistenceAdapter accounts = new AudienceAccountPersistenceAdapter(dsl);
+        AudienceAccount account = accounts.findById(accountId).orElseThrow();
+        account.withdraw(SIGNUP_TIME.plusSeconds(600));
+        accounts.saveWithdrawal(account);
 
         assertThat(adapter.findContact(accountId)).isEmpty();
     }

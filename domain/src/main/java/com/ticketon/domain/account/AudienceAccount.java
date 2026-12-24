@@ -37,7 +37,10 @@ import java.util.Set;
  * <b>관객에게 거는 제재는 이용 정지 하나뿐이다</b>({@link #suspend}, {@link #lift}). 정지 중에는 새 예매·변경·신고와, 정지를 피하는 길이
  * 되는 전화번호 변경이 막히고 로그인·기존 티켓 보기·QR·취소는 된다({@link #can}).
  * <p>
- * 저장소에서 다시 읽을 때는 {@link #restore}를 쓴다. 저장 전 계정은 id가 없다.
+ * <b>탈퇴</b>({@link #withdraw})하면 이름 · 이메일 · 전화번호 · 생년월일 · 비밀번호 해시 · 동의 기록을 바로 파기한다(docs/11 "데이터 보관"). 예매
+ * 기록은 5년 보존 대상이라 남고, 빈 계정 줄을 가리켜 누가 샀는지 알 수 없다.
+ * <p>
+ * 저장소에서 다시 읽을 때는 {@link #restore}(탈퇴하지 않은 계정)와 {@link #restoreWithdrawn}을 쓴다. 저장 전 계정은 id가 없다.
  */
 public final class AudienceAccount {
 
@@ -49,6 +52,16 @@ public final class AudienceAccount {
     private PasswordHash passwordHash;
     private AudienceAccountStatus status;
     private Instant emailVerifiedAt;
+    private Instant withdrawnAt;
+
+    private AudienceAccount(long id, Instant signedUpAt, Instant withdrawnAt) {
+        this.id = id;
+        this.signedUpAt = Objects.requireNonNull(signedUpAt, "signedUpAt");
+        this.consentRecords = new ArrayList<>();
+        this.suspensions = new ArrayList<>();
+        this.status = AudienceAccountStatus.WITHDRAWN;
+        this.withdrawnAt = Objects.requireNonNull(withdrawnAt, "withdrawnAt");
+    }
 
     private AudienceAccount(Long id, AudiencePersonalInformation personalInformation, PasswordHash passwordHash,
             Instant signedUpAt, List<ConsentRecord> consentRecords, AudienceAccountStatus status, Instant emailVerifiedAt,
@@ -143,10 +156,21 @@ public final class AudienceAccount {
         }
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(suspensions, "suspensions");
+        if (status == AudienceAccountStatus.WITHDRAWN) {
+            throw new IllegalArgumentException("탈퇴한 계정에는 개인정보가 없습니다. restoreWithdrawn을 씁니다: " + id);
+        }
         requireVerificationMatchesStatus(status, emailVerifiedAt);
         requireSuspensionsMatchStatus(status, suspensions);
         return new AudienceAccount(id, personalInformation, passwordHash, signedUpAt, consentRecords, status,
                 emailVerifiedAt, suspensions);
+    }
+
+    /** 저장소에서 읽은 값으로 탈퇴한 계정을 되살린다. 개인정보와 동의 기록은 파기해 없다. */
+    public static AudienceAccount restoreWithdrawn(long id, Instant signedUpAt, Instant withdrawnAt) {
+        if (id < 1) {
+            throw new IllegalArgumentException("계정 id는 1 이상이어야 합니다: " + id);
+        }
+        return new AudienceAccount(id, signedUpAt, withdrawnAt);
     }
 
     /**
@@ -206,6 +230,29 @@ public final class AudienceAccount {
             case PENDING_VERIFICATION, ACTIVE -> throw new RuleViolationException(AccountErrorCode.AUDIENCE_NOT_SUSPENDED);
             case WITHDRAWN -> throw new RuleViolationException(AccountErrorCode.AUDIENCE_WITHDRAWN);
         }
+    }
+
+    /**
+     * 탈퇴한다. 공연 전 티켓이 있으면 탈퇴할 수 없다는 규칙은 티켓을 아는 쪽이 먼저 본다 — 이 계정은 티켓을 모른다.
+     *
+     * @return 다시 가입하지 못하게 차단 목록에 남길 번호 — 이용 정지 중에 탈퇴했을 때만 있다
+     * @throws RuleViolationException 활동 · 이용 정지가 아니면
+     */
+    public Optional<PhoneNumber> withdraw(Instant now) {
+        Objects.requireNonNull(now, "now");
+        Optional<PhoneNumber> blockedPhoneNumber = switch (status) {
+            case ACTIVE -> Optional.empty();
+            case SUSPENDED -> Optional.of(personalInformation.phoneNumber());
+            case PENDING_VERIFICATION -> throw new RuleViolationException(AccountErrorCode.AUDIENCE_NOT_ACTIVE);
+            case WITHDRAWN -> throw new RuleViolationException(AccountErrorCode.AUDIENCE_WITHDRAWN);
+        };
+        status = AudienceAccountStatus.WITHDRAWN;
+        withdrawnAt = now;
+        personalInformation = null;
+        passwordHash = null;
+        emailVerifiedAt = null;
+        consentRecords.clear();
+        return blockedPhoneNumber;
     }
 
     /**
@@ -311,6 +358,9 @@ public final class AudienceAccount {
     }
 
     public AudiencePersonalInformation personalInformation() {
+        if (status == AudienceAccountStatus.WITHDRAWN) {
+            throw new IllegalStateException("탈퇴한 계정의 개인정보는 파기했습니다: 계정 " + id);
+        }
         return personalInformation;
     }
 
@@ -339,6 +389,11 @@ public final class AudienceAccount {
     /** 이메일 인증 일시. 인증 전이면 비어 있다. */
     public Optional<Instant> emailVerifiedAt() {
         return Optional.ofNullable(emailVerifiedAt);
+    }
+
+    /** 탈퇴 일시. 탈퇴하지 않았으면 비어 있다. */
+    public Optional<Instant> withdrawnAt() {
+        return Optional.ofNullable(withdrawnAt);
     }
 
     /** 동의 기록 전부 — 동의를 받았다는 근거. 일어난 순서대로. */

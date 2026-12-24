@@ -134,9 +134,7 @@ class AudienceAccountMarketingConsentChangeTest {
         AudienceAccount pending = AudienceAccount.signUp(adultPersonalInformation(), PASSWORD_HASH,
                 SignupConsentChoices.agreeingToAllRequired(false), PhoneNumberAvailability.AVAILABLE,
                 EmailAvailability.AVAILABLE, SIGNED_UP_AT);
-        AudienceAccount withdrawn = AudienceAccount.restore(7, adultPersonalInformation(), PASSWORD_HASH, SIGNED_UP_AT,
-                SignupConsentChoices.agreeingToAllRequired(true).recordsAt(SIGNED_UP_AT), AudienceAccountStatus.WITHDRAWN,
-                SIGNED_UP_AT.plusSeconds(300), List.of());
+        AudienceAccount withdrawn = AudienceAccount.restoreWithdrawn(7, SIGNED_UP_AT, SIGNED_UP_AT);
 
         assertRejected(() -> pending.changeMarketingConsent(true, AGREED_AT), AccountErrorCode.AUDIENCE_NOT_ACTIVE);
         assertRejected(() -> withdrawn.changeMarketingConsent(false, AGREED_AT), AccountErrorCode.AUDIENCE_NOT_ACTIVE);

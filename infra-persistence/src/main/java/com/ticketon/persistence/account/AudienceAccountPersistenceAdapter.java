@@ -209,6 +209,39 @@ public class AudienceAccountPersistenceAdapter implements AudienceAccountReposit
         }
     }
 
+    @Override
+    public void saveWithdrawal(AudienceAccount withdrawnAccount) {
+        long id = withdrawnAccount.id().orElseThrow(() -> new IllegalArgumentException("저장하지 않은 계정입니다"));
+        Instant withdrawnAt = withdrawnAccount.withdrawnAt()
+                .orElseThrow(() -> new IllegalArgumentException("탈퇴하지 않은 계정입니다: " + id));
+        int updatedRows = dsl.update(AUDIENCE_ACCOUNT)
+                .set(AUDIENCE_ACCOUNT.STATUS, WITHDRAWN)
+                .set(AUDIENCE_ACCOUNT.WITHDRAWN_AT, toDatabaseTime(withdrawnAt))
+                .setNull(AUDIENCE_ACCOUNT.NAME)
+                .setNull(AUDIENCE_ACCOUNT.BIRTH_DATE)
+                .setNull(AUDIENCE_ACCOUNT.EMAIL)
+                .setNull(AUDIENCE_ACCOUNT.EMAIL_LOWERCASE)
+                .setNull(AUDIENCE_ACCOUNT.PHONE_NUMBER)
+                .setNull(AUDIENCE_ACCOUNT.PASSWORD_HASH)
+                .setNull(AUDIENCE_ACCOUNT.EMAIL_VERIFIED_AT)
+                .where(AUDIENCE_ACCOUNT.ID.eq(id))
+                .and(notWithdrawn())
+                .execute();
+        if (updatedRows == 0) {
+            throw new ConflictException(AccountErrorCode.AUDIENCE_WITHDRAWN, "탈퇴 경합 — 이미 탈퇴한 계정: " + id);
+        }
+        dsl.deleteFrom(AUDIENCE_CONSENT_RECORD).where(AUDIENCE_CONSENT_RECORD.AUDIENCE_ACCOUNT_ID.eq(id)).execute();
+    }
+
+    @Override
+    public void blockPhoneNumber(PhoneNumber phoneNumber, Instant blockedAt) {
+        dsl.insertInto(AUDIENCE_BLOCKED_PHONE_NUMBER)
+                .set(AUDIENCE_BLOCKED_PHONE_NUMBER.PHONE_NUMBER, phoneNumber.digits())
+                .set(AUDIENCE_BLOCKED_PHONE_NUMBER.BLOCKED_AT, toDatabaseTime(blockedAt))
+                .onConflictDoNothing()
+                .execute();
+    }
+
     /**
      * 활동 중인 계정의 번호만 바꾼다 — 이용 정지 중에는 바꿀 수 없다(정지 회피 방지, docs/01 "관객 이용 정지"). 번호 유일 색인에 막히면 번호
      * 문구의 충돌로 바꾼다 — 바꾸는 칸이 번호 하나라 겹친 칸을 다시 볼 필요가 없다. 그 밖의 오류는 그대로 내보낸다.
@@ -277,6 +310,9 @@ public class AudienceAccountPersistenceAdapter implements AudienceAccountReposit
     }
 
     private AudienceAccount toAccount(AudienceAccountRecord account) {
+        if (WITHDRAWN.equals(account.getStatus())) {
+            return AudienceAccount.restoreWithdrawn(account.getId(), account.getSignedUpAt().toInstant(), account.getWithdrawnAt().toInstant());
+        }
         AudiencePersonalInformation personalInformation = new AudiencePersonalInformation(account.getName(),
                 account.getBirthDate(), new EmailAddress(account.getEmail()), new PhoneNumber(account.getPhoneNumber()));
         Instant emailVerifiedAt = account.getEmailVerifiedAt() == null ? null : account.getEmailVerifiedAt().toInstant();
