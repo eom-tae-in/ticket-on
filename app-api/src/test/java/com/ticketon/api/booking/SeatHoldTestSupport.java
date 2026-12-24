@@ -64,7 +64,7 @@ public abstract class SeatHoldTestSupport {
     protected long sunday;
     protected long reserved;
     protected long standing;
-    List<Long> seats;
+    protected List<Long> seats;
 
     @BeforeEach
     protected void createPlay() throws Exception {
