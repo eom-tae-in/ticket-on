@@ -2,6 +2,8 @@ package com.ticketon.persistence.admin;
 
 import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.EVENT;
+import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST;
+import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST_SESSION;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
@@ -28,6 +30,8 @@ import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.eventchange.CompensationDecision;
+import com.ticketon.domain.eventchange.EventChangeRequestKind;
+import com.ticketon.domain.eventchange.EventChangeRequestStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
@@ -63,6 +67,8 @@ import org.springframework.stereotype.Component;
  *       관람일을 함께 읽는다. 접수 일시는 신청 일시다.</li>
  *   <li>불가항력 확인 — 주최자 취소 이력 표(organizer_cancellation — V48)의 배상을 정하지 않은 줄. 제목은 "행사 이름 · 회차 취소"이고 접수 일시는 취소한
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
+ *   <li>연기 · 장소 변경 승인 — 변경 신청 표(event_change_request — V50)의 기다리는 줄. 제목은 "행사 이름 · 연기"이고 접수 일시는 신청 일시다. 연기는 그
+ *       회차, 장소 변경은 취소하지 않은 회차의 지금 날짜를 함께 읽는다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
  */
@@ -84,7 +90,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
                         unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
-                        pendingForceMajeureReviews())
+                        pendingForceMajeureReviews(), pendingEventChangeRequests())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -159,6 +165,24 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.FORCE_MAJEURE_REVIEW, row.value1(),
                         row.value2() + " · " + TicketCancellationReason.valueOf(row.value3()).label(), row.value4().toInstant(),
                         List.of(row.value5() == null ? KoreanTime.toDate(row.value4().toInstant()) : row.value5())));
+    }
+
+    private List<PendingAdminWork> pendingEventChangeRequests() {
+        return dsl.select(EVENT_CHANGE_REQUEST.ID, EVENT.TITLE, EVENT_CHANGE_REQUEST.KIND, EVENT_CHANGE_REQUEST.REQUESTED_AT,
+                        multiset(selectDistinct(EVENT_DATE.CALENDAR_DATE)
+                                .from(EVENT_SESSION)
+                                .join(EVENT_DATE).on(EVENT_DATE.ID.eq(EVENT_SESSION.DATE_ID))
+                                .where(EVENT_SESSION.EVENT_ID.eq(EVENT_CHANGE_REQUEST.EVENT_ID))
+                                .and(EVENT_SESSION.CANCELLED_AT.isNull())
+                                .and(EVENT_CHANGE_REQUEST.KIND.eq(EventChangeRequestKind.VENUE_CHANGE.name())
+                                        .or(EVENT_SESSION.ID.in(select(EVENT_CHANGE_REQUEST_SESSION.SESSION_ID).from(EVENT_CHANGE_REQUEST_SESSION)
+                                                .where(EVENT_CHANGE_REQUEST_SESSION.REQUEST_ID.eq(EVENT_CHANGE_REQUEST.ID))))))
+                                .convertFrom(dates -> dates.map(Record1::value1)))
+                .from(EVENT_CHANGE_REQUEST)
+                .join(EVENT).on(EVENT.ID.eq(EVENT_CHANGE_REQUEST.EVENT_ID))
+                .where(EVENT_CHANGE_REQUEST.STATUS.eq(EventChangeRequestStatus.REQUESTED.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.EVENT_CHANGE_REQUEST, row.value1(),
+                        row.value2() + " · " + EventChangeRequestKind.valueOf(row.value3()).label(), row.value4().toInstant(), row.value5()));
     }
 
     private List<PendingAdminWork> unconfirmedOwnershipChanges() {

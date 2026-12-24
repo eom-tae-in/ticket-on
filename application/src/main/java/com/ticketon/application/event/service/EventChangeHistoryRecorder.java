@@ -6,6 +6,7 @@ import com.ticketon.application.notification.port.in.SendNotificationUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.account.StaffAccount;
+import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventChangeAuthor;
 import com.ticketon.domain.event.EventChangeHistory;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
@@ -66,9 +67,19 @@ public class EventChangeHistoryRecorder {
                         permission.organizerId(), organizerNameOf(permission), titleChange, author, changedAt)));
     }
 
+    /** 관리자가 승인한 변경의 버전 — 신청한 운영진이 바꾼 것으로 쌓는다. 예매자에게는 변경 안내가 따로 간다. */
+    public void recordBy(long staffAccountId, Event event, List<EventChangeHistoryVersion> versions, Instant changedAt) {
+        if (!versions.isEmpty()) {
+            historyRepository.add(event.id().orElseThrow(), versions, authorOf(staffAccountId), false, changedAt);
+        }
+    }
+
     /** 바꾼 운영진 — 계정 id와 지금(바꾸는 순간) 닉네임. */
     private EventChangeAuthor authorOf(StaffPermissionResult permission) {
-        long staffAccountId = permission.staffAccountId();
+        return authorOf(permission.staffAccountId());
+    }
+
+    private EventChangeAuthor authorOf(long staffAccountId) {
         StaffAccount account = staffAccountRepository.findById(staffAccountId)
                 .orElseThrow(() -> new IllegalStateException("권한을 확인한 운영진 계정이 없습니다: " + staffAccountId));
         return new EventChangeAuthor(staffAccountId, account.nickname());

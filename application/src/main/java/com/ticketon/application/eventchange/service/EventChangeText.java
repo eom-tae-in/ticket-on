@@ -1,6 +1,11 @@
 package com.ticketon.application.eventchange.service;
 
+import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.event.EventSchedule;
+import com.ticketon.domain.event.SessionTimes;
+import com.ticketon.domain.eventchange.SessionMove;
+import com.ticketon.domain.eventchange.SessionMoves;
+import com.ticketon.domain.eventchange.VenueMove;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import java.time.LocalDate;
@@ -59,6 +64,26 @@ final class EventChangeText {
 
     static String won(Money amount) {
         return "%,d원".formatted(amount.won());
+    }
+
+    /** "2027년 5월 8일(토) 19:00~21:00". 종료 시각이 없으면 시작만, 종일형은 그날의 운영 시간이다. */
+    static String timesOf(SessionTimes times) {
+        return DATE.format(times.date()) + " " + TIME.format(KoreanTime.toDateTime(times.startsAt()))
+                + times.endsAt().map(end -> "~" + TIME.format(KoreanTime.toDateTime(end))).orElse("");
+    }
+
+    /** "연기 5월 8일(토) 19:00 → 5월 15일(토) 19:00", "장소 변경 소극장 늘봄 → 소극장 물결". 조작 기록에 쓴다. */
+    static String changeOf(VenueMove venueMove, SessionMoves moves) {
+        String times = moves.values().stream().map(move -> shortOf(move.before()) + " → " + shortOf(move.after())).collect(Collectors.joining(", "));
+        if (venueMove == null) {
+            return "연기 " + times;
+        }
+        String venue = "장소 변경 %s → %s".formatted(venueMove.before().name(), venueMove.after().name());
+        return moves.isEmpty() ? venue : venue + " (일시 " + times + ")";
+    }
+
+    private static String shortOf(SessionMove.DateAndTime time) {
+        return SHORT_DATE.format(time.date()) + (time.startTime() == null ? "" : " " + TIME.format(time.startTime()));
     }
 
     private static String startTimeOf(EventSchedule schedule, long sessionId) {

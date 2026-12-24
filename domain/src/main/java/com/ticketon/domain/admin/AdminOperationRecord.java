@@ -252,6 +252,21 @@ public final class AdminOperationRecord {
                 "배상 %s — %s · %,d원".formatted(paid ? "지급" : "면제", target, amount.won()), null, decidedAt);
     }
 
+    /**
+     * 연기 · 장소 변경 승인 기록.
+     *
+     * @param target 행사 이름과 바꾼 것 — "새벽의 끝 · 연기 5월 8일(토) 19:00 → 5월 15일(토) 19:00"
+     */
+    public static AdminOperationRecord eventChangeApproved(AccountRef admin, long requestId, String target, Instant approvedAt) {
+        return of(admin, AdminOperationKind.APPROVE_EVENT_CHANGE, requestId, "변경 승인 — " + target, null, approvedAt);
+    }
+
+    /** 연기 · 장소 변경 반려 기록 — 사유는 주최자에게 전한 것이다. */
+    public static AdminOperationRecord eventChangeRejected(AccountRef admin, long requestId, String target, RejectionReason reason,
+            Instant rejectedAt) {
+        return of(admin, AdminOperationKind.REJECT_EVENT_CHANGE, requestId, "변경 반려 — " + target, reason.text(), rejectedAt);
+    }
+
     /** 조작한 관리자. */
     public AccountRef operator() {
         return operator;

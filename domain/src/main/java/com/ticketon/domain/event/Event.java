@@ -1142,6 +1142,29 @@ public final class Event {
     }
 
     /**
+     * 관리자가 승인한 장소를 반영한다(docs/04 "장소 변경"). 승인을 거쳤으므로 수정 범위를 보지 않는다.
+     *
+     * @param changed 장소와 그 안내만 바꾼 기본 정보
+     */
+    public void applyApprovedVenue(EventBasicInformation changed, Instant now) {
+        basicInformation = Objects.requireNonNull(changed, "changed");
+        lastModifiedAt = Objects.requireNonNull(now, "now");
+    }
+
+    /**
+     * 연기한 회차를 행사 상태에 반영한다. 마지막 회차의 예매가 이미 끝나 판매 종료였는데 뒤로 미뤄져 예매 시간이 다시 남으면 판매를 이어 간다 — 연기된 회차도
+     * 계속 판다(docs/04 "연기된 회차도 계속 팝니다"). 끝나지 않은 판매 중단이 있으면 판매 중단으로 돌아간다.
+     */
+    public void reflectSessionMoves(EventSchedule schedule, Instant now) {
+        requireOwnSchedule(schedule);
+        lastModifiedAt = Objects.requireNonNull(now, "now");
+        if (status == EventStatus.SALES_CLOSED && !hasPassed(schedule.salesEndsAt(bookingSettings), now)) {
+            moveTo(salesPauses.stream().anyMatch(SalesPause::isActive) ? EventStatus.SALES_PAUSED : EventStatus.ON_SALE, now);
+        }
+        advanceByTime(schedule, now);
+    }
+
+    /**
      * 주최자가 판매를 잠시 멈춘다 — 기존 예매는 유지되고 신규 판매만 멈춘다. 목록에서 숨기지 않는다(docs/04 "판매 중단"). 먼저 지금 시각을 반영한다.
      *
      * @param staffAccountId 멈춘 운영진의 계정 id

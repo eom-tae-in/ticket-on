@@ -43,6 +43,7 @@ class BookingApprovalWriter {
     private final TicketRepository ticketRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
     private final CouponRepository couponRepository;
+    private final ChangedWhilePaying changedWhilePaying;
     private final HeldStock heldStock;
     private final UnsettledBookings unsettledBookings;
     private final TokenGenerator tokenGenerator;
@@ -50,14 +51,15 @@ class BookingApprovalWriter {
 
     BookingApprovalWriter(EventScheduleRepository scheduleRepository, SeatHoldRepository seatHoldRepository,
             BookingRepository bookingRepository, TicketRepository ticketRepository,
-            PaymentHistoryRepository paymentHistoryRepository, CouponRepository couponRepository, HeldStock heldStock,
-            UnsettledBookings unsettledBookings, TokenGenerator tokenGenerator, Clock clock) {
+            PaymentHistoryRepository paymentHistoryRepository, CouponRepository couponRepository, ChangedWhilePaying changedWhilePaying,
+            HeldStock heldStock, UnsettledBookings unsettledBookings, TokenGenerator tokenGenerator, Clock clock) {
         this.scheduleRepository = scheduleRepository;
         this.seatHoldRepository = seatHoldRepository;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
         this.couponRepository = couponRepository;
+        this.changedWhilePaying = changedWhilePaying;
         this.heldStock = heldStock;
         this.unsettledBookings = unsettledBookings;
         this.tokenGenerator = tokenGenerator;
@@ -114,7 +116,7 @@ class BookingApprovalWriter {
         Instant now = clock.instant();
         booking.confirmPaid(now);
         bookingRepository.update(booking);
-        List<Ticket> tickets = ticketRepository.addAll(booking.eventId(), ticketsOf(booking));
+        List<Ticket> tickets = ticketRepository.addAll(booking.eventId(), changedWhilePaying.exempt(booking, ticketsOf(booking)));
         heldStock.sell(hold, tickets);
         hold.complete();
         seatHoldRepository.update(hold);

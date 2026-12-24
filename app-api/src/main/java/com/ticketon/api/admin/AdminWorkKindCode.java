@@ -29,7 +29,10 @@ public enum AdminWorkKindCode {
     QR_REISSUE(AdminWorkKind.QR_REISSUE),
 
     /** 불가항력 확인 — 대상 id는 주최자 취소 이력 id다. 확인 화면에서 배상을 면제 · 지급하면 목록에서 빠진다. */
-    FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW);
+    FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW),
+
+    /** 연기 · 장소 변경 승인 — 대상 id는 신청 id다. 승인 화면에서 승인 · 반려하면 목록에서 빠진다. */
+    EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST);
 
     private final AdminWorkKind kind;
 

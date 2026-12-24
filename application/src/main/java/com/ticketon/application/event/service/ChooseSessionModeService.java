@@ -43,7 +43,7 @@ public class ChooseSessionModeService implements ChooseSessionModeUseCase {
             return editing.saveChanged(locked, started, Map.of(), operationSummary(started));
         }
         EventSchedule schedule = locked.schedule().get();
-        Map<Long, EventScheduleEditing.SessionPlacement> placementsBefore = EventScheduleEditing.placementsOf(schedule);
+        Map<Long, EventScheduleSaver.SessionPlacement> placementsBefore = EventScheduleSaver.placementsOf(schedule);
         if (!event.changeSessionMode(schedule, command.sessionMode(), command.defaultOperatingHours(), locked.now())) {
             return ScheduleResults.of(schedule);
         }

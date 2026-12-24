@@ -54,6 +54,9 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — QR 재발행 신청은 다음 관람일이 이만큼 남았을 때부터 처리 목록에서 강조한다. 주말을 끼고도 공연 전에 처리할 수 있다. */
     public static final int QR_REISSUE_URGENT_DAYS = 3;
 
+    /** 확인 필요 (#135) — 연기 · 장소 변경 신청은 바뀌는 회차가 이만큼 남았을 때부터 처리 목록에서 강조한다. 관객이 옛 날짜로 움직이기 전에 알려야 한다. */
+    public static final int EVENT_CHANGE_URGENT_DAYS = 7;
+
     /** 확인 필요 (#135) — QR 재발행 사유를 직접 적을 때의 최대 글자 수. */
     public static final int QR_REISSUE_REASON_MAXIMUM_LENGTH = 200;
 

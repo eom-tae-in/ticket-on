@@ -241,18 +241,6 @@ public final class EventInventory {
     }
 
     /**
-     * 회차의 날짜 · 시각이 바뀌었다({@code SessionTimeChanged}) — 선점 · 티켓이 걸린 회차면 막는다. 재고는 바뀌지 않는다.
-     *
-     * @throws RuleViolationException 선점 · 티켓이 걸려 있으면({@link InventoryErrorCode#TAKEN_SESSION_TIME_NOT_CHANGEABLE})
-     * @throws NotFoundException      이 행사에 없는 회차면
-     */
-    public void requireSessionTimeChangeable(long sessionId) {
-        if (session(sessionId).isTaken()) {
-            throw new RuleViolationException(InventoryErrorCode.TAKEN_SESSION_TIME_NOT_CHANGEABLE, "행사 " + eventId + ", 회차 " + sessionId);
-        }
-    }
-
-    /**
      * 수량형 구역이 생겼다(#42 {@code ZoneAdded}) — 모든 회차에 정원만 있는 재고를 더한다. 지정형 구역이 생길 때는 부르지 않는다.
      *
      * @return 더한 재고 — 회차 차례

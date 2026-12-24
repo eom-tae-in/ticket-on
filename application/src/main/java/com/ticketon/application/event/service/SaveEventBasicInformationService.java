@@ -8,16 +8,20 @@ import com.ticketon.application.event.port.out.EventCategoryRepository;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.application.event.port.out.EventScheduleRepository;
+import com.ticketon.application.event.port.out.EventTicketHistoryPort;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventBasicInformation;
 import com.ticketon.domain.event.EventChangeHistory;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
+import com.ticketon.domain.event.EventEditScope;
+import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.NoticeableChange;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
@@ -55,13 +59,14 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
     private final EventPosterStoragePort posterStorage;
     private final EventChangeHistoryRecorder historyRecorder;
     private final EventChangeNotices changeNotices;
+    private final EventTicketHistoryPort ticketHistoryPort;
     private final Clock clock;
 
     public SaveEventBasicInformationService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
             OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
             EventCategoryRepository categoryRepository, EventPosterStoragePort posterStorage, EventChangeHistoryRecorder historyRecorder,
-            EventChangeNotices changeNotices, Clock clock) {
+            EventChangeNotices changeNotices, EventTicketHistoryPort ticketHistoryPort, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -72,6 +77,7 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
         this.posterStorage = posterStorage;
         this.historyRecorder = historyRecorder;
         this.changeNotices = changeNotices;
+        this.ticketHistoryPort = ticketHistoryPort;
         this.clock = clock;
     }
 
@@ -86,6 +92,7 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
         EventBasicInformation basicInformation = command.basicInformation().toBasicInformation(categoryRepository.loadCatalog());
         EventBasicInformation before = event.basicInformation();
 
+        requireVenueFreeOfInvitations(event, basicInformation);
         if (event.saveBasicInformationStep(basicInformation, now)) {
             List<EventChangeHistoryVersion> versions = EventChangeHistory.basicInformationVersions(event, before);
             List<NoticeableChange> changes = NoticeableChange.of(versions);
@@ -97,5 +104,13 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
                     command.eventId(), OPERATION_SUMMARY, now));
         }
         return EventWizardResults.of(event, posterStorage);
+    }
+
+    /** 예매가 열리기 전이라도 초대권을 받은 사람이 있으면 장소는 승인을 받아 바꾼다(docs/09 "오픈 전에 발권하면 그 초대권이 걸린 것은 잠깁니다"). */
+    private void requireVenueFreeOfInvitations(Event event, EventBasicInformation changed) {
+        if (event.editScope() == EventEditScope.EVERYTHING_EXCEPT_INVITED && !event.basicInformation().venue().equals(changed.venue())
+                && ticketHistoryPort.hasLiveInvitation(event.id().orElseThrow())) {
+            throw new RuleViolationException(EventErrorCode.VENUE_CHANGE_NEEDS_ADMIN_APPROVAL, "행사 " + event.id().orElseThrow() + " — 초대권 있음");
+        }
     }
 }

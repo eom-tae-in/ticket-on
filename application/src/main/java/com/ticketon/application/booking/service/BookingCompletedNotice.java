@@ -25,10 +25,11 @@ final class BookingCompletedNotice {
                         예매번호: %s
                         결제 금액: %s
 
-                        티켓 보기: %s
+                        %s티켓 보기: %s
                         현장에서 인터넷이 불안정할 수 있습니다. QR을 미리 캡처해두면 안심할 수 있어요.
                         """.formatted(eventTitle, BookingNoticeText.datesOf(sale, booking), BookingNoticeText.placesOf(sale, tickets),
                         booking.number().shown(), BookingNoticeText.won(booking.amount()),
+                        ChangedWhilePaying.noticeOf(tickets, List.of()),
                         webAddress.page("/tickets/" + tickets.getFirst().id().orElseThrow()))));
     }
 }

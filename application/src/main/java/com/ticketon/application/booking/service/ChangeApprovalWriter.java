@@ -54,6 +54,7 @@ class ChangeApprovalWriter {
     private final PaymentHistoryRepository paymentHistoryRepository;
     private final SeatHoldingPort seatHoldingPort;
     private final ChangingTickets changingTickets;
+    private final ChangedWhilePaying changedWhilePaying;
     private final HeldStock heldStock;
     private final SoldStock soldStock;
     private final RefundWriter refundWriter;
@@ -64,7 +65,8 @@ class ChangeApprovalWriter {
     ChangeApprovalWriter(EventScheduleRepository scheduleRepository, SeatHoldRepository seatHoldRepository,
             BookingRepository bookingRepository, TicketRepository ticketRepository,
             PaymentHistoryRepository paymentHistoryRepository, SeatHoldingPort seatHoldingPort, ChangingTickets changingTickets,
-            HeldStock heldStock, SoldStock soldStock, RefundWriter refundWriter, UnsettledBookings unsettledBookings,
+            ChangedWhilePaying changedWhilePaying, HeldStock heldStock, SoldStock soldStock, RefundWriter refundWriter,
+            UnsettledBookings unsettledBookings,
             TokenGenerator tokenGenerator, Clock clock) {
         this.scheduleRepository = scheduleRepository;
         this.seatHoldRepository = seatHoldRepository;
@@ -73,6 +75,7 @@ class ChangeApprovalWriter {
         this.paymentHistoryRepository = paymentHistoryRepository;
         this.seatHoldingPort = seatHoldingPort;
         this.changingTickets = changingTickets;
+        this.changedWhilePaying = changedWhilePaying;
         this.heldStock = heldStock;
         this.soldStock = soldStock;
         this.refundWriter = refundWriter;
@@ -122,7 +125,7 @@ class ChangeApprovalWriter {
 
         BookingChange change = changing.change();
         List<Ticket> replaced = change.tickets().stream().map(BookingChange.ChangedTicket::replaced).toList();
-        List<Ticket> issued = ticketRepository.addAll(payment.eventId(), newTickets(changing, payment, replaced));
+        List<Ticket> issued = ticketRepository.addAll(payment.eventId(), changedWhilePaying.exempt(payment, newTickets(changing, payment, replaced)));
         for (Ticket ticket : replaced) {
             ticket.cancel(TicketCancellationReason.SEAT_CHANGE, now);
             ticketRepository.update(ticket);

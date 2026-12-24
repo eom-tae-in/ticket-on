@@ -43,7 +43,7 @@ public class ChangeSessionPerformersService implements ChangeSessionPerformersUs
         LockedSchedule locked = editing.lock(command.actingStaff(), command.eventId());
         Event event = locked.event();
         EventSchedule schedule = locked.requireSchedule();
-        Map<Long, EventScheduleEditing.SessionPlacement> placementsBefore = EventScheduleEditing.placementsOf(schedule);
+        Map<Long, EventScheduleSaver.SessionPlacement> placementsBefore = EventScheduleSaver.placementsOf(schedule);
         Optional<SessionPerformers> before = schedule.session(command.sessionId()).performers();
 
         if (!event.changeSessionPerformers(schedule, command.sessionId(), command.performers(), locked.now())) {

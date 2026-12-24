@@ -31,13 +31,14 @@ final class BookingChangedNotice {
                         환불 금액: %s
                         새로 결제한 금액: %s
                         예매번호: %s
-                        새 티켓 보기: %s
+                        %s새 티켓 보기: %s
 
                         카드 내역에 환불과 결제가 각각 표시됩니다. 환불은 카드사에 따라 며칠 뒤에 반영될 수 있습니다.
                         """.formatted(eventTitle,
                         BookingNoticeText.placesOf(sale, change.tickets().stream().map(BookingChange.ChangedTicket::replaced).toList()),
                         BookingNoticeText.placesOf(sale, newTickets), BookingNoticeText.datesOf(sale, completed.settlement().booking()),
                         BookingNoticeText.won(change.refundAmount()), BookingNoticeText.won(change.paymentAmount()), booking.number().shown(),
+                        ChangedWhilePaying.noticeOf(newTickets, change.tickets().stream().map(BookingChange.ChangedTicket::replaced).toList()),
                         webAddress.page("/tickets/" + newTickets.getFirst().id().orElseThrow()))));
     }
 }

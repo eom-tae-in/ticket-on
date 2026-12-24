@@ -6,6 +6,7 @@ import static com.ticketon.persistence.jooq.tables.Ticket.TICKET;
 
 import com.ticketon.application.event.port.out.EventTicketHistoryPort;
 import com.ticketon.domain.booking.SeatHoldStatus;
+import com.ticketon.domain.ticket.TicketParentKind;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +23,12 @@ public class EventTicketHistoryPersistenceAdapter implements EventTicketHistoryP
     @Override
     public boolean hadTicket(long eventId) {
         return dsl.fetchExists(TICKET, TICKET.EVENT_ID.eq(eventId));
+    }
+
+    @Override
+    public boolean hasLiveInvitation(long eventId) {
+        return dsl.fetchExists(TICKET, TICKET.EVENT_ID.eq(eventId).and(TICKET.PARENT_KIND.eq(TicketParentKind.INVITATION.name()))
+                .and(TICKET.CANCELLED_AT.isNull()));
     }
 
     /** 결제 결과를 확인하는 동안에도 선점은 끝나지 않는다. */

@@ -54,7 +54,13 @@ public enum AdminOperationKind {
     EXEMPT_COMPENSATION(AdminOperationTargetKind.ORGANIZER_CANCELLATION),
 
     /** 불가항력이 아니라고 보아 보류한 배상을 지급한다. 대상은 주최자 취소 이력이다. */
-    PAY_COMPENSATION(AdminOperationTargetKind.ORGANIZER_CANCELLATION);
+    PAY_COMPENSATION(AdminOperationTargetKind.ORGANIZER_CANCELLATION),
+
+    /** 연기 · 장소 변경 승인 — 날짜와 장소가 바뀌고 이미 산 표에 공제 면제가 붙는다(docs/04). 대상은 승인한 신청이다. */
+    APPROVE_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST),
+
+    /** 연기 · 장소 변경 반려 — 사유를 남긴다. 일정과 장소는 그대로다. 대상은 반려한 신청이다. */
+    REJECT_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST);
 
     private final AdminOperationTargetKind targetKind;
 

@@ -6,7 +6,7 @@ import com.ticketon.domain.error.ErrorCode;
 public enum EventChangeErrorCode implements ErrorCode {
 
     /** 이미 시작한 회차를 취소하려 했다(docs/04 "회차 취소"). */
-    SESSION_ALREADY_STARTED("이미 시작한 회차는 취소할 수 없습니다. 도중에 멈췄다면 공연 중단 처리를 이용해 주세요."),
+    SESSION_ALREADY_STARTED("이미 시작한 회차는 취소하거나 옮길 수 없습니다. 도중에 멈췄다면 공연 중단 처리를 이용해 주세요."),
 
     /** 이미 취소한 회차다. */
     SESSION_ALREADY_CANCELLED("이미 취소된 회차입니다."),
@@ -53,7 +53,6 @@ public enum EventChangeErrorCode implements ErrorCode {
     /** 그 회차의 지연을 이미 처리했다. */
     DELAY_ALREADY_HANDLED("이미 공연 지연을 처리한 회차입니다."),
 
-    /** 행사가 끝난 지 30일이 지났다 — 대상을 정하는 입장 기록이 지워졌다. */
     /** 회차형은 시작 전, 종일형은 그날 운영 종료 전까지 알린다(docs/04 "수정이 아닌 조치"). */
     PERFORMER_CHANGE_CLOSED("이미 시작했거나 끝난 회차의 출연자 변경은 알릴 수 없습니다."),
 
@@ -63,7 +62,31 @@ public enum EventChangeErrorCode implements ErrorCode {
     /** 지연 환급은 입장한 티켓에만 한다(docs/08 "공연 지연"). */
     NO_ENTERED_TICKET("이 회차에 입장한 티켓이 없어 환급할 대상이 없습니다."),
 
-    DELAY_HANDLING_CLOSED("행사가 끝난 뒤 30일이 지나 공연 지연을 처리할 수 없습니다.");
+    /** 행사가 끝난 지 30일이 지났다 — 대상을 정하는 입장 기록이 지워졌다. */
+    DELAY_HANDLING_CLOSED("행사가 끝난 뒤 30일이 지나 공연 지연을 처리할 수 없습니다."),
+
+    /** 옮길 날짜와 시각이 지금과 같다. */
+    SESSION_MOVE_SAME_AS_CURRENT("지금과 다른 날짜나 시각을 입력해 주세요."),
+
+    /** 옮길 날짜와 시각이 이미 지났다 — 신청할 때와 승인할 때 모두 본다. */
+    SESSION_MOVE_IN_PAST("새 일시는 지금보다 뒤여야 합니다."),
+
+    /** 그 회차의 연기나 행사의 장소 변경이 이미 승인을 기다린다. */
+    CHANGE_REQUEST_ALREADY_PENDING("이미 관리자의 승인을 기다리는 신청이 있습니다. 바꾸려면 먼저 신청을 취소해 주세요."),
+
+    /** 새 장소가 지금과 같다. */
+    VENUE_SAME_AS_CURRENT("지금과 다른 장소를 입력해 주세요."),
+
+    /** 예매가 열리기 전이고 초대권도 없다 — 승인 없이 바로 고친다(docs/04 "상태별로 할 수 있는 것"). */
+    VENUE_CHANGE_NEEDS_NO_APPROVAL("아직 예매나 초대권이 없어 승인 없이 바꿀 수 있습니다. 기본 정보에서 장소를 고쳐 주세요."),
+
+    /** 남은 회차가 없어 옮길 공연이 없다. */
+    NO_SESSION_TO_CHANGE("앞으로 열릴 회차가 없습니다."),
+
+    CHANGE_REQUEST_NOT_FOUND("변경 신청을 찾을 수 없습니다."),
+
+    /** 이미 승인 · 반려 · 취소했다. */
+    CHANGE_REQUEST_ALREADY_CLOSED("이미 처리했거나 취소한 신청입니다.");
 
     private final String message;
 

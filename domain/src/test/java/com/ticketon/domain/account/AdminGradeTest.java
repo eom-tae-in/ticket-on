@@ -35,6 +35,7 @@ class AdminGradeTest {
             Map.entry(AdminAction.SUSPEND_AUDIENCE, true),
             Map.entry(AdminAction.CANCEL_BOOKING_ON_BEHALF, true),
             Map.entry(AdminAction.CONFIRM_FORCE_MAJEURE, true),
+            Map.entry(AdminAction.DECIDE_EVENT_CHANGE_REQUEST, true),
             Map.entry(AdminAction.HANDLE_PERFORMANCE_DELAY_ON_BEHALF, true),
             Map.entry(AdminAction.HANDLE_PERFORMER_CHANGE_ON_BEHALF, true),
             Map.entry(AdminAction.SEND_MARKETING_EMAIL, true),

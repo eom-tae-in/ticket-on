@@ -8,8 +8,11 @@ import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.eventchange.port.in.AnnouncePerformerChangeUseCase;
 import com.ticketon.application.eventchange.port.in.CancelEventUseCase;
 import com.ticketon.application.eventchange.port.in.CancelSessionUseCase;
+import com.ticketon.application.eventchange.port.in.EventChangeRequestsUseCase;
 import com.ticketon.application.eventchange.port.in.HandlePerformanceDelayUseCase;
 import com.ticketon.application.eventchange.port.in.InterruptPerformanceUseCase;
+import com.ticketon.application.eventchange.port.in.RequestPostponementUseCase;
+import com.ticketon.application.eventchange.port.in.RequestVenueChangeUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springdoc.core.configuration.SpringDocConfiguration;
@@ -23,10 +26,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = {EventCancellationController.class, PerformanceDelayController.class,
-        PerformerChangeController.class})
+        PerformerChangeController.class, EventChangeRequestController.class})
 @Import(SecurityConfiguration.class)
 @ImportAutoConfiguration({SpringDocConfiguration.class, SpringDocConfigProperties.class, SpringDocWebMvcConfiguration.class})
-@DisplayName("회차 취소 · 행사 취소 · 공연 중단 · 공연 지연 · 출연자 변경 API 명세")
+@DisplayName("회차 취소 · 행사 취소 · 공연 중단 · 공연 지연 · 출연자 변경 · 연기와 장소 변경 신청 API 명세")
 class EventCancellationApiDocsTest {
 
     private static final String SCHEMAS = "$.components.schemas";
@@ -48,6 +51,15 @@ class EventCancellationApiDocsTest {
 
     @MockitoBean
     private AnnouncePerformerChangeUseCase announcePerformerChangeUseCase;
+
+    @MockitoBean
+    private RequestPostponementUseCase requestPostponementUseCase;
+
+    @MockitoBean
+    private RequestVenueChangeUseCase requestVenueChangeUseCase;
+
+    @MockitoBean
+    private EventChangeRequestsUseCase eventChangeRequestsUseCase;
 
     @Test
     @DisplayName("다섯 가지 확인과 처리의 응답, 필수 칸")
@@ -75,6 +87,21 @@ class EventCancellationApiDocsTest {
                         containsInAnyOrder("bookers", "tickets", "invitationTickets", "refundLines", "refundAmount", "compensation")))
                 .andExpect(jsonPath(SCHEMAS + ".CancellationResponse.required",
                         containsInAnyOrder("eventStatus", "tickets", "refundAmount", "compensation", "compensationHeld")));
+    }
+
+    @Test
+    @DisplayName("연기와 장소 변경 신청의 응답, 필수 칸")
+    void changeRequests() throws Exception {
+        String base = "/api/organizer/organizers/{organizerId}/events/{eventId}";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(responseOf(base + "/sessions/{sessionId}/postponement", "get"))
+                        .value("#/components/schemas/PostponementFormResponse"))
+                .andExpect(jsonPath(responseOf(base + "/venue-change", "get")).value("#/components/schemas/VenueChangeFormResponse"))
+                .andExpect(jsonPath(responseOf(base + "/change-requests", "get")).value("#/components/schemas/PendingEventChangesResponse"))
+                .andExpect(jsonPath(SCHEMAS + ".RequestPostponementRequest.required", containsInAnyOrder("date", "reason")))
+                .andExpect(jsonPath(SCHEMAS + ".RequestVenueChangeRequest.required", containsInAnyOrder("venueName", "venueAddress", "reason")))
+                .andExpect(jsonPath(SCHEMAS + ".RequestVenueChangeRequest.properties.eachSessionOnce").doesNotExist())
+                .andExpect(jsonPath(SCHEMAS + ".MovedSession.required", containsInAnyOrder("sessionId", "date")));
     }
 
     private static String responseOf(String path, String method) {

@@ -1,10 +1,13 @@
 package com.ticketon.application.eventchange.service;
 
 import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.ticket.port.out.SessionChangeRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.ticket.DeductionExemptionCause;
+import com.ticketon.domain.ticket.SessionChange;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketParentKind;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +24,12 @@ class AffectedTickets {
 
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
+    private final SessionChangeRepository sessionChangeRepository;
 
-    AffectedTickets(BookingRepository bookingRepository, TicketRepository ticketRepository) {
+    AffectedTickets(BookingRepository bookingRepository, TicketRepository ticketRepository, SessionChangeRepository sessionChangeRepository) {
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
+        this.sessionChangeRepository = sessionChangeRepository;
     }
 
     /**
@@ -91,6 +96,12 @@ class AffectedTickets {
         return affected(byAudience, sessionIds);
     }
 
+    /** {@link #exempt}에 더해, 결제창을 연 사이에 바뀐 사람도 결제가 끝날 때 면제를 받도록 바뀐 것을 남긴다. */
+    Affected exemptForChange(long eventId, Set<Long> sessionIds, DeductionExemptionCause cause, Instant changedAt) {
+        sessionChangeRepository.addAll(eventId, sessionIds.stream().sorted().map(id -> new SessionChange(id, cause, changedAt)).toList());
+        return exempt(sessionIds, cause);
+    }
+
     private Affected affected(Map<Long, List<Ticket>> byAudience, Set<Long> sessionIds) {
         return new Affected(byAudience.entrySet().stream().map(booker -> new Booker(booker.getKey(), List.copyOf(booker.getValue()))).toList(),
                 ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.INVITATION, sessionIds));
@@ -100,7 +111,14 @@ class AffectedTickets {
         return bookingRepository.findById(bookingId).orElseThrow().audienceAccountId();
     }
 
-    private static boolean usableIn(Ticket ticket, Set<Long> sessionIds) {
+    /** 그 회차들에 쓸 수 있는 초대권 티켓 수. */
+    int countInvitationTickets(Set<Long> sessionIds) {
+        List<Long> invitationIds = ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.INVITATION, sessionIds);
+        return (int) ticketRepository.findByParents(TicketParentKind.INVITATION, invitationIds).stream()
+                .filter(ticket -> usableIn(ticket, sessionIds)).count();
+    }
+
+    static boolean usableIn(Ticket ticket, Set<Long> sessionIds) {
         return !ticket.isCancelled()
                 && ticket.sessions().stream().anyMatch(session -> sessionIds.contains(session.sessionId()) && !session.isForfeited());
     }

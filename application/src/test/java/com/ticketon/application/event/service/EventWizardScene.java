@@ -65,6 +65,7 @@ final class EventWizardScene {
     final FakeFloorPlanRepository floorPlanRepository = new FakeFloorPlanRepository();
     final FakeEventEntranceRepository entranceRepository = new FakeEventEntranceRepository();
     final FakeEventScheduleRepository scheduleRepository = new FakeEventScheduleRepository();
+    final FakeEventTicketHistory ticketHistory = new FakeEventTicketHistory();
     final FakeEventChangeHistoryRepository historyRepository = new FakeEventChangeHistoryRepository(rowLockLog);
     final RecordingSendNotificationUseCase sendNotificationUseCase = new RecordingSendNotificationUseCase();
     final RecordingEventPublisher eventPublisher = new RecordingEventPublisher();
@@ -141,7 +142,7 @@ final class EventWizardScene {
     SaveEventBasicInformationService saveEventBasicInformationService() {
         return new SaveEventBasicInformationService(checkStaffPermissionService, recordStaffOperationService,
                 staffAccountRepository, organizerRepository, eventRepository, scheduleRepository, categoryRepository,
-                posterStorage, historyRecorder(), changeNotices(), clock);
+                posterStorage, historyRecorder(), changeNotices(), ticketHistory, clock);
     }
 
     EventChangeNotices changeNotices() {
@@ -177,7 +178,8 @@ final class EventWizardScene {
     /** 일정 편집 유스케이스들이 함께 쓰는 차례 — 권한 · 잠금 · 저장 · 알림 · 조작 기록. */
     EventScheduleEditing scheduleEditing() {
         return new EventScheduleEditing(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, scheduleRepository, eventPublisher, clock);
+                organizerRepository, eventRepository, scheduleRepository,
+                new EventScheduleSaver(eventRepository, scheduleRepository, eventPublisher), eventPublisher, clock);
     }
 
     ChooseSessionModeService chooseSessionModeService() {
