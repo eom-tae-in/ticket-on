@@ -139,7 +139,10 @@ public enum AdminOperationKind {
     PROVIDE_ORGANIZER_INFORMATION(AdminOperationTargetKind.ORGANIZER),
 
     /** 비사업자 주최자 정보 제공 거절. */
-    REJECT_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER);
+    REJECT_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER),
+
+    /** 마케팅 발송(docs/12 "마케팅 발송"). */
+    SEND_MARKETING_MAIL(AdminOperationTargetKind.MARKETING_MAIL);
 
     private final AdminOperationTargetKind targetKind;
 

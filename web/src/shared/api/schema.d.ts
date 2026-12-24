@@ -688,6 +688,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/marketing-unsubscriptions/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 마케팅 수신 거부
+         * @description 철회하고 처리 결과를 메일로 알린다. 다시 열어도 처음 처리한 날을 돌려준다. 쓸 수 없는 링크면 404 UNSUBSCRIBE_LINK_INVALID.
+         */
+        post: operations["unsubscribe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/events/{publicAddress}/unlock": {
         parameters: {
             query?: never;
@@ -2834,6 +2854,50 @@ export interface paths {
          * @description 신청서를 승인한다. 다시 열기 신청이면 닫힌 주최자가 같은 이력으로 다시 활동이 되고 다시 열기 승인 메일이 간다. 주최자가 활동이 되고 신청한 사람이 소유자가 되며, 신청서의 이메일로 승인 메일이 간다. 이미 승인·반려한 신청이거나 다른 관리자가 먼저 처리했으면 409 APPLICATION_ALREADY_REVIEWED, 신청한 운영진 로그인이 탈퇴했으면 409 APPLICANT_WITHDRAWN(반려는 할 수 있다), 없는 신청서면 404 APPLICATION_NOT_FOUND. 승인은 관리자 조작 기록에 남는다.
          */
         post: operations["approve_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing-mails": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 마케팅 발송 화면
+         * @description 받을 사람 수, 보낸 곳, 지난 발송.
+         */
+        get: operations["overview"];
+        put?: never;
+        /**
+         * 동의한 사람 모두에게 보내기
+         * @description 되돌릴 수 없다. 동의한 사람이 없으면 409 MARKETING_RECIPIENT_NOT_FOUND, 오늘 같은 제목과 본문을 보냈으면 409 MARKETING_MAIL_ALREADY_SENT.
+         */
+        post: operations["send"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/marketing-mails/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 나에게 먼저 보내기
+         * @description 로그인한 관리자의 이메일로 한 통 보낸다. 수신 거부 자리에는 링크 대신 안내가 들어간다.
+         */
+        post: operations["sendTest"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6267,6 +6331,14 @@ export interface components {
              */
             phoneNumber: string;
         };
+        /** @description 마케팅 수신 거부 결과 */
+        UnsubscribeMarketingResponse: {
+            /**
+             * Format: date
+             * @description 철회한 날(한국 날짜)
+             */
+            withdrawnOn: string;
+        };
         /** @description 암호 보호 행사 열기 */
         UnlockEventRequest: {
             /**
@@ -8030,6 +8102,25 @@ export interface components {
              * @example 2026-10-17T15:00:00+09:00
              */
             approvedAt: string;
+        };
+        /** @description 광고 메일 — 제목의 (광고), 보낸 곳, 수신 거부 링크는 서버가 붙인다 */
+        MarketingMailRequest: {
+            /**
+             * @description 제목. 앞에 (광고)를 적으면 떼고 다시 붙인다
+             * @example 3월에 새로 열린 공연 6편
+             */
+            title: string;
+            /** @description 본문 */
+            body: string;
+        };
+        /** @description 보내기로 한 광고 메일 */
+        SendMarketingMailResponse: {
+            /**
+             * Format: int32
+             * @description 받을 사람 수
+             * @example 1284
+             */
+            recipients: number;
         };
         /** @description 신고 닫기 */
         CloseEventReportsRequest: {
@@ -13177,6 +13268,47 @@ export interface components {
             /** @description 주최자명이 신청한 이름 또는 단체명과 글자 그대로 같은지 */
             sameName: boolean;
         };
+        /** @description 마케팅 발송 화면 */
+        MarketingOverviewResponse: {
+            /**
+             * Format: int32
+             * @description 지금 보내면 받을 사람 수
+             * @example 1284
+             */
+            recipients: number;
+            /**
+             * @description 메일 끝에 붙는 보낸 곳
+             * @example ticket-on · contact@example.com
+             */
+            sender: string;
+            /** @description 보낸 메일 — 최근 것부터 20개까지 */
+            recent: components["schemas"]["SentMarketingMailItem"][];
+        };
+        /** @description 보낸 광고 메일 한 건 */
+        SentMarketingMailItem: {
+            /**
+             * Format: int64
+             * @description 메일 id
+             */
+            marketingMailId: number;
+            /** @description (광고)를 뺀 제목 */
+            title: string;
+            /**
+             * Format: int32
+             * @description 받을 사람 수
+             */
+            recipients: number;
+            /**
+             * Format: int32
+             * @description 아직 보내지 않은 사람 수
+             */
+            waiting: number;
+            /**
+             * Format: date-time
+             * @description 보내기를 누른 시각
+             */
+            requestedAt: string;
+        };
         /** @description 불가항력 확인 화면 */
         ForceMajeureReviewResponse: {
             /**
@@ -17223,6 +17355,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AudiencePhoneNumberResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unsubscribe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsubscribeMarketingResponse"];
                 };
             };
             /** @description Bad Request */
@@ -27073,6 +27281,234 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApproveOrganizerApplicationResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    overview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarketingOverviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingMailRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendMarketingMailResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sendTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketingMailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

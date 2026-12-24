@@ -185,7 +185,16 @@ public enum AccountErrorCode implements ErrorCode {
      * 최고 관리자만 하는 일(영구 정지, 관리자 계정 발급)을 관리자가 하려 했다(docs/01 "관리자 2등급"). 기준은 되돌릴 수 있는가다.
      * 최고 관리자 전용 경로는 보안 필터가 먼저 막으므로(api/security) 이 코드는 그 뒤의 확인에서만 나온다.
      */
-    SUPER_ADMIN_ONLY_ACTION("최고 관리자만 할 수 있는 일입니다.");
+    SUPER_ADMIN_ONLY_ACTION("최고 관리자만 할 수 있는 일입니다."),
+
+    /** 수신 거부 링크의 열쇠가 틀렸거나 그 계정이 탈퇴했다. */
+    UNSUBSCRIBE_LINK_INVALID("쓸 수 없는 수신 거부 링크입니다."),
+
+    /** 마케팅 수신에 동의한 관객이 한 명도 없다. */
+    MARKETING_RECIPIENT_NOT_FOUND("마케팅 수신에 동의한 사람이 없습니다."),
+
+    /** 같은 제목과 본문의 광고 메일을 오늘 이미 보냈다. 두 번 눌러 모두에게 두 통이 가지 않게 한다. */
+    MARKETING_MAIL_ALREADY_SENT("오늘 이미 보낸 메일과 제목과 본문이 같습니다.");
 
     private final String message;
 

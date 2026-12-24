@@ -66,9 +66,9 @@ class NotificationKindTest {
         }
 
         @Test
-        @DisplayName("관객 대상 종류는 표의 26개와 표 밖의 초대권 · 마케팅 수신 처리 결과 안내가 전부다")
+        @DisplayName("관객 대상 종류는 표의 26개와 표 밖의 초대권 · 마케팅 셋이 전부다")
         void audienceKindsAreExactlyTheTable() {
-            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(28);
+            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(30);
         }
 
         @Test

@@ -122,6 +122,12 @@ public enum NotificationKind {
      */
     MARKETING_CONSENT_CHANGED(EMAIL),
 
+    /** 마케팅 수신 동의 2년 재확인 — 보낸 곳, 동의 날짜, 철회 방법(docs/12 "마케팅 발송"). 광고가 아니라 설정과 상관없이 보낸다. */
+    MARKETING_CONSENT_RECONFIRMED(EMAIL),
+
+    /** 신규 행사 소식 — 관리자가 동의한 사람에게 보내는 광고(docs/12 "마케팅 발송"). 제목에 (광고)가 붙고 알림함에는 쌓지 않는다. */
+    MARKETING_MAIL(EMAIL),
+
     // ── 주최자 대상 (docs/12 "주최자 대상") — 전부 이메일, 제목에 [주최] ──
 
     /**
@@ -244,6 +250,16 @@ public enum NotificationKind {
     /** 받는 쪽 — 주최자 쪽이면 메일 제목에 [주최]가 붙는다. */
     public RecipientSide side() {
         return side;
+    }
+
+    /** 광고인지 — 제목이 (광고)로 시작하고 알림함에 쌓지 않는다. */
+    public boolean isAdvertisement() {
+        return this == MARKETING_MAIL;
+    }
+
+    /** 이 종류의 메일 제목. 받는 쪽과 광고인지에 따른 접두사가 붙는다. */
+    public EmailSubject emailSubjectOf(String title) {
+        return isAdvertisement() ? EmailSubject.advertisement(title) : EmailSubject.notice(side, title);
     }
 
     /** 이 종류를 보내는 수단. */

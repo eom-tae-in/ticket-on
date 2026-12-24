@@ -56,5 +56,8 @@ public enum AdminOperationTargetKind {
     BOOKING,
 
     /** 정식 카테고리. */
-    EVENT_CATEGORY
+    EVENT_CATEGORY,
+
+    /** 광고 메일. */
+    MARKETING_MAIL
 }
