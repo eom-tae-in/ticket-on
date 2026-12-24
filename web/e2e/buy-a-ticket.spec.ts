@@ -63,6 +63,21 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await organizerPage.goto("/organizer");
     await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("2 / 100");
   });
+
+  const invitationLink = await test.step("주최자가 남은 자리를 관계자석으로 빼고 초대권을 발권한다", async () => {
+    await organizerPage.getByRole("link", { name: eventTitle }).click();
+    await excludeLastRow(organizerPage);
+    return issueGroupInvitation(organizerPage);
+  });
+
+  await test.step("담당자가 로그인하지 않고 링크를 열어 QR을 차례로 넘긴다", async () => {
+    const guestPage = await open(browser, PHONE);
+    await guestPage.goto(new URL(invitationLink).pathname);
+    await expect(guestPage.getByRole("heading", { name: "극단 후원회 · 2석" })).toBeVisible();
+    await guestPage.getByRole("button", { name: "차례로 넘기기" }).click();
+    await expect(guestPage.getByText("1 / 2")).toBeVisible();
+    await expect(guestPage.getByRole("img", { name: /10열 1번 입장 QR/ })).toBeVisible();
+  });
 });
 
 /** 사람마다 브라우저를 따로 연다 — 로그인이 섞이지 않는다 */
@@ -204,6 +219,31 @@ async function pay(page: Page) {
   await page.getByRole("button", { name: "60,000원 결제하기" }).click();
   await page.getByRole("button", { name: "승인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "예매가 완료되었습니다" })).toBeVisible();
+}
+
+/** 맨 뒤 열은 관객이 아직 사지 않았다 */
+async function excludeLastRow(page: Page) {
+  await page.getByRole("link", { name: "관계자석 정하기" }).click();
+  await page.getByRole("button", { name: "블록 1 10열 고르기" }).click();
+  await page.getByRole("switch", { name: "판매 제외 (관계자석)" }).click();
+  await expect(page.getByText("자물쇠는 관계자석 10")).toBeVisible();
+  await page.getByRole("link", { name: "관계자석 · 초대권" }).click();
+}
+
+/** 발권하고 받는 사람에게 보낼 링크를 돌려준다 */
+async function issueGroupInvitation(page: Page): Promise<string> {
+  await page.getByRole("link", { name: "초대권 발권" }).click();
+  await page.getByRole("radio", { name: /단체 초대/ }).check();
+  await page.getByRole("textbox", { name: "받는 사람 / 용도" }).fill("극단 후원회");
+  await page.getByRole("button", { name: "한 장 더하기" }).click();
+  await expect(page.getByText("선택: 10열 1–2번")).toBeVisible();
+  const issuing = page.waitForResponse((response) => response.url().endsWith("/invitations") && response.request().method() === "POST");
+  await page.getByRole("button", { name: "2장 발권" }).click();
+  const { invitations } = await (await issuing).json();
+  await expect(page.getByRole("heading", { name: "초대권 2장을 발권했습니다" })).toBeVisible();
+  await page.getByRole("button", { name: "목록으로" }).click();
+  await expect(page.getByRole("row", { name: /극단 후원회/ })).toContainText("R석 10열 1–2번");
+  return invitations[0].link;
 }
 
 function daysFromToday(days: number): string {
