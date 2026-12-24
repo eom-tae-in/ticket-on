@@ -13,7 +13,6 @@ import com.ticketon.domain.booking.SeatHold;
 import com.ticketon.domain.booking.SeatHoldStatus;
 import com.ticketon.domain.payment.PaymentCancelRequest;
 import com.ticketon.domain.payment.PaymentGatewayResult;
-import com.ticketon.domain.ticket.TicketCancellation;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketParentKind;
 import java.time.Clock;
@@ -104,9 +103,7 @@ class PaymentOutcomes {
 
     private boolean isRefundedForError(Booking booking) {
         return booking.status() == BookingPaymentStatus.PAID
-                && ticketRepository.findByParent(TicketParentKind.BOOKING, booking.id().orElseThrow()).stream()
-                .allMatch(ticket -> ticket.cancellation().map(TicketCancellation::reason)
-                        .filter(TicketCancellationReason.PAYMENT_ERROR_REFUND::equals).isPresent());
+                && PaymentErrorRefund.appliedTo(ticketRepository.findByParent(TicketParentKind.BOOKING, booking.id().orElseThrow()));
     }
 
     private static boolean holdsSeats(SeatHold hold) {

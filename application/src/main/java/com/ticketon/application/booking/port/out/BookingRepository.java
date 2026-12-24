@@ -30,6 +30,11 @@ public interface BookingRepository {
     /** 예매번호로 찾는다. 잠그지 않는다. */
     Optional<Booking> findByNumber(BookingNumber number);
 
+    Optional<Booking> findById(long bookingId);
+
+    /** 그 관객이 결제를 마친 예매 건 — 최근에 예매한 차례. */
+    List<Booking> findPaidByAudience(long audienceAccountId);
+
     /** 예매 건 줄을 잠그고 읽는다. 그 선점 줄을 먼저 잠갔어야 한다. */
     Optional<Booking> findByIdForUpdate(long bookingId);
 

@@ -131,6 +131,20 @@ public class BookingPersistenceAdapter implements BookingRepository {
     }
 
     @Override
+    public Optional<Booking> findById(long bookingId) {
+        return dsl.selectFrom(BOOKING).where(BOOKING.ID.eq(bookingId)).fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public List<Booking> findPaidByAudience(long audienceAccountId) {
+        return dsl.selectFrom(BOOKING)
+                .where(BOOKING.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))
+                .and(BOOKING.STATUS.eq(BookingPaymentStatus.PAID.name()))
+                .orderBy(BOOKING.PAID_AT.desc(), BOOKING.ID.desc())
+                .fetch(this::toBooking);
+    }
+
+    @Override
     public Optional<Booking> findByIdForUpdate(long bookingId) {
         return dsl.selectFrom(BOOKING).where(BOOKING.ID.eq(bookingId)).forUpdate().fetchOptional(this::toBooking);
     }

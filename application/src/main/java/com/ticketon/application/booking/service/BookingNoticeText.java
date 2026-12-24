@@ -1,14 +1,12 @@
 package com.ticketon.application.booking.service;
 
 import com.ticketon.domain.booking.Booking;
-import com.ticketon.domain.event.SeatLabel;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.Ticket;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /** 예매 알림에 함께 쓰는 글 — 행사 이름, 일시, 자리, 금액. */
@@ -38,13 +36,7 @@ final class BookingNoticeText {
 
     /** "R석 4열 5번, R석 4열 6번". */
     static String placesOf(EventForSale sale, List<Ticket> tickets) {
-        return tickets.stream()
-                .map(ticket -> {
-                    Optional<SeatLabel> seat = ticket.seatId().isPresent()
-                            ? Optional.of(sale.floorPlan().labelOf(ticket.seatId().getAsLong())) : Optional.empty();
-                    return ticket.label(sale.floorPlan().zone(ticket.zoneId()).name(), seat).value();
-                })
-                .collect(Collectors.joining(", "));
+        return tickets.stream().map(new TicketsOnSale(sale)::labelOf).collect(Collectors.joining(", "));
     }
 
     static String won(Money amount) {
