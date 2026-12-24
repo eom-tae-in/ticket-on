@@ -33,7 +33,10 @@ public interface SeatHoldRepository {
     /** 그 관객이 그 행사에서 가진, 끝나지 않은 선점을 잠그고 읽는다. 시간이 끝났는데 아직 정리하지 않은 것도 나온다. */
     Optional<SeatHold> findActiveForUpdate(long eventId, long audienceAccountId);
 
-    /** 그 시각에 시간이 끝나 정리할 선점 id — 먼저 끝난 차례. 결제창을 연 선점은 나오지 않는다. 잠그지 않으므로 정리하기 전에 잠그고 다시 본다. */
+    /**
+     * 그 시각에 시간이 끝나 정리할 선점 id — 고르던 것부터, 그 안에서는 먼저 끝난 차례. 결제창을 연 채 7분이 끝난 것도 나오지만, 승인 결과를 모르는 예매 건이
+     * 있으면 나오지 않는다. 잠그지 않으므로 정리하기 전에 잠그고 다시 본다.
+     */
     List<Long> findIdsDueToExpire(Instant now);
 
     /** {@link #findIdsDueToExpire}를 한 행사로 좁힌 것. */

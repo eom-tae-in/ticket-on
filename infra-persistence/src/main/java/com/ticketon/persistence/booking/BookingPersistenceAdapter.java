@@ -1,0 +1,167 @@
+package com.ticketon.persistence.booking;
+
+import static com.ticketon.persistence.jooq.Tables.BOOKING;
+import static com.ticketon.persistence.jooq.Tables.BOOKING_CONSENT;
+import static com.ticketon.persistence.jooq.Tables.BOOKING_TICKET;
+import static com.ticketon.persistence.jooq.Tables.BOOKING_TICKET_SESSION;
+
+import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.domain.booking.BookedTicket;
+import com.ticketon.domain.booking.BookedTicket.BookedSession;
+import com.ticketon.domain.booking.BookerAgeGroup;
+import com.ticketon.domain.booking.Booking;
+import com.ticketon.domain.booking.BookingConsentItem;
+import com.ticketon.domain.booking.BookingNumber;
+import com.ticketon.domain.booking.BookingPaymentFailure;
+import com.ticketon.domain.booking.BookingPaymentStatus;
+import com.ticketon.domain.pricing.DiscountKind;
+import com.ticketon.domain.pricing.Money;
+import com.ticketon.domain.pricing.SessionPrice;
+import com.ticketon.domain.pricing.TicketPrice;
+import com.ticketon.persistence.jooq.tables.records.BookingRecord;
+import com.ticketon.persistence.jooq.tables.records.BookingTicketRecord;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.Set;
+import org.jooq.DSLContext;
+import org.springframework.stereotype.Component;
+
+/** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V36) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
+@Component
+public class BookingPersistenceAdapter implements BookingRepository {
+
+    private final DSLContext dsl;
+
+    public BookingPersistenceAdapter(DSLContext dsl) {
+        this.dsl = dsl;
+    }
+
+    @Override
+    public Booking add(Booking newBooking) {
+        if (newBooking.id().isPresent()) {
+            throw new IllegalArgumentException("이미 저장된 예매 건입니다: " + newBooking.id().getAsLong());
+        }
+        long bookingId = dsl.insertInto(BOOKING)
+                .set(BOOKING.BOOKING_NUMBER, newBooking.number().value())
+                .set(BOOKING.EVENT_ID, newBooking.eventId())
+                .set(BOOKING.AUDIENCE_ACCOUNT_ID, newBooking.audienceAccountId())
+                .set(BOOKING.SEAT_HOLD_ID, newBooking.seatHoldId())
+                .set(BOOKING.BUNDLE_PRODUCT_ID, toNullable(newBooking.bundleProductId()))
+                .set(BOOKING.AGE_GROUP, newBooking.ageGroup().name())
+                .set(BOOKING.REQUESTED_AT, toDatabaseTime(newBooking.requestedAt()))
+                .set(BOOKING.STATUS, newBooking.status().name())
+                .returningResult(BOOKING.ID)
+                .fetchSingle()
+                .value1();
+        for (int index = 0; index < newBooking.tickets().size(); index++) {
+            addTicket(newBooking.eventId(), bookingId, index + 1, newBooking.tickets().get(index));
+        }
+        for (BookingConsentItem item : newBooking.consents()) {
+            dsl.insertInto(BOOKING_CONSENT)
+                    .set(BOOKING_CONSENT.BOOKING_ID, bookingId)
+                    .set(BOOKING_CONSENT.ITEM, item.name())
+                    .set(BOOKING_CONSENT.AGREED_AT, toDatabaseTime(newBooking.requestedAt()))
+                    .execute();
+        }
+        return Booking.restore(bookingId, newBooking.number(), newBooking.eventId(), newBooking.audienceAccountId(), newBooking.seatHoldId(),
+                toNullable(newBooking.bundleProductId()), newBooking.ageGroup(), newBooking.tickets(), newBooking.consents(),
+                newBooking.requestedAt(), newBooking.status(), null);
+    }
+
+    private void addTicket(long eventId, long bookingId, int sequence, BookedTicket ticket) {
+        dsl.insertInto(BOOKING_TICKET)
+                .set(BOOKING_TICKET.BOOKING_ID, bookingId)
+                .set(BOOKING_TICKET.SEQUENCE, sequence)
+                .set(BOOKING_TICKET.EVENT_ID, eventId)
+                .set(BOOKING_TICKET.ZONE_ID, ticket.zoneId())
+                .set(BOOKING_TICKET.SEAT_ID, toNullable(ticket.seatId()))
+                .set(BOOKING_TICKET.BASE_PRICE, ticket.price().basePrice().won())
+                .set(BOOKING_TICKET.DISCOUNT_KIND, ticket.price().discountKind().name())
+                .set(BOOKING_TICKET.DISCOUNT_AMOUNT, ticket.price().discountAmount().won())
+                .execute();
+        for (int index = 0; index < ticket.sessions().size(); index++) {
+            BookedSession session = ticket.sessions().get(index);
+            dsl.insertInto(BOOKING_TICKET_SESSION)
+                    .set(BOOKING_TICKET_SESSION.BOOKING_ID, bookingId)
+                    .set(BOOKING_TICKET_SESSION.SEQUENCE, sequence)
+                    .set(BOOKING_TICKET_SESSION.POSITION, index + 1)
+                    .set(BOOKING_TICKET_SESSION.EVENT_ID, eventId)
+                    .set(BOOKING_TICKET_SESSION.SESSION_ID, session.sessionId())
+                    .set(BOOKING_TICKET_SESSION.PRICE, session.price().amount().won())
+                    .execute();
+        }
+    }
+
+    @Override
+    public void update(Booking booking) {
+        long bookingId = booking.id().orElseThrow(() -> new IllegalArgumentException("저장 전 예매 건은 고쳐 쓸 수 없습니다"));
+        int updated = dsl.update(BOOKING)
+                .set(BOOKING.STATUS, booking.status().name())
+                .set(BOOKING.FAILURE_CODE, booking.failure().map(BookingPaymentFailure::code).orElse(null))
+                .set(BOOKING.FAILURE_MESSAGE, booking.failure().map(BookingPaymentFailure::message).orElse(null))
+                .where(BOOKING.ID.eq(bookingId))
+                .execute();
+        if (updated == 0) {
+            throw new IllegalArgumentException("표에 없는 예매 건입니다: " + bookingId);
+        }
+    }
+
+    @Override
+    public Optional<Booking> findUnsettledByHoldForUpdate(long seatHoldId) {
+        return dsl.selectFrom(BOOKING)
+                .where(BOOKING.SEAT_HOLD_ID.eq(seatHoldId))
+                .and(BOOKING.STATUS.in(BookingPaymentStatus.AWAITING_PAYMENT.name(), BookingPaymentStatus.NEEDS_CONFIRMATION.name()))
+                .forUpdate()
+                .fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public List<Long> findPaidIds(long eventId, long audienceAccountId) {
+        return dsl.select(BOOKING.ID)
+                .from(BOOKING)
+                .where(BOOKING.EVENT_ID.eq(eventId))
+                .and(BOOKING.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))
+                .and(BOOKING.STATUS.eq(BookingPaymentStatus.PAID.name()))
+                .orderBy(BOOKING.ID)
+                .fetch(BOOKING.ID);
+    }
+
+    private Booking toBooking(BookingRecord row) {
+        long bookingId = row.getId();
+        Map<Integer, List<BookedSession>> sessions = dsl.selectFrom(BOOKING_TICKET_SESSION)
+                .where(BOOKING_TICKET_SESSION.BOOKING_ID.eq(bookingId))
+                .orderBy(BOOKING_TICKET_SESSION.SEQUENCE, BOOKING_TICKET_SESSION.POSITION)
+                .fetchGroups(BOOKING_TICKET_SESSION.SEQUENCE,
+                        session -> new BookedSession(session.getSessionId(), new SessionPrice(Money.of(session.getPrice()))));
+        List<BookedTicket> tickets = dsl.selectFrom(BOOKING_TICKET)
+                .where(BOOKING_TICKET.BOOKING_ID.eq(bookingId))
+                .orderBy(BOOKING_TICKET.SEQUENCE)
+                .fetch(ticket -> toTicket(ticket, sessions.get(ticket.getSequence())));
+        Set<BookingConsentItem> consents = dsl.select(BOOKING_CONSENT.ITEM)
+                .from(BOOKING_CONSENT)
+                .where(BOOKING_CONSENT.BOOKING_ID.eq(bookingId))
+                .fetchSet(item -> BookingConsentItem.valueOf(item.value1()));
+        return Booking.restore(bookingId, new BookingNumber(row.getBookingNumber()), row.getEventId(), row.getAudienceAccountId(),
+                row.getSeatHoldId(), row.getBundleProductId(), BookerAgeGroup.valueOf(row.getAgeGroup()), tickets, consents,
+                row.getRequestedAt().toInstant(), BookingPaymentStatus.valueOf(row.getStatus()),
+                row.getFailureCode() == null ? null : new BookingPaymentFailure(row.getFailureCode(), row.getFailureMessage()));
+    }
+
+    private static BookedTicket toTicket(BookingTicketRecord row, List<BookedSession> sessions) {
+        return new BookedTicket(row.getZoneId(), row.getSeatId() == null ? OptionalLong.empty() : OptionalLong.of(row.getSeatId()), sessions,
+                new TicketPrice(Money.of(row.getBasePrice()), DiscountKind.valueOf(row.getDiscountKind()), Money.of(row.getDiscountAmount())));
+    }
+
+    private static Long toNullable(OptionalLong value) {
+        return value.isPresent() ? value.getAsLong() : null;
+    }
+
+    private static OffsetDateTime toDatabaseTime(Instant instant) {
+        return instant.atOffset(ZoneOffset.UTC);
+    }
+}
