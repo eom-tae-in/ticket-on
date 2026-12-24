@@ -9,10 +9,17 @@ import { ZoneLegendItem } from "@/shared/ui/ZoneLegendItem";
 import type { FloorPlan, Zone } from "./eventSetupApi";
 import { summarizeZones, totalSeatsOf } from "./zoneSummary";
 
-type ZonePanelProps = { plan: FloorPlan; onAdd: () => void; onEdit: (zone: Zone) => void; onRemove: (zone: Zone) => void };
+type ZonePanelProps = {
+  plan: FloorPlan;
+  /** 판매 제외한 좌석 수 */
+  staffSeatCount: number;
+  onAdd: () => void;
+  onEdit: (zone: Zone) => void;
+  onRemove: (zone: Zone) => void;
+};
 
 /** 구역의 목록과 자리 수 합계 */
-export function ZonePanel({ plan, onAdd, onEdit, onRemove }: ZonePanelProps) {
+export function ZonePanel({ plan, staffSeatCount, onAdd, onEdit, onRemove }: ZonePanelProps) {
   const zones = summarizeZones(plan);
   const unassigned = plan.blocks.flatMap(({ seats }) => seats).filter(({ active, zoneId }) => active && !zoneId).length;
 
@@ -62,8 +69,9 @@ export function ZonePanel({ plan, onAdd, onEdit, onRemove }: ZonePanelProps) {
             </SummaryRow>
           ))}
           {unassigned > 0 && <SummaryRow label="구역을 정하지 않은 좌석">{formatNumber(unassigned)}석</SummaryRow>}
+          {staffSeatCount > 0 && <SummaryRow label="관계자석 (판매 제외)">{formatNumber(staffSeatCount)}석</SummaryRow>}
           <div className="flex items-center justify-between border-t border-border-default pt-xs text-heading-small text-text-primary">
-            <dt>판매할 자리</dt>
+            <dt>전체</dt>
             <dd className="text-heading-medium">{formatNumber(totalSeatsOf(zones))}석</dd>
           </div>
         </dl>

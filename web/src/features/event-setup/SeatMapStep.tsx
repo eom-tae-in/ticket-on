@@ -20,9 +20,11 @@ import {
   applySeatingTemplate,
   assignSeats,
   changeSeatAttribute,
+  changeSeatExclusion,
   changeZone,
   eventPartKey,
   getFloorPlan,
+  getStaffSeats,
   moveSeatBlock,
   placeStage,
   removeSeatBlock,
@@ -35,6 +37,7 @@ import {
   type NewZone,
   type Point,
   type SeatingTemplate,
+  type StaffSeats,
   type Zone,
 } from "./eventSetupApi";
 import { FormDialog } from "./FormDialog";
@@ -43,6 +46,7 @@ import { normalizeAngle, withActivation, withAttribute, withBlockAngle, withBloc
 import { SeatPanel } from "./SeatPanel";
 import { rowsOfZone } from "./seatSelection";
 import { SetupFrame } from "./SetupFrame";
+import { exclusionOf, type StaffSession } from "./staffSeats";
 import { TemplatePicker } from "./TemplatePicker";
 import { useFloorPlanEdit } from "./useFloorPlanEdit";
 import { ZoneDialog } from "./ZoneDialog";
@@ -52,8 +56,13 @@ import { summarizeZones } from "./zoneSummary";
 /** 3단계 좌석·구역 — 배치도 에디터 */
 export function SeatMapStep({ path, wizard }: StepProps) {
   const floorPlan = useQuery({ queryKey: eventPartKey(path, "floor-plan"), queryFn: () => getFloorPlan(path) });
+  const staffSeats = useQuery({ queryKey: eventPartKey(path, "staff-seats"), queryFn: () => getStaffSeats(path) });
   return (
-    <QueryView query={floorPlan}>{(plan) => <SeatMapEditor path={path} wizard={wizard} plan={plan} />}</QueryView>
+    <QueryView query={floorPlan}>
+      {(plan) => (
+        <QueryView query={staffSeats}>{({ sessions }) => <SeatMapEditor path={path} wizard={wizard} plan={plan} sessions={sessions} />}</QueryView>
+      )}
+    </QueryView>
   );
 }
 
@@ -74,10 +83,13 @@ type OpenDialog =
   | { kind: "zone"; zone?: Zone }
   | { kind: "remove-zone"; zone: Zone };
 
-function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventWizard; plan: FloorPlan }) {
+type SeatMapEditorProps = { path: EventPath; wizard: EventWizard; plan: FloorPlan; sessions: StaffSeats["sessions"] };
+
+function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
   const { edit, save, pending } = useFloorPlanEdit(path);
   const [selectedSeats, setSelectedSeats] = useState<ReadonlySet<number>>(new Set());
   const [selectedBlockId, setSelectedBlockId] = useState<number>();
+  const [staffSession, setStaffSession] = useState<StaffSession>("all");
   const [scale, setScale] = useState(() => initialScale(plan));
   const [dialog, setDialog] = useState<OpenDialog>();
   const close = () => setDialog(undefined);
@@ -88,6 +100,7 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
   const selectedBlock = plan.blocks.find(({ blockId }) => blockId === selectedBlockId);
   const hasBlocks = plan.blocks.length > 0;
   const scaleIndex = SCALES.indexOf(scale);
+  const exclusion = exclusionOf(sessions, staffSession);
   const removedCount = plan.blocks.flatMap(({ seats }) => seats).filter(({ active }) => !active).length;
 
   function selectSeats(next: ReadonlySet<number>) {
@@ -132,6 +145,12 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
   const assign = (zoneId: number | null) => edit(() => assignSeats(path, [...selected], zoneId), (current) => withZone(current, selected, zoneId));
   const activate = (active: boolean) =>
     edit(() => activateSeats(path, [...selected], active), (current) => withActivation(current, selected, active));
+
+  function exclude(excluded: boolean) {
+    const activeSeats = plan.blocks.flatMap(({ seats }) => seats).filter(({ seatId, active }) => active && selected.has(seatId));
+    const sessionIds = staffSession === "all" ? undefined : [staffSession];
+    void edit(() => changeSeatExclusion(path, { seatIds: activeSeats.map(({ seatId }) => seatId), excluded, sessionIds }));
+  }
 
   function rotate(blockId: number, degrees: number) {
     const angle = normalizeAngle(degrees);
@@ -191,6 +210,7 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
                     plan={plan}
                     scale={scale}
                     selectedSeats={selected}
+                    excludedSeats={exclusion.excluded}
                     selectedBlockId={selectedBlockId}
                     onSelectSeats={selectSeats}
                     onSelectBlock={selectBlock}
@@ -210,6 +230,7 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
                     ))}
                   <span className="text-body-small text-text-secondary">
                     선택 중 {selected.size} · 지운 자리 {removedCount}
+                    {exclusion.excluded.size > 0 && ` · 자물쇠는 관계자석 ${exclusion.excluded.size}`}
                   </span>
                 </div>
               </div>
@@ -255,6 +276,11 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
               }
               onActivate={activate}
               onAddZone={() => setDialog({ kind: "zone" })}
+              sessions={sessions}
+              staffSession={staffSession}
+              onStaffSessionChange={setStaffSession}
+              exclusion={exclusion}
+              onExclude={exclude}
             />
           )}
           {selectedBlock && (
@@ -274,6 +300,7 @@ function SeatMapEditor({ path, wizard, plan }: { path: EventPath; wizard: EventW
           )}
           <ZonePanel
             plan={plan}
+            staffSeatCount={exclusion.excluded.size}
             onAdd={() => setDialog({ kind: "zone" })}
             onEdit={(zone) => setDialog({ kind: "zone", zone })}
             onRemove={(zone) => setDialog({ kind: "remove-zone", zone })}

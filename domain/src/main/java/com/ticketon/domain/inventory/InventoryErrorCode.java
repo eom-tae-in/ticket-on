@@ -83,6 +83,12 @@ public enum InventoryErrorCode implements ErrorCode {
      */
     TAKEN_INVENTORY_NOT_REMOVABLE("티켓이 걸렸거나 예매 중이라 지울 수 없습니다."),
 
+    /** 관계자석을 정할 회차가 없다 — 회차를 아직 만들지 않았거나 모두 끝났거나 취소됐다. 문구는 문서에 없다. */
+    NO_SESSION_FOR_STAFF_SEATS("관계자석을 정할 회차가 없습니다. 회차를 먼저 만들어 주세요."),
+
+    /** 고른 회차가 이미 끝났거나 취소됐다 — 관계자석을 바꿀 까닭이 없다. 문구는 문서에 없다. */
+    SESSION_FINISHED_FOR_STAFF_SEATS("이미 끝났거나 취소된 회차의 관계자석은 바꿀 수 없습니다."),
+
     /** 이 행사에 그 회차의 재고가 없다. */
     INVENTORY_SESSION_NOT_FOUND("회차를 찾을 수 없습니다."),
 

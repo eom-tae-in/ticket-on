@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
 import * as setupApi from "./eventSetupApi";
-import type { EventWizard, FloorPlan, Seat } from "./eventSetupApi";
+import type { EventWizard, FloorPlan, Seat, SessionStaffSeats } from "./eventSetupApi";
 import { SeatMapStep } from "./SeatMapStep";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -33,6 +33,16 @@ const PLAN: FloorPlan = {
   blocks: [{ blockId: 3, name: "1층", rows: 1, columns: 2, position: { x: 0, y: 0 }, angleDegrees: 0, seats: [seat(31, 1), seat(32, 2)] }],
 };
 
+const session = (sessionId: number, date: string, excludedSeatIds: number[] = []): SessionStaffSeats => ({
+  sessionId,
+  date,
+  startTime: "19:00",
+  excludedSeatIds,
+  invitedSeatIds: [],
+  notExcludableSeatIds: [],
+  quantityZones: [],
+});
+
 function open(plan: FloorPlan = PLAN) {
   vi.mocked(setupApi.getFloorPlan).mockResolvedValue(plan);
   renderWithQuery(<SeatMapStep path={PATH} wizard={WIZARD} />);
@@ -42,6 +52,7 @@ describe("좌석·구역 단계", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    vi.mocked(setupApi.getStaffSeats).mockResolvedValue({ sessions: [session(101, "2027-05-08", [31]), session(102, "2027-05-09")] });
     vi.mocked(setupApi.getSeatingTemplates).mockResolvedValue([
       { template: "SMALL_THEATER", name: "소극장형", seatCount: 100, blocks: [{ name: "가운데", rows: 10, columns: 10, position: { x: 0, y: 0 }, angleDegrees: 0 }] },
     ]);
@@ -51,7 +62,7 @@ describe("좌석·구역 단계", () => {
     vi.mocked(setupApi.assignSeats).mockResolvedValue(undefined as never);
     open();
 
-    (await screen.findByRole("checkbox", { name: "1층 1열 1번" })).focus();
+    (await screen.findByRole("checkbox", { name: /^1층 1열 1번/ })).focus();
     await userEvent.keyboard(" {ArrowRight} ");
     expect(screen.getByRole("heading", { name: "선택한 좌석 2석" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("radio", { name: "R석" }));
@@ -63,12 +74,31 @@ describe("좌석·구역 단계", () => {
     vi.mocked(setupApi.activateSeats).mockRejectedValue(new ApiError("이미 판매를 시작했습니다.", 409, "EVENT_NOT_DRAFT", {}));
     open();
 
-    (await screen.findByRole("checkbox", { name: "1층 1열 1번" })).focus();
+    (await screen.findByRole("checkbox", { name: /^1층 1열 1번/ })).focus();
     await userEvent.keyboard(" ");
     await userEvent.click(screen.getByRole("button", { name: "자리 지우기" }));
 
     expect(await screen.findByText("이미 판매를 시작했습니다.")).toBeInTheDocument();
-    expect(await screen.findByRole("checkbox", { name: "1층 1열 1번" })).toBeInTheDocument();
+    expect(await screen.findByRole("checkbox", { name: /^1층 1열 1번/ })).toBeInTheDocument();
+  });
+
+  it("한 회차만 관계자석인 좌석은 켜면 전 회차에서 빼고, 회차를 고르면 그 회차만 푼다", async () => {
+    vi.mocked(setupApi.changeSeatExclusion).mockResolvedValue(undefined as never);
+    open();
+
+    (await screen.findByRole("checkbox", { name: "1층 1열 1번, 관계자석" })).focus();
+    await userEvent.keyboard(" ");
+    const exclusion = screen.getByRole("switch", { name: "판매 제외 (관계자석)" });
+    expect(exclusion).not.toBeChecked();
+    await userEvent.click(exclusion);
+    expect(setupApi.changeSeatExclusion).toHaveBeenLastCalledWith(PATH, { seatIds: [31], excluded: true, sessionIds: undefined });
+
+    await userEvent.selectOptions(screen.getByLabelText("판매 제외를 정할 회차"), "5/8 (토) 19:00");
+    expect(exclusion).toBeChecked();
+    await userEvent.click(exclusion);
+    await waitFor(() =>
+      expect(setupApi.changeSeatExclusion).toHaveBeenLastCalledWith(PATH, { seatIds: [31], excluded: false, sessionIds: [101] }),
+    );
   });
 
   it("블록이 있을 때 템플릿을 고르면 지운다고 확인받는다", async () => {
