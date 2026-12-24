@@ -23,11 +23,21 @@ import com.ticketon.domain.event.SessionMode;
 import com.ticketon.domain.event.SessionPriceAdjustment;
 import com.ticketon.domain.event.TimedSessionTime;
 import com.ticketon.domain.event.Venue;
+import com.ticketon.domain.pricing.DiscountKind;
+import com.ticketon.domain.pricing.Money;
+import com.ticketon.domain.pricing.SessionPrice;
+import com.ticketon.domain.pricing.TicketPrice;
+import com.ticketon.domain.ticket.QrKey;
+import com.ticketon.domain.ticket.Ticket;
+import com.ticketon.domain.ticket.TicketParentNumber;
+import com.ticketon.domain.ticket.TicketSession;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Arrays;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.Set;
 
 /** 검표 테스트에 쓰는 문서 속 행사 — 3/14 · 3/15 연극(15:00 · 19:00, 19:00은 종료 시각을 비웠다)과 5/3 ~ 5/5 종일 페스티벌(12:00 ~ 22:00). */
@@ -95,5 +105,22 @@ final class CheckinFixtures {
                 new BookingSettings(opened, defaults.bookingCloseLeadTime(), defaults.checkinOpenLeadTime(), defaults.seatsPerSelection(),
                         defaults.ticketsPerPerson(), defaults.sessionChoice(), reentry, AgeRestriction.none()),
                 CancellationPolicy.standard(), status, opened, null, List.of(), EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, opened);
+    }
+
+    /** 스탠딩A 0091-2. 회차가 여럿이면 묶음권이다. */
+    static Ticket ticket(long... sessionIds) {
+        return ticket(OptionalLong.empty(), sessionIds);
+    }
+
+    static Ticket seatTicket(long sessionId) {
+        return ticket(OptionalLong.of(127L), sessionId);
+    }
+
+    private static Ticket ticket(OptionalLong seatId, long... sessionIds) {
+        List<TicketSession> sessions = Arrays.stream(sessionIds)
+                .mapToObj(sessionId -> TicketSession.purchased(sessionId, new SessionPrice(Money.of(30_000))))
+                .toList();
+        return Ticket.issueForBooking(91L, TicketParentNumber.of("0091"), 2, 4L, seatId, sessions,
+                new TicketPrice(Money.of(30_000L * sessions.size()), DiscountKind.NONE, Money.ZERO), QrKey.issue("A".repeat(QrKey.LENGTH)));
     }
 }

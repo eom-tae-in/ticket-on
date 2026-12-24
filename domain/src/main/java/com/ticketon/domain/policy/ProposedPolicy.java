@@ -36,6 +36,12 @@ public final class ProposedPolicy {
      */
     public static final Duration PAYMENT_APPROVAL_WINDOW = Duration.ofMinutes(10);
 
+    /** 확인 필요 (#135) — [티켓 없이 입장 처리] 한 번에 적는 가장 많은 인원. 단체 버스 두 대가 함께 와도 한 번에 적힌다. 잘못 누른 큰 수를 막는다. */
+    public static final int TICKETLESS_ENTRY_MAX_HEAD_COUNT = 99;
+
+    /** 확인 필요 (#135) — 티켓 없이 들여보낸 사유를 직접 적는 글자 수. 입장 현황 표 한 칸에 읽히는 길이다. */
+    public static final int TICKETLESS_ENTRY_REASON_MAX_LENGTH = 50;
+
     private ProposedPolicy() {
     }
 }

@@ -156,6 +156,11 @@ public class TicketPersistenceAdapter implements TicketRepository {
     }
 
     @Override
+    public Optional<Long> findEventIdOf(long ticketId) {
+        return dsl.select(TICKET.EVENT_ID).from(TICKET).where(TICKET.ID.eq(ticketId)).fetchOptional(TICKET.EVENT_ID);
+    }
+
+    @Override
     public Optional<Ticket> findByCurrentQrKey(QrKey qrKey) {
         return toTickets(rowsWhere(TICKET.QR_KEY.eq(qrKey.value())).fetch()).stream().findFirst();
     }
