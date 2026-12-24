@@ -103,7 +103,8 @@ function Status({ event, status }: { event: EventPath; status: BookingStatus }) 
   );
 }
 
-function SalesStats({ status: { seats, sessions, soldTodayCount, netSalesWon, refundedWon, countedAt } }: { status: BookingStatus }) {
+function SalesStats({ status }: { status: BookingStatus }) {
+  const { seats, sessions, soldTodayCount, netSalesWon, refundedWon, openAlertRequestCount, countedAt } = status;
   const ended = sessions.filter(({ state }) => state === "ENDED").at(-1);
 
   return (
@@ -120,17 +121,27 @@ function SalesStats({ status: { seats, sessions, soldTodayCount, netSalesWon, re
         value={`${formatNumber(seats.invitedCount)}장`}
         caption={`관계자석 ${formatNumber(seats.withheldCount)}석 중 · 판매와 따로 셈`}
       />
-      {/* 폰에서는 오늘 몇 장 팔렸는지가 먼저다. 입장은 입장 현황에서 본다 */}
-      <div className="flex md:hidden">
-        <StatCard label="오늘 판매" value={`+${formatNumber(soldTodayCount)}석`} caption={`${formatMonthDay(countedAt)} 하루`} />
-      </div>
-      <div className="hidden md:flex">
+      {openAlertRequestCount != null ? (
         <StatCard
-          label="입장 (지난 회차)"
-          value={ended ? `${formatNumber(ended.enteredCount)}명` : "–"}
-          caption={ended ? enteredText(ended) : "아직 끝난 회차가 없습니다"}
+          label="오픈 알림 신청"
+          value={`${formatNumber(openAlertRequestCount)}명`}
+          caption={`판매 가능 ${formatNumber(seats.sellableCount)}석 · 예매가 열리면 알림이 갑니다`}
         />
-      </div>
+      ) : (
+        <>
+          {/* 폰에서는 오늘 몇 장 팔렸는지가 먼저다. 입장은 입장 현황에서 본다 */}
+          <div className="flex md:hidden">
+            <StatCard label="오늘 판매" value={`+${formatNumber(soldTodayCount)}석`} caption={`${formatMonthDay(countedAt)} 하루`} />
+          </div>
+          <div className="hidden md:flex">
+            <StatCard
+              label="입장 (지난 회차)"
+              value={ended ? `${formatNumber(ended.enteredCount)}명` : "–"}
+              caption={ended ? enteredText(ended) : "아직 끝난 회차가 없습니다"}
+            />
+          </div>
+        </>
+      )}
       <StatCard
         label="순매출"
         value={

@@ -294,7 +294,10 @@ public enum EventErrorCode implements ErrorCode {
     /** 주최자가 이미 [수정 완료]를 눌렀거나 끝난 요청이다. */
     CORRECTION_NOT_AWAITED("이미 수정 완료로 알렸거나 끝난 요청입니다."),
 
-    CORRECTION_ALREADY_CLOSED("이미 끝난 수정 요청입니다.");
+    CORRECTION_ALREADY_CLOSED("이미 끝난 수정 요청입니다."),
+
+    /** 판매 대기가 아닌 행사에 오픈 알림을 신청하려 했다. 문구는 문서에 없다. */
+    OPEN_ALERT_NOT_AVAILABLE("예매 오픈을 기다리는 행사만 알림을 신청할 수 있습니다.");
 
     private final String message;
 
