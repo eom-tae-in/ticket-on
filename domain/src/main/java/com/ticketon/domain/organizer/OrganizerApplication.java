@@ -31,6 +31,9 @@ import java.util.OptionalLong;
  * <p>
  * <b>심사 중인 신청이 있으면 새 신청서를 내지 않는다</b>({@link #requireCanSubmit}) — 승인 전까지 로그인하면 "심사 중" 화면만 보인다
  * (docs/01 "주최자 신청과 승인"). 반려되거나 승인된 뒤에는 몇 번이든 다시 낸다.
+ * <p>
+ * <b>닫힌 주최자를 다시 여는 신청</b>({@link OrganizerApplicationKind#REOPENING})은 새 주최자를 만들지 않고 그 닫힌 주최자를 가리킨다. 승인하면 같은
+ * 주최자가 다시 활동이 되어 이력이 이어진다. 새 신청이 닫힌 주최자와 같은 단체로 보이면 관리자가 다시 열기로 돌린다({@link #turnIntoReopening}).
  * 시각은 인자로 받는다.
  * <p>
  * 저장소에서 다시 읽을 때는 {@link #restore}를 쓴다. 저장 전 신청서는 id가 없다.
@@ -38,7 +41,8 @@ import java.util.OptionalLong;
 public final class OrganizerApplication {
 
     private final Long id;
-    private final long organizerId;
+    private OrganizerApplicationKind kind;
+    private long organizerId;
     private final long applicantStaffAccountId;
     private final OrganizerApplicationForm form;
     private final Instant submittedAt;
@@ -46,7 +50,7 @@ public final class OrganizerApplication {
     private Instant reviewedAt;
     private RejectionReason rejectionReason;
 
-    private OrganizerApplication(Long id, long organizerId, long applicantStaffAccountId, OrganizerApplicationForm form,
+    private OrganizerApplication(Long id, OrganizerApplicationKind kind, long organizerId, long applicantStaffAccountId, OrganizerApplicationForm form,
             Instant submittedAt, OrganizerApplicationStatus status, Instant reviewedAt, RejectionReason rejectionReason) {
         if (organizerId < 1) {
             throw new IllegalArgumentException("심사받는 주최자 id는 1 이상이어야 합니다: " + organizerId);
@@ -55,6 +59,7 @@ public final class OrganizerApplication {
             throw new IllegalArgumentException("신청한 운영진 계정 id는 1 이상이어야 합니다: " + applicantStaffAccountId);
         }
         this.id = id;
+        this.kind = Objects.requireNonNull(kind, "kind");
         this.organizerId = organizerId;
         this.applicantStaffAccountId = applicantStaffAccountId;
         this.form = Objects.requireNonNull(form, "form");
@@ -88,8 +93,20 @@ public final class OrganizerApplication {
      */
     public static OrganizerApplication submit(long organizerId, long applicantStaffAccountId,
             OrganizerApplicationForm form, Instant now) {
-        return new OrganizerApplication(null, organizerId, applicantStaffAccountId, form, now,
+        return new OrganizerApplication(null, OrganizerApplicationKind.NEW, organizerId, applicantStaffAccountId, form, now,
                 OrganizerApplicationStatus.UNDER_REVIEW, null, null);
+    }
+
+    /**
+     * 닫힌 주최자를 다시 여는 신청을 낸다. 낼 수 있는 사람(닫을 때의 소유자)인지는 유스케이스가 먼저 본다.
+     *
+     * @throws RuleViolationException 닫힌 주최자가 아니면({@link OrganizerErrorCode#ORGANIZER_NOT_CLOSED})
+     */
+    public static OrganizerApplication submitReopening(Organizer closedOrganizer, long applicantStaffAccountId,
+            OrganizerApplicationForm form, Instant now) {
+        closedOrganizer.requireClosed();
+        return new OrganizerApplication(null, OrganizerApplicationKind.REOPENING, closedOrganizer.id().orElseThrow(),
+                applicantStaffAccountId, form, now, OrganizerApplicationStatus.UNDER_REVIEW, null, null);
     }
 
     /**
@@ -99,7 +116,7 @@ public final class OrganizerApplication {
      * @param rejectionReason 반려 사유. 반려가 아니면 null.
      * @throws IllegalArgumentException 상태와 처리 일시·반려 사유가 맞지 않으면(반려인데 사유가 없는 등)
      */
-    public static OrganizerApplication restore(long id, long organizerId, long applicantStaffAccountId,
+    public static OrganizerApplication restore(long id, OrganizerApplicationKind kind, long organizerId, long applicantStaffAccountId,
             OrganizerApplicationForm form, Instant submittedAt, OrganizerApplicationStatus status, Instant reviewedAt,
             RejectionReason rejectionReason) {
         if (id < 1) {
@@ -107,7 +124,7 @@ public final class OrganizerApplication {
         }
         Objects.requireNonNull(status, "status");
         requireReviewMatchesStatus(status, reviewedAt, rejectionReason);
-        return new OrganizerApplication(id, organizerId, applicantStaffAccountId, form, submittedAt, status, reviewedAt,
+        return new OrganizerApplication(id, kind, organizerId, applicantStaffAccountId, form, submittedAt, status, reviewedAt,
                 rejectionReason);
     }
 
@@ -145,7 +162,10 @@ public final class OrganizerApplication {
             throw new RuleViolationException(OrganizerErrorCode.APPLICANT_WITHDRAWN,
                     "신청서 " + id + ", 탈퇴한 신청자 " + applicantStaffAccountId);
         }
-        organizer.approve();
+        switch (kind) {
+            case NEW -> organizer.approve();
+            case REOPENING -> organizer.reopen();
+        }
         status = OrganizerApplicationStatus.APPROVED;
         reviewedAt = now;
         return OrganizerStaff.startWithOwner(organizerId, applicantStaffAccountId, now);
@@ -180,6 +200,26 @@ public final class OrganizerApplication {
     }
 
     /** 저장 전이면 비어 있다. */
+    /**
+     * 새 주최자 신청을 그 닫힌 주최자의 다시 열기 신청으로 돌린다. 신청서와 낸 사람은 그대로고 심사는 이어서 한다. 신청할 때 만든 심사 중 주최자는 반려된
+     * 신청의 주최자처럼 심사 중으로 남는다.
+     *
+     * @throws RuleViolationException 이미 심사를 마쳤거나, 이미 다시 열기 신청이거나, 닫힌 주최자가 아니면
+     */
+    public void turnIntoReopening(Organizer closedOrganizer) {
+        requireUnderReview();
+        if (kind == OrganizerApplicationKind.REOPENING) {
+            throw new RuleViolationException(OrganizerErrorCode.APPLICATION_ALREADY_REOPENING, "신청서 " + id);
+        }
+        closedOrganizer.requireClosed();
+        kind = OrganizerApplicationKind.REOPENING;
+        organizerId = closedOrganizer.id().orElseThrow();
+    }
+
+    public OrganizerApplicationKind kind() {
+        return kind;
+    }
+
     public OptionalLong id() {
         return id == null ? OptionalLong.empty() : OptionalLong.of(id);
     }

@@ -4,8 +4,10 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIR
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.ticketon.api.organizer.BusinessStatusCode;
+import com.ticketon.api.organizer.OrganizerApplicationKindCode;
 import com.ticketon.api.organizer.OrganizerTypeCode;
 import com.ticketon.application.admin.port.in.OrganizerApplicationReviewResult;
+import com.ticketon.application.admin.query.ReopeningHistory;
 import com.ticketon.common.KoreanTime;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -39,6 +41,8 @@ import java.util.List;
  * @param checklist                체크리스트
  * @param rejectionReasonTemplates 반려 사유 템플릿 글
  * @param similarClosedOrganizers  같은 소유자 또는 같은 단체명의 닫힌 주최자
+ * @param kind                     새 신청인지 다시 열기 신청인지
+ * @param reopeningHistory         다시 열 주최자의 이력
  */
 @Schema(description = "주최자 심사 화면")
 public record OrganizerApplicationReviewResponse(
@@ -90,7 +94,13 @@ public record OrganizerApplicationReviewResponse(
 
         @ArraySchema(arraySchema = @Schema(description = "같은 소유자 또는 같은 단체명의 닫힌 주최자 — 이력 세탁 방지. 같은 단체로 보이면 "
                 + "\"다시 열기\"로 돌린다. 없으면 빈 목록", requiredMode = REQUIRED))
-        List<SimilarClosedOrganizer> similarClosedOrganizers) {
+        List<SimilarClosedOrganizer> similarClosedOrganizers,
+
+        @Schema(description = "새 신청인지 닫힌 주최자를 다시 여는 신청인지", requiredMode = REQUIRED)
+        OrganizerApplicationKindCode kind,
+
+        @Schema(description = "승인하면 이어지는 이력 — 다시 열기 신청일 때만. 새 신청이면 null", requiredMode = NOT_REQUIRED, nullable = true)
+        OrganizerReopeningHistory reopeningHistory) {
 
     static OrganizerApplicationReviewResponse from(OrganizerApplicationReviewResult result) {
         return new OrganizerApplicationReviewResponse(
@@ -112,7 +122,9 @@ public record OrganizerApplicationReviewResponse(
                 result.similarClosedOrganizers().stream()
                         .map(organizer -> new SimilarClosedOrganizer(organizer.organizerId(), organizer.organizerName(),
                                 organizer.sameOwner(), organizer.sameName()))
-                        .toList());
+                        .toList(),
+                OrganizerApplicationKindCode.from(result.kind()),
+                result.reopeningHistory() == null ? null : OrganizerReopeningHistory.from(result.reopeningHistory()));
     }
 
     private static OffsetDateTime koreanTime(Instant instant) {
@@ -281,5 +293,33 @@ public record OrganizerApplicationReviewResponse(
 
             @Schema(description = "주최자명이 신청한 이름 또는 단체명과 글자 그대로 같은지", requiredMode = REQUIRED)
             boolean sameName) {
+    }
+
+    @Schema(description = "다시 열 주최자의 이력")
+    public record OrganizerReopeningHistory(
+            @Schema(description = "닫을 때의 주최자명 — 다시 열어도 이 이름이다", example = "소극단 모퉁이", requiredMode = REQUIRED)
+            String organizerName,
+
+            @Schema(description = "닫은 일시 — 한국 시각(+09:00). 이미 다시 열렸으면 null", example = "2025-09-30T15:00:00+09:00",
+                    requiredMode = NOT_REQUIRED, nullable = true)
+            OffsetDateTime closedAt,
+
+            @Schema(description = "신청한 사람이 닫을 때의 소유자였는지. 이미 다시 열렸으면 false", requiredMode = REQUIRED)
+            boolean applicantWasLastOwner,
+
+            @Schema(description = "판매를 시작했던 행사 수", example = "6", requiredMode = REQUIRED)
+            int pastEventCount,
+
+            @Schema(description = "그 행사들의 마지막 관람일. 없으면 null", example = "2025-08-24", requiredMode = NOT_REQUIRED, nullable = true)
+            LocalDate lastEventDate,
+
+            @Schema(description = "주최자가 회차 · 행사를 취소하거나 공연을 중단한 횟수", example = "0", requiredMode = REQUIRED)
+            int organizerCancellationCount) {
+
+        static OrganizerReopeningHistory from(ReopeningHistory history) {
+            return new OrganizerReopeningHistory(history.organizerName(),
+                    history.closedAt() == null ? null : koreanTime(history.closedAt()), history.applicantWasLastOwner(),
+                    history.pastEventCount(), history.lastEventDate(), history.organizerCancellationCount());
+        }
     }
 }

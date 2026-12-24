@@ -4,6 +4,7 @@ import com.ticketon.application.organizer.port.out.OrganizerApplicationRepositor
 import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.organizer.ApplicantReviewState;
 import com.ticketon.domain.organizer.OrganizerApplication;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.RejectionReason;
@@ -53,7 +54,7 @@ final class FakeOrganizerApplicationRepository implements OrganizerApplicationRe
             throw new ConflictException(OrganizerErrorCode.APPLICATION_ALREADY_UNDER_REVIEW, "동시 신청 경합");
         }
         long id = applications.size() + 1;
-        OrganizerApplication saved = OrganizerApplication.restore(id, newApplication.organizerId(),
+        OrganizerApplication saved = OrganizerApplication.restore(id, OrganizerApplicationKind.NEW, newApplication.organizerId(),
                 newApplication.applicantStaffAccountId(), newApplication.form(), newApplication.submittedAt(),
                 newApplication.status(), null, null);
         applications.put(id, saved);
@@ -79,5 +80,10 @@ final class FakeOrganizerApplicationRepository implements OrganizerApplicationRe
         return applications.values().stream().anyMatch(application ->
                 application.applicantStaffAccountId() == applicantStaffAccountId
                         && application.status() == OrganizerApplicationStatus.UNDER_REVIEW);
+    }
+
+    @Override
+    public void saveTurnedIntoReopening(OrganizerApplication application) {
+        throw new UnsupportedOperationException("다시 열기로 돌리기는 통합 테스트가 봅니다");
     }
 }

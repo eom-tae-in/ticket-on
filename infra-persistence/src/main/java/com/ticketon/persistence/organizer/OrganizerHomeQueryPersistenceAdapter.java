@@ -11,6 +11,7 @@ import com.ticketon.application.organizer.query.CurrentAffiliation;
 import com.ticketon.application.organizer.query.LatestOrganizerApplication;
 import com.ticketon.application.organizer.query.ReceivedOrganizerInvitation;
 import com.ticketon.application.organizer.query.ReopenableClosedOrganizer;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.StaffInvitationStatus;
@@ -30,7 +31,7 @@ import org.springframework.stereotype.Component;
  * 읽지 않는다.
  * <p>
  * 받은 초대는 그 사람의 운영진 로그인 이메일(staff_account.email_lowercase — V5)과 초대받은 이메일을 대소문자 없이 맞춰 찾는다.
- * 다시 열 수 있는 닫힌 주최자는 아직 늘 비어 있다 — 닫기와 "다시 열기를 신청할 수 있는 사람"은 닫기·다시 열기(#134)가 만든다.
+ * 다시 열 수 있는 닫힌 주최자는 소유자 소속이 주최자를 닫은 때에 끝난 것으로 찾는다 — 그 전에 소유자를 넘긴 사람은 들지 않는다.
  */
 @Component
 public class OrganizerHomeQueryPersistenceAdapter implements OrganizerHomeQueryPort {
@@ -59,12 +60,13 @@ public class OrganizerHomeQueryPersistenceAdapter implements OrganizerHomeQueryP
     public Optional<LatestOrganizerApplication> latestApplicationOf(long staffAccountId) {
         return dsl.select(ORGANIZER_APPLICATION.ID, ORGANIZER_APPLICATION.NAME, ORGANIZER_APPLICATION.STATUS,
                         ORGANIZER_APPLICATION.SUBMITTED_AT, ORGANIZER_APPLICATION.REVIEWED_AT,
-                        ORGANIZER_APPLICATION.REJECTION_REASON)
+                        ORGANIZER_APPLICATION.REJECTION_REASON, ORGANIZER_APPLICATION.KIND)
                 .from(ORGANIZER_APPLICATION)
                 .where(ORGANIZER_APPLICATION.APPLICANT_STAFF_ACCOUNT_ID.eq(staffAccountId))
                 .orderBy(ORGANIZER_APPLICATION.SUBMITTED_AT.desc(), ORGANIZER_APPLICATION.ID.desc())
                 .limit(1)
-                .fetchOptional(row -> new LatestOrganizerApplication(row.value1(), row.value2(),
+                .fetchOptional(row -> new LatestOrganizerApplication(row.value1(),
+                        OrganizerApplicationKind.valueOf(row.value7()), row.value2(),
                         OrganizerApplicationStatus.valueOf(row.value3()), row.value4().toInstant(),
                         toInstantOrNull(row.value5()), row.value6()));
     }
@@ -90,7 +92,15 @@ public class OrganizerHomeQueryPersistenceAdapter implements OrganizerHomeQueryP
 
     @Override
     public List<ReopenableClosedOrganizer> reopenableOrganizersOf(long staffAccountId) {
-        return List.of();
+        return dsl.select(ORGANIZER.ID, ORGANIZER.NAME, ORGANIZER.CLOSED_AT)
+                .from(ORGANIZER)
+                .join(STAFF_MEMBERSHIP).on(STAFF_MEMBERSHIP.ORGANIZER_ID.eq(ORGANIZER.ID))
+                .where(ORGANIZER.STATUS.eq(OrganizerStatus.CLOSED.name()))
+                .and(STAFF_MEMBERSHIP.STAFF_ACCOUNT_ID.eq(staffAccountId))
+                .and(STAFF_MEMBERSHIP.ROLE.eq(StaffRole.OWNER.name()))
+                .and(STAFF_MEMBERSHIP.ENDED_AT.eq(ORGANIZER.CLOSED_AT))
+                .orderBy(ORGANIZER.CLOSED_AT.desc(), ORGANIZER.ID)
+                .fetch(row -> new ReopenableClosedOrganizer(row.value1(), row.value2(), row.value3().toInstant()));
     }
 
     private static Instant toInstantOrNull(OffsetDateTime time) {

@@ -14,6 +14,7 @@ import com.ticketon.domain.organizer.BusinessInformation;
 import com.ticketon.domain.organizer.BusinessRegistrationNumber;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerBusinessDetails;
 import com.ticketon.domain.organizer.OrganizerChangeRequest;
@@ -302,7 +303,7 @@ class AdminWorkQueueQueryPersistenceAdapterTest {
      */
     private void review(long applicationId, RejectionReason rejectionReason) {
         OrganizerApplication application = applications.findById(applicationId).orElseThrow();
-        OrganizerApplication reviewed = OrganizerApplication.restore(applicationId, application.organizerId(),
+        OrganizerApplication reviewed = OrganizerApplication.restore(applicationId, OrganizerApplicationKind.NEW, application.organizerId(),
                 application.applicantStaffAccountId(), application.form(), application.submittedAt(),
                 rejectionReason == null ? OrganizerApplicationStatus.APPROVED : OrganizerApplicationStatus.REJECTED,
                 MONDAY_MORNING.plusSeconds(86_400), rejectionReason);

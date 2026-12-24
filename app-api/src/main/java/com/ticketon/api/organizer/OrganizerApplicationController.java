@@ -31,6 +31,8 @@ public class OrganizerApplicationController {
             + "신청은 플랫폼 관리자의 심사를 기다린다. 승인되면 신청한 사람이 소유자가 된다. 반려된 뒤에는 횟수 제한 없이 다시 낼 수 있다. "
             + "사업자인데 사업자 정보가 빠지면 409 BUSINESS_INFORMATION_MISSING, 비사업자인데 사업자 정보를 보내면 409 "
             + "BUSINESS_INFORMATION_FOR_NON_BUSINESS, 심사 중인 신청이 있으면 409 APPLICATION_ALREADY_UNDER_REVIEW. "
+            + "reopeningOrganizerId를 보내면 새 주최자를 만들지 않고 그 닫힌 주최자를 다시 여는 신청이 된다. 닫을 때 소유자가 아니었으면 403 "
+            + "REOPENING_BY_LAST_OWNER_ONLY. "
             + "로그인하지 않았거나 세션이 끝났으면 401, 운영진이 아닌 계정이면 403이다.")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

@@ -33,6 +33,7 @@ import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
@@ -99,11 +100,17 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     }
 
     private List<PendingAdminWork> pendingOrganizerApplications() {
-        return dsl.select(ORGANIZER_APPLICATION.ID, ORGANIZER_APPLICATION.NAME, ORGANIZER_APPLICATION.SUBMITTED_AT)
+        return dsl.select(ORGANIZER_APPLICATION.ID, ORGANIZER_APPLICATION.KIND, ORGANIZER_APPLICATION.NAME, ORGANIZER.NAME,
+                        ORGANIZER_APPLICATION.SUBMITTED_AT)
                 .from(ORGANIZER_APPLICATION)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_APPLICATION.ORGANIZER_ID))
                 .where(ORGANIZER_APPLICATION.STATUS.eq(OrganizerApplicationStatus.UNDER_REVIEW.name()))
-                .fetch(row -> new PendingAdminWork(AdminWorkKind.ORGANIZER_APPLICATION, row.value1(), row.value2(),
-                        row.value3().toInstant()));
+                .fetch(row -> switch (OrganizerApplicationKind.valueOf(row.value2())) {
+                    case NEW -> new PendingAdminWork(AdminWorkKind.ORGANIZER_APPLICATION, row.value1(), row.value3(),
+                            row.value5().toInstant());
+                    case REOPENING -> new PendingAdminWork(AdminWorkKind.ORGANIZER_REOPENING, row.value1(), row.value4(),
+                            row.value5().toInstant());
+                });
     }
 
     private List<PendingAdminWork> pendingOwnershipClaims() {

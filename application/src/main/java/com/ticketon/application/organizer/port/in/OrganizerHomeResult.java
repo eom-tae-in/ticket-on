@@ -1,5 +1,6 @@
 package com.ticketon.application.organizer.port.in;
 
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.StaffRole;
 import java.time.Instant;
 import java.util.List;
@@ -16,7 +17,7 @@ import java.util.Objects;
  * @param applicationUnderReview 심사 중인 신청. 없으면 null.
  * @param rejectedApplication    가장 최근 신청이 반려됐으면 그 신청. 아니면 null.
  * @param receivedInvitations    받은 운영자 초대 — 답을 기다리고 유효 기간이 남은 것, 보낸 순서. 없으면 빈 목록.
- * @param reopenableOrganizers   다시 열기를 신청할 수 있는 닫힌 주최자 — 닫기·다시 열기(#134)가 채운다. 없으면 빈 목록.
+ * @param reopenableOrganizers   다시 열기를 신청할 수 있는 닫힌 주최자 — 닫을 때 소유자였던 곳. 없으면 빈 목록.
  */
 public record OrganizerHomeResult(List<Affiliation> affiliations, ApplicationUnderReview applicationUnderReview,
         RejectedApplication rejectedApplication, List<ReceivedInvitation> receivedInvitations,
@@ -52,12 +53,15 @@ public record OrganizerHomeResult(List<Affiliation> affiliations, ApplicationUnd
      * 심사 중인 신청.
      *
      * @param applicationId 신청서 id
+     * @param kind          새 신청인지 다시 열기 신청인지
      * @param organizerName 신청한 이름 또는 단체명
      * @param submittedAt   제출 일시
      */
-    public record ApplicationUnderReview(long applicationId, String organizerName, Instant submittedAt) {
+    public record ApplicationUnderReview(long applicationId, OrganizerApplicationKind kind, String organizerName,
+            Instant submittedAt) {
 
         public ApplicationUnderReview {
+            Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(organizerName, "organizerName");
             Objects.requireNonNull(submittedAt, "submittedAt");
         }
@@ -67,15 +71,17 @@ public record OrganizerHomeResult(List<Affiliation> affiliations, ApplicationUnd
      * 반려된 신청 — 사유를 신청한 사람에게 전달한다(docs/01 "반려"). 다시 신청하는 데 제한이 없다.
      *
      * @param applicationId   신청서 id
+     * @param kind            새 신청인지 다시 열기 신청인지
      * @param organizerName   신청한 이름 또는 단체명
      * @param submittedAt     제출 일시
      * @param rejectedAt      반려 일시
      * @param rejectionReason 반려 사유
      */
-    public record RejectedApplication(long applicationId, String organizerName, Instant submittedAt, Instant rejectedAt,
-            String rejectionReason) {
+    public record RejectedApplication(long applicationId, OrganizerApplicationKind kind, String organizerName,
+            Instant submittedAt, Instant rejectedAt, String rejectionReason) {
 
         public RejectedApplication {
+            Objects.requireNonNull(kind, "kind");
             Objects.requireNonNull(organizerName, "organizerName");
             Objects.requireNonNull(submittedAt, "submittedAt");
             Objects.requireNonNull(rejectedAt, "rejectedAt");
@@ -109,10 +115,12 @@ public record OrganizerHomeResult(List<Affiliation> affiliations, ApplicationUnd
      *
      * @param organizerId   닫힌 주최자 id
      * @param organizerName 닫힌 주최자명
+     * @param closedAt      닫은 때
      */
-    public record ReopenableOrganizer(long organizerId, String organizerName) {
+    public record ReopenableOrganizer(long organizerId, String organizerName, Instant closedAt) {
 
         public ReopenableOrganizer {
+            Objects.requireNonNull(closedAt, "closedAt");
             Objects.requireNonNull(organizerName, "organizerName");
         }
     }

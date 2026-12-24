@@ -44,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Testcontainers(disabledWithoutDocker = true)
 public abstract class SeatHoldTestSupport {
 
-    private static final String PASSWORD = "saebyeok1234!";
+    protected static final String PASSWORD = "saebyeok1234!";
 
     @Autowired
     protected JsonMapper jsonMapper;
