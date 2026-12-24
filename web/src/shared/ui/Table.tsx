@@ -13,7 +13,8 @@ export type Column = {
 /** Figma Table Header Cell — 주최·관리자 화면의 표. 좁은 화면에서는 표만 가로로 스크롤한다 */
 export function Table({ label, columns, children }: { label: string; columns: readonly Column[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-border-default bg-bg-surface">
+    // relative — 읽어 주기만 하는 머리글이 스크롤 상자 밖으로 나가 화면 너비를 늘리지 않게 한다
+    <div className="relative overflow-x-auto rounded-lg border border-border-default bg-bg-surface">
       <table aria-label={label} className="w-full border-collapse">
         <thead className="bg-bg-subtle">
           <tr>
