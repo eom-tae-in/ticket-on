@@ -37,7 +37,7 @@ import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
- * 선점 저장소(seat_hold · seat_hold_session · seat_hold_ticket · seat_hold_spare_early_bird — V35, seat_hold_replaced_ticket — V40) 어댑터. 담긴 티켓과 남은 몫은 값의 묶음이라 고칠 때
+ * 선점 저장소(seat_hold · seat_hold_session · seat_hold_ticket · seat_hold_spare_early_bird — V35, seat_hold_replaced_ticket — V45) 어댑터. 담긴 티켓과 남은 몫은 값의 묶음이라 고칠 때
  * 줄을 지우고 지금 값으로 다시 넣는다(많아야 1회 선택 매수만큼이다). 고치는 흐름은 선점 줄을 잠그고 읽은 뒤 부른다.
  */
 @Component
