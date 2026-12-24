@@ -15,7 +15,7 @@ const audience = { name: "한서윤", email: `seoyun-${run}@example.com`, phoneN
 const organizerName = `극단 새벽 ${run}`;
 const eventTitle = `열두 번째 달 ${run}`;
 
-test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나누고, 입구에서 QR을 읽고, 바꾸고, 취소한다", async ({ browser }) => {
+test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나누고, 입구에서 QR을 읽고, 바꾸고, 공연이 옮겨지고, 취소한다", async ({ browser }) => {
   const organizerPage = await open(browser, { viewport: DESKTOP });
 
   await test.step("주최자가 가입하고 단체를 신청한다", async () => {
@@ -120,15 +120,35 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await expect(audiencePage.getByText(/^취소됨/)).toHaveCount(1);
   });
 
+  await test.step("주최자가 연기를 신청하고 관리자가 승인하면 관객의 표가 새 날짜로 옮겨진다", async () => {
+    await requestPostponement(organizerPage, daysFromToday(37));
+    await approveChange(adminPage, "연기");
+    await audiencePage.goto("/tickets");
+    await expect(audiencePage.getByText(monthDay(daysFromToday(37))).first()).toBeVisible();
+  });
+
+  await test.step("배치가 다른 극장으로 옮기면 새 배치도로 다시 앉힌다", async () => {
+    await requestVenueChange(organizerPage);
+    await approveChange(adminPage, "장소 변경");
+    await audiencePage.reload();
+    await expect(audiencePage.getByText(/소극장 물결/).first()).toBeVisible();
+  });
+
   await test.step("관객이 남은 표를 모두 취소하고 환불받는다", async () => {
     await cancelAll(audiencePage);
     await audiencePage.getByRole("link", { name: "지난 예매" }).click();
     await expect(audiencePage.getByRole("heading", { name: eventTitle })).toBeVisible();
     await expect(audiencePage.getByText("실 결제액 0원")).toBeVisible();
 
-    // 관계자석 열 자리는 판매하는 좌석에서 빠졌다
+    // 새 배치도의 마흔 자리 가운데 두 자리는 초대권이다
     await organizerPage.goto("/organizer");
-    await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("0 / 90");
+    await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("0 / 38");
+  });
+
+  await test.step("주최자가 하나뿐인 회차를 취소하면 행사도 취소된다", async () => {
+    await cancelLastSession(organizerPage, `${eventTitle} 앙코르`);
+    await organizerPage.goto("/organizer");
+    await expect(organizerPage.getByRole("table", { name: "지난 행사" }).getByRole("row", { name: eventTitle })).toContainText("취소");
   });
 });
 
@@ -282,12 +302,13 @@ async function pay(page: Page) {
 }
 
 async function pauseAndResumeSales(page: Page) {
-  await page.getByRole("button", { name: "판매 중단" }).click();
+  await page.getByRole("button", { name: "중단 · 변경" }).click();
+  await page.getByRole("button", { name: /^판매 중단/ }).click();
   await page.getByRole("textbox", { name: "사유 (선택)" }).fill("음향 장비를 점검하고 있습니다");
   await page.getByRole("dialog").getByRole("button", { name: "판매 중단" }).click();
   await expect(page.getByText(/음향 장비를 점검하고 있습니다 · /)).toBeVisible();
   await page.getByRole("button", { name: "판매 재개" }).click();
-  await expect(page.getByRole("button", { name: "판매 중단" })).toBeVisible();
+  await expect(page.getByText(/음향 장비를 점검하고 있습니다 · /)).toBeHidden();
 }
 
 async function renameEvent(page: Page, title: string) {
@@ -378,6 +399,80 @@ async function cancelAll(page: Page) {
   await page.getByRole("button", { name: "2장 취소 · 60,000원 환불" }).click();
   await page.getByRole("button", { name: "환불받기" }).click();
   await expect(page.getByText("2장을 취소했습니다")).toBeVisible();
+}
+
+/** 예매 현황에서 그 행사의 하나뿐인 회차 메뉴를 연다 */
+async function openSessionMenu(page: Page) {
+  await page.goto("/organizer");
+  await page.getByRole("link", { name: eventTitle }).click();
+  await page.getByRole("table", { name: "회차별 판매" }).getByRole("button", { name: /회차 메뉴$/ }).click();
+}
+
+async function requestPostponement(page: Page, date: string) {
+  await openSessionMenu(page);
+  await page.getByRole("link", { name: "연기 신청" }).click();
+  await expect(page.getByText("옮겨지는 티켓")).toBeVisible();
+  await page.getByLabel("새 날짜").fill(date);
+  await page.getByRole("textbox", { name: "사유 (예매자에게 전달됩니다)" }).fill("극장 설비 고장으로 일주일 미룹니다.");
+  await page.getByRole("button", { name: "관리자에게 신청" }).click();
+  await expect(page.getByText("연기 승인을 기다리고 있습니다")).toBeVisible();
+}
+
+/** 새 배치도는 블록 하나, 네 줄 열 칸이다 */
+async function requestVenueChange(page: Page) {
+  await page.goto("/organizer");
+  await page.getByRole("link", { name: eventTitle }).click();
+  await page.getByRole("button", { name: "중단 · 변경" }).click();
+  await page.getByRole("link", { name: /^장소 변경 신청/ }).click();
+  await page.getByRole("radio", { name: /좌석 배치가 다릅니다/ }).check();
+  await page.getByRole("button", { name: "배치도 그리기" }).click();
+
+  await page.getByRole("button", { name: /^블록 1 블록/ }).click();
+  await page.getByRole("button", { name: "고른 블록 지우기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "블록 지우기" }).click();
+  await page.getByRole("button", { name: "블록 추가" }).click();
+  const blockDialog = page.getByRole("dialog", { name: "블록 추가" });
+  await blockDialog.getByLabel("블록 이름 (선택)").fill("물결홀");
+  await blockDialog.getByLabel("행 (가로줄 수)").fill("4");
+  await blockDialog.getByRole("button", { name: "추가하기" }).click();
+  await page.getByRole("button", { name: /^물결홀 블록/ }).click();
+  await page.getByRole("button", { name: "좌석 모두 고르기" }).click();
+  await page.getByRole("radio", { name: "R석" }).click();
+  await expect(page.getByRole("region", { name: "구역", exact: true })).toContainText("전체40석");
+  await page.getByRole("button", { name: "장소 변경으로 돌아가기" }).click();
+
+  // 관객 한 건과 초대권 한 건
+  await expect(page.getByRole("table", { name: "좌석 재배정" }).getByRole("row")).toHaveCount(3);
+  await page.getByRole("textbox", { name: "새 장소" }).fill("소극장 물결");
+  await page.getByRole("textbox", { name: "주소", exact: true }).fill("서울특별시 종로구 대학로 12");
+  await page.getByRole("textbox", { name: "사유 (예매자에게 전달됩니다)" }).fill("극장 설비를 고칠 수 없어 가까운 극장으로 옮깁니다.");
+  await page.getByRole("button", { name: "관리자에게 신청" }).click();
+  await expect(page.getByText("장소 변경 승인을 기다리고 있습니다")).toBeVisible();
+}
+
+async function approveChange(page: Page, kind: string) {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: new RegExp(`${eventTitle}.*${kind}`) }).click();
+  await expect(page.getByRole("heading", { name: `${kind} 승인` })).toBeVisible();
+  await page.getByRole("button", { name: "승인", exact: true }).click();
+  await page.getByRole("button", { name: "승인하기" }).click();
+  await expect(page.getByText(/승인했습니다/)).toBeVisible();
+}
+
+async function cancelLastSession(page: Page, title: string) {
+  await openSessionMenu(page);
+  await page.getByRole("link", { name: "회차 취소" }).click();
+  await page.getByRole("button", { name: "그래도 취소하기" }).click();
+  await expect(page.getByText(/행사도 취소됩니다/)).toBeVisible();
+  await page.getByLabel("확인을 위해 행사 이름을 적어 주세요").fill(title);
+  await page.getByRole("dialog").getByRole("button", { name: "회차 취소" }).click();
+  await expect(page.getByText("회차를 취소했습니다")).toBeVisible();
+}
+
+/** 2027-01-30 → 1/30 */
+function monthDay(date: string): string {
+  const [, month, day] = date.split("-").map(Number);
+  return `${month}/${day}`;
 }
 
 function daysFromToday(days: number): string {
