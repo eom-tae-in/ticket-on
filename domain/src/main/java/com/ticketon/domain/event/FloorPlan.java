@@ -55,7 +55,7 @@ import java.util.function.Predicate;
  * 수정 범위를 확인한 뒤 도면을 고친다({@link Event#addZone}, {@link Event#addBlock}, {@link Event#assignSeatsToZone} 등). 이름을 바꾸고 옮기고
  * 돌리고 좌석을 고치고 무대를 옮기는 일은 바뀌는 것이 있을 때만 그 확인을 부른다 — 확인을 받는 고치기는 같은 이름의 package-private 메서드다.
  * 판매가 끝나면 도면은 고정된다({@link EventEditTarget#FLOOR_PLAN}, {@link Event#requireEditable}). 판매 시작 뒤 티켓(예매 · 초대권, 취소 · 회수되지 않은 것)이 걸린 좌석은
- * 옮기거나 지울 수 없고 티켓이 있는 구역은 지울 수 없는 규칙은 아직 보지 않는다(docs/04 "예매가 열린 뒤(판매 중) 수정 범위", #64). 팔린 좌석이 있는
+ * 옮기거나 지울 수 없고 티켓이 있는 구역은 지울 수 없는 규칙은 재고가 본다(docs/04 "예매가 열린 뒤(판매 중) 수정 범위", {@link SeatsChanged}). 팔린 좌석이 있는
  * 블록의 이름을 바꾸면 "예매자에게 알릴까요?" 창을 띄운다(#110). 이 확인은 부르는 쪽이 한다. 지운 블록 · 좌석 · 구역을 기록으로 남기는 일은 저장소가
  * 한다 — 구역 · 블록 · 좌석은 지운 시각을 적고 줄을 남긴다(취소 · 회수된 티켓은 원래 좌석 · 구역을 그대로 가리킨다).
  * <p>
@@ -295,7 +295,7 @@ public final class FloorPlan {
     }
 
     /**
-     * 구역을 지운다. 그 구역에 배정했던 좌석은 배정이 풀린다 — 비활성 좌석도 같다. 티켓이 있는 구역을 지울 수 있는지는 부르는 쪽이 본다(#64).
+     * 구역을 지운다. 그 구역에 배정했던 좌석은 배정이 풀린다 — 비활성 좌석도 같다. 티켓이 있는 구역을 지울 수 있는지는 재고가 본다.
      *
      * @throws NotFoundException 도면에 없는 구역이면({@link EventErrorCode#ZONE_NOT_FOUND})
      */
@@ -417,7 +417,7 @@ public final class FloorPlan {
     }
 
     /**
-     * 블록을 그 안의 좌석과 함께 지운다. 티켓이 걸린 좌석이 있는 블록을 지울 수 있는지는 부르는 쪽이 본다(#64).
+     * 블록을 그 안의 좌석과 함께 지운다. 티켓이 걸린 좌석이 있는 블록을 지울 수 있는지는 재고가 본다.
      *
      * @return 지운 블록 — 좌석이 함께 빠졌음을 재고에 알리는 데 쓴다({@link SeatBlockRemoved})
      * @throws NotFoundException 도면에 없는 블록이면({@link EventErrorCode#BLOCK_NOT_FOUND})
@@ -487,7 +487,7 @@ public final class FloorPlan {
 
     /**
      * 좌석들을 비활성화한다 — 통로 · 기둥 같은 빈 자리로 둔다. 번호는 다시 매기지 않고, 구역 · 속성은 그대로 둔다. 티켓이 걸린 좌석을 끌 수
-     * 있는지는 부르는 쪽이 본다(#64).
+     * 있는지는 재고가 본다.
      *
      * @return 하나라도 바뀌었는지
      * @throws NotFoundException 도면에 없는 좌석이면({@link EventErrorCode#SEAT_NOT_FOUND})

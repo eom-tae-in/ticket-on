@@ -6,6 +6,7 @@ import static com.ticketon.domain.inventory.InventoryFixtures.assertRejected;
 import static com.ticketon.domain.inventory.InventoryFixtures.seatId;
 import static com.ticketon.domain.inventory.InventoryFixtures.smallHall;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
@@ -304,6 +305,37 @@ class EventInventoryTest {
             assertRejected(() -> inventory.removeSeats(secondFloorSeats), InventoryErrorCode.TAKEN_INVENTORY_NOT_REMOVABLE);
 
             assertThat(inventory.sessions()).allMatch(session -> session.seats().size() == 13);
+        }
+    }
+
+    @Nested
+    @DisplayName("좌석이나 회차의 시간이 바뀔 때")
+    class Changes {
+
+        @Test
+        @DisplayName("한 회차에서라도 선점 · 티켓이 걸린 좌석은 바꾸지 못한다. 판매 제외만 한 좌석은 바꾼다")
+        void takenSeatIsNotChangeable() {
+            EventInventory inventory = eightSessions();
+            long freeSeat = seatId(1, 2);
+            inventory.excludeSeatInAllSessions(freeSeat);
+            inventory.session(THIRD_SESSION).holdSeats(Set.of(PRESS_SEAT), HOLD);
+
+            assertThatCode(() -> inventory.requireSeatsChangeable(List.of(freeSeat))).doesNotThrowAnyException();
+            assertRejected(() -> inventory.requireSeatsChangeable(List.of(freeSeat, PRESS_SEAT)),
+                    InventoryErrorCode.TAKEN_SEAT_NOT_CHANGEABLE);
+        }
+
+        @Test
+        @DisplayName("티켓이 있는 회차의 시간은 바꾸지 못하고 다른 회차는 바꾼다")
+        void takenSessionTimeIsNotChangeable() {
+            EventInventory inventory = eightSessions();
+            QuantityZoneStock standing = inventory.session(THIRD_SESSION).quantityZone(STANDING_A_ZONE);
+            standing.hold(1);
+            standing.confirmSale(1);
+
+            assertThatCode(() -> inventory.requireSessionTimeChangeable(FIRST_SESSION)).doesNotThrowAnyException();
+            assertRejected(() -> inventory.requireSessionTimeChangeable(THIRD_SESSION),
+                    InventoryErrorCode.TAKEN_SESSION_TIME_NOT_CHANGEABLE);
         }
     }
 

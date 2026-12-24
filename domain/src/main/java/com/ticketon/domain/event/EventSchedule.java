@@ -334,7 +334,7 @@ public final class EventSchedule {
 
     /**
      * 회차를 지운다. 그 날짜의 마지막 회차였으면 날짜도 빠진다(종일형은 날짜가 곧 회차라 늘 함께 빠진다). 티켓이 있는 회차를 지울 수 있는지는
-     * 부르는 쪽이 본다(#64).
+     * 재고가 본다.
      *
      * @throws NotFoundException 일정에 없는 회차면({@link EventErrorCode#SESSION_NOT_FOUND})
      */
