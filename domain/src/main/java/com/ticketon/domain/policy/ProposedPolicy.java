@@ -42,6 +42,9 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 티켓 없이 들여보낸 사유를 직접 적는 글자 수. 입장 현황 표 한 칸에 읽히는 길이다. */
     public static final int TICKETLESS_ENTRY_REASON_MAX_LENGTH = 50;
 
+    /** 확인 필요 (#135) — 입장 현황의 시간대별 추이에서 막대 하나의 길이. 디자인이 30분이다. 집계는 분으로 쌓아 나중에 바꿔도 지난 행사까지 맞는다. */
+    public static final Duration ENTRY_TIMELINE_INTERVAL = Duration.ofMinutes(30);
+
     private ProposedPolicy() {
     }
 }
