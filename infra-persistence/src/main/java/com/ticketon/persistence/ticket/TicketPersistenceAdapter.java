@@ -26,6 +26,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -204,6 +205,19 @@ public class TicketPersistenceAdapter implements TicketRepository {
                 .where(TICKET.SEAT_ID.in(seatIds))
                 .and(TICKET.CANCELLED_AT.isNull())
                 .fetchSet(Record1::value1);
+    }
+
+    @Override
+    public List<Long> findParentIdsWithLiveTicketIn(TicketParentKind parentKind, Collection<Long> sessionIds) {
+        return dsl.selectDistinct(TICKET.PARENT_ID)
+                .from(TICKET)
+                .join(TICKET_SESSION).on(TICKET_SESSION.TICKET_ID.eq(TICKET.ID))
+                .where(TICKET.PARENT_KIND.eq(parentKind.name()))
+                .and(TICKET.CANCELLED_AT.isNull())
+                .and(TICKET_SESSION.SESSION_ID.in(sessionIds))
+                .and(TICKET_SESSION.FORFEITED_AT.isNull())
+                .orderBy(TICKET.PARENT_ID)
+                .fetch(TICKET.PARENT_ID);
     }
 
     @Override

@@ -2,6 +2,7 @@ package com.ticketon.application.event.port.out;
 
 import com.ticketon.domain.event.EventSchedule;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Optional;
 
 /**
@@ -41,4 +42,17 @@ public interface EventScheduleRepository {
      * @throws IllegalArgumentException 표에 없거나 지운 날짜 · 회차, 다른 행사의 것, 날짜 값이 바뀐 날짜를 저장하려 하면 — 아무것도 쓰지 않는다
      */
     EventSchedule save(EventSchedule schedule, Instant now);
+
+    /**
+     * 취소하거나 멈출 회차의 줄을 id 순서로 잠근다 — 그 회차의 표를 막 확정하던 결제({@link #lockForSale})가 끝나기를 기다리고, 그 뒤의 결제는
+     * 취소를 보게 한다. 행사 줄을 잠근 뒤, 예매 건 줄을 잠그기 전에 부른다.
+     */
+    void lockForChange(Collection<Long> sessionIds);
+
+    /**
+     * 표를 확정하는 동안 그 회차가 취소되지 않게 함께 잠근다. 선점 · 예매 건 줄보다 먼저 부른다. 결제끼리는 서로 기다리지 않는다.
+     *
+     * @return 모두 팔 수 있는 회차인지 — 지웠거나 취소했거나 중단한 회차가 있으면 false
+     */
+    boolean lockForSale(Collection<Long> sessionIds);
 }

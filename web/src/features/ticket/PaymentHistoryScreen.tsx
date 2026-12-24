@@ -6,6 +6,7 @@ import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDay } from "@/shared/lib/koreanTime";
 import { formatWon } from "@/shared/lib/money";
 import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
+import { Banner } from "@/shared/ui/Banner";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { getPaymentHistory } from "./ticketApi";
@@ -45,6 +46,11 @@ export function PaymentHistoryScreen({ bookingId }: { bookingId: number }) {
                 );
               })}
             </ul>
+            {history.heldCompensation > 0 && (
+              <Banner title={`배상 ${formatWon(history.heldCompensation)}을 확인하고 있습니다`}>
+                주최자가 불가항력으로 취소했다고 알려 와 관리자가 확인합니다. 결과는 이메일로 알려드립니다.
+              </Banner>
+            )}
             <dl className="flex flex-col gap-xs rounded-lg bg-bg-subtle p-md">
               <SummaryRow label="적용된 할인" wrap>
                 {history.discountSummary}

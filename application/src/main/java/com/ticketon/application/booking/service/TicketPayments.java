@@ -11,13 +11,13 @@ import java.util.Map;
  * @param booking             예매 건
  * @param changeByNewTicketId 변경으로 생긴 티켓 id → 변경의 새 결제
  */
-record TicketPayments(Booking booking, Map<Long, Booking> changeByNewTicketId) {
+public record TicketPayments(Booking booking, Map<Long, Booking> changeByNewTicketId) {
 
-    TicketPayments {
+    public TicketPayments {
         changeByNewTicketId = Map.copyOf(changeByNewTicketId);
     }
 
-    Booking paymentOf(Ticket ticket) {
+    public Booking paymentOf(Ticket ticket) {
         return changeByNewTicketId.getOrDefault(ticket.id().orElseThrow(), booking);
     }
 }

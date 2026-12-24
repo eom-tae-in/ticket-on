@@ -5,6 +5,7 @@ import com.ticketon.application.booking.port.out.SeatHoldRepository;
 import com.ticketon.application.booking.service.BookingApprovalWriter.Settlement;
 import com.ticketon.application.booking.service.RefundWriter.TicketRefundAmount;
 import com.ticketon.application.inventory.port.out.SeatHoldingPort;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.common.TokenGenerator;
@@ -41,11 +42,12 @@ import org.springframework.transaction.annotation.Transactional;
  * <p>
  * <b>환불액은 결제를 요청한 시각으로 계산한다</b> — 관객이 확인한 금액이다. 결제하는 사이 자정을 넘겨도 바뀌지 않는다.
  * <p>
- * <b>잠금 순서</b> — 선점 줄 → 예매 건 줄(바꿀 예매 건이 먼저) → 티켓 줄 → 재고 줄.
+ * <b>잠금 순서</b> — (승인됐으면) 회차 줄 → 선점 줄 → 예매 건 줄(바꿀 예매 건이 먼저) → 티켓 줄 → 재고 줄.
  */
 @Component
 class ChangeApprovalWriter {
 
+    private final EventScheduleRepository scheduleRepository;
     private final SeatHoldRepository seatHoldRepository;
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
@@ -59,10 +61,12 @@ class ChangeApprovalWriter {
     private final TokenGenerator tokenGenerator;
     private final Clock clock;
 
-    ChangeApprovalWriter(SeatHoldRepository seatHoldRepository, BookingRepository bookingRepository, TicketRepository ticketRepository,
+    ChangeApprovalWriter(EventScheduleRepository scheduleRepository, SeatHoldRepository seatHoldRepository,
+            BookingRepository bookingRepository, TicketRepository ticketRepository,
             PaymentHistoryRepository paymentHistoryRepository, SeatHoldingPort seatHoldingPort, ChangingTickets changingTickets,
             HeldStock heldStock, SoldStock soldStock, RefundWriter refundWriter, UnsettledBookings unsettledBookings,
             TokenGenerator tokenGenerator, Clock clock) {
+        this.scheduleRepository = scheduleRepository;
         this.seatHoldRepository = seatHoldRepository;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
@@ -91,10 +95,11 @@ class ChangeApprovalWriter {
     /**
      * 승인됐다 — 새 티켓을 같은 예매 건에 발급하고, 기존 티켓을 취소하고, 자리를 맞바꾸고, 내역에 환불과 결제 줄을 남긴다.
      *
-     * @throws SeatsLostException 새 자리를 확정할 수 없거나 바꿀 티켓이 그 사이 취소됐으면 — 아무것도 저장하지 않는다. 부르는 쪽이 새 결제를 전액 환불한다
+     * @throws SeatsLostException 결제하는 사이 새 회차가 취소됐거나, 새 자리를 확정할 수 없거나 바꿀 티켓이 그 사이 취소됐으면 — 아무것도 저장하지 않는다. 부르는 쪽이 새 결제를 전액 환불한다
      */
     @Transactional
     public CompletedChange complete(EventForSale sale, Booking found) {
+        boolean sessionsOpen = scheduleRepository.lockForSale(found.sessionIds());
         SeatHold hold = lockHold(found);
         if (hold.status() != SeatHoldStatus.ACTIVE) {
             Booking payment = lock(found);
@@ -107,6 +112,9 @@ class ChangeApprovalWriter {
         Booking payment = lock(found);
         if (payment.status() != found.status()) {
             return unchanged(payment, hold);
+        }
+        if (!sessionsOpen) {
+            throw new SeatsLostException("변경 결제 " + payment.id().orElseThrow() + " — 결제하는 사이 취소된 회차: " + found.sessionIds());
         }
         Instant now = clock.instant();
         payment.confirmPaid(now);

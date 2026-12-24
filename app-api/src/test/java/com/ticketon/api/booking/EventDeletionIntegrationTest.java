@@ -18,22 +18,6 @@ class EventDeletionIntegrationTest extends BoughtTicketsTestSupport {
     @ServiceConnection
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
-    /** 박정훈이 소유권을 다른 사람에게 넘기고 운영자로 남는다. */
-    private void handOverOwnership() {
-        jdbcTemplate.update("""
-                UPDATE staff_membership SET role = 'OPERATOR'
-                WHERE organizer_id = (SELECT organizer_id FROM event WHERE id = ?)""", eventId);
-        String email = "owner-" + eventId + "@example.com";
-        jdbcTemplate.update("""
-                WITH owner AS (
-                    INSERT INTO staff_account (status, name, nickname, email, email_lowercase, password_hash, signed_up_at,
-                        email_verified_at)
-                    VALUES ('ACTIVE', '김새벽', ?, ?, ?, ?, now(), now()) RETURNING id)
-                INSERT INTO staff_membership (organizer_id, staff_account_id, role, started_at)
-                SELECT event.organizer_id, owner.id, 'OWNER', now() FROM event, owner WHERE event.id = ?""",
-                "새벽" + eventId, email, email, passwordHash(), eventId);
-    }
-
     private String refuse(int status) throws Exception {
         return junghoon.send("DELETE", eventPath, null, status).get("code").asString();
     }

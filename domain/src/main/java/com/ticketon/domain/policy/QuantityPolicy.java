@@ -108,6 +108,9 @@ public final class QuantityPolicy {
     /** 판매 중단 사유 최대 길이(글자 수). */
     public static final int SALES_PAUSE_REASON_MAXIMUM_LENGTH = 50;
 
+    /** 불가항력이라고 적는 까닭의 최대 글자 수(확인 필요 — docs/99 E). 관리자가 이 글을 읽고 배상을 정한다. */
+    public static final int FORCE_MAJEURE_EXPLANATION_MAXIMUM_LENGTH = 200;
+
     /** 운영진 닉네임 최대 길이(글자 수). */
     public static final int NICKNAME_MAXIMUM_LENGTH = 20;
 

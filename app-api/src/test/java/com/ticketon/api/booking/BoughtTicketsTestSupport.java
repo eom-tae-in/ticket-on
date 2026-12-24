@@ -10,6 +10,7 @@ import com.ticketon.domain.payment.PaymentApprovalRequest;
 import com.ticketon.domain.payment.PaymentGatewayResult;
 import com.ticketon.domain.pricing.Money;
 import java.util.Map;
+import java.util.UUID;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.JsonNode;
 
@@ -44,5 +45,30 @@ public abstract class BoughtTicketsTestSupport extends SeatHoldTestSupport {
 
     protected static JsonNode approve(Browser audience, JsonNode payment, int expectedStatus) throws Exception {
         return audience.send("POST", APPROVAL, approval(payment), expectedStatus);
+    }
+
+    /** 박정훈이 소유권을 다른 사람에게 넘기고 운영자로 남는다. */
+    protected void handOverOwnership() {
+        jdbcTemplate.update("""
+                UPDATE staff_membership SET role = 'OPERATOR'
+                WHERE organizer_id = (SELECT organizer_id FROM event WHERE id = ?)""", eventId);
+        String email = "owner-" + eventId + "@example.com";
+        jdbcTemplate.update("""
+                WITH owner AS (
+                    INSERT INTO staff_account (status, name, nickname, email, email_lowercase, password_hash, signed_up_at,
+                        email_verified_at)
+                    VALUES ('ACTIVE', '김새벽', ?, ?, ?, ?, now(), now()) RETURNING id)
+                INSERT INTO staff_membership (organizer_id, staff_account_id, role, started_at)
+                SELECT event.organizer_id, owner.id, 'OWNER', now() FROM event, owner WHERE event.id = ?""",
+                "새벽" + eventId, email, email, passwordHash(), eventId);
+    }
+
+    protected Browser admin() throws Exception {
+        String email = "admin-" + UUID.randomUUID().toString().substring(0, 8) + "@ticket-on.example";
+        jdbcTemplate.update("INSERT INTO admin_account (grade, email, email_lowercase, password_hash, issued_at) VALUES ('ADMIN', ?, ?, ?, now())",
+                email, email, passwordHash());
+        Browser browser = new Browser();
+        browser.send("POST", "/api/auth/admin/login", Map.of("email", email, "password", "saebyeok1234!"), 200);
+        return browser;
     }
 }

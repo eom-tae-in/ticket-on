@@ -3,7 +3,9 @@ package com.ticketon.application.booking.service;
 import com.ticketon.application.booking.port.in.GetPaymentHistoryUseCase;
 import com.ticketon.application.booking.port.in.OwnBookingQuery;
 import com.ticketon.application.booking.port.in.PaymentHistoryResult;
+import com.ticketon.application.payment.port.out.HeldCompensationQueryPort;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
+import com.ticketon.application.payment.query.HeldCompensationLine;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.payment.PaymentHistory;
@@ -26,13 +28,16 @@ public class GetPaymentHistoryService implements GetPaymentHistoryUseCase {
     private final OwnBookingReader ownBookingReader;
     private final TicketRepository ticketRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
+    private final HeldCompensationQueryPort heldCompensationQueryPort;
     private final EventForSaleReader eventForSaleReader;
 
     GetPaymentHistoryService(OwnBookingReader ownBookingReader, TicketRepository ticketRepository,
-            PaymentHistoryRepository paymentHistoryRepository, EventForSaleReader eventForSaleReader) {
+            PaymentHistoryRepository paymentHistoryRepository, HeldCompensationQueryPort heldCompensationQueryPort,
+            EventForSaleReader eventForSaleReader) {
         this.ownBookingReader = ownBookingReader;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
+        this.heldCompensationQueryPort = heldCompensationQueryPort;
         this.eventForSaleReader = eventForSaleReader;
     }
 
@@ -50,6 +55,7 @@ public class GetPaymentHistoryService implements GetPaymentHistoryUseCase {
                         !entry.kind().isPayment(), entry.occurredAt(), entry.ticketIds().stream().map(labels::get).toList()))
                 .toList();
         return new PaymentHistoryResult(booking.number().shown(), BookingNoticeText.eventTitleOf(texts.sale()), entries,
+                heldCompensationQueryPort.awaitingOf(query.bookingId()).stream().mapToLong(HeldCompensationLine::amount).sum(),
                 history.appliedDiscountSummary(source), history.netPaidAmount().won());
     }
 
