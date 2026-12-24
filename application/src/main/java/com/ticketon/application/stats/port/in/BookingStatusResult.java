@@ -18,7 +18,7 @@ import java.util.Map;
  * @param now       몇 시 기준인지
  */
 public record BookingStatusResult(Total total, List<Session> sessions, List<EarlyBirdUse> earlyBirds, List<CouponUse> coupons,
-        AgeGroups ageGroups, Instant now) {
+        AgeGroups ageGroups, Integer openAlertRequests, Instant now) {
 
     public BookingStatusResult {
         sessions = List.copyOf(sessions);
