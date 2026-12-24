@@ -4,6 +4,7 @@ import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CATEGORY;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_HISTORY;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
+import static com.ticketon.persistence.jooq.Tables.EVENT_PAGE_TAKEDOWN;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SCHEDULE;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
@@ -102,6 +103,8 @@ public class PublicEventListQueryPersistenceAdapter implements PublicEventListQu
         Condition listed = EVENT.VISIBILITY.eq(EventVisibility.PUBLIC.name())
                 .and(EVENT.STATUS.in(LISTED_STATUSES))
                 .and(EVENT.DELETED_AT.isNull())
+                .and(DSL.notExists(DSL.selectOne().from(EVENT_PAGE_TAKEDOWN)
+                        .where(EVENT_PAGE_TAKEDOWN.EVENT_ID.eq(EVENT.ID)).and(EVENT_PAGE_TAKEDOWN.RESTORED_AT.isNull())))
                 .and(DSL.exists(sessions(DSL.one(), bookable(now))));
         if (condition.type() != null) {
             listed = listed.and(EVENT.EVENT_TYPE.eq(condition.type().name()));

@@ -101,7 +101,10 @@ public enum AdminAction {
     CONFIRM_ORGANIZER_NAME_CHANGE(false),
 
     /** 연기 · 장소 변경 승인과 반려(docs/04 "회차 연기", "장소 변경"). */
-    DECIDE_EVENT_CHANGE_REQUEST(false);
+    DECIDE_EVENT_CHANGE_REQUEST(false),
+
+    /** 신고 처리와 수정 요청 · 수정 완료 확인(docs/01 "신고", "수정 요청"). */
+    HANDLE_EVENT_REPORT(false);
 
     private final boolean superAdminOnly;
 

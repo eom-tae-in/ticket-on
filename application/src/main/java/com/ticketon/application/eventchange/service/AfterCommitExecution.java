@@ -15,7 +15,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * 본다.
  */
 @Component
-class AfterCommitExecution {
+public class AfterCommitExecution {
 
     private static final System.Logger LOG = System.getLogger(AfterCommitExecution.class.getName());
 
@@ -26,7 +26,7 @@ class AfterCommitExecution {
     }
 
     /** 지금 트랜잭션이 커밋되면 실행한다. */
-    void run(String taskName, Runnable task) {
+    public void run(String taskName, Runnable task) {
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
@@ -36,7 +36,7 @@ class AfterCommitExecution {
     }
 
     /** 하나가 실패해도 나머지를 이어서 한다. */
-    static <T> void forEach(String taskName, Iterable<T> items, Consumer<T> task) {
+    public static <T> void forEach(String taskName, Iterable<T> items, Consumer<T> task) {
         items.forEach(item -> runLoggingFailure(taskName, () -> task.accept(item)));
     }
 

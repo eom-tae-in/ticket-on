@@ -34,6 +34,12 @@ public enum AdminWorkKindCode {
     /** 연기 · 장소 변경 승인 — 대상 id는 신청 id다. 승인 화면에서 승인 · 반려하면 목록에서 빠진다. */
     EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST),
 
+    /** 신고 — 대상 id는 행사 id다. 행사에 조치하거나 결과를 정하면 목록에서 빠진다. */
+    EVENT_REPORT(AdminWorkKind.EVENT_REPORT),
+
+    /** 수정 요청 — 대상 id는 수정 요청 id다. 주최자가 [수정 완료]를 눌렀거나 기한이 지난 것이다. */
+    EVENT_CORRECTION(AdminWorkKind.EVENT_CORRECTION),
+
     /** 미수금 납부 확인 — 대상 id는 미수금 id다. 납부를 확인하거나 다음 정산에서 빼면 목록에서 빠진다. */
     RECEIVABLE_PAYMENT(AdminWorkKind.RECEIVABLE_PAYMENT),
 

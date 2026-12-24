@@ -37,6 +37,9 @@ public enum AdminOperationTargetKind {
     /** 행사. */
     EVENT,
 
+    /** 수정 요청 — 관리자가 주최자에게 보낸 한 건. */
+    EVENT_CORRECTION_REQUEST,
+
     /** 주최자 미수금. */
     ORGANIZER_RECEIVABLE
 }

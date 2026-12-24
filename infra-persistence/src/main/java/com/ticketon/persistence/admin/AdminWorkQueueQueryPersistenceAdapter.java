@@ -4,7 +4,10 @@ import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST_SESSION;
+import static com.ticketon.persistence.jooq.Tables.EVENT_CORRECTION_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
+import static com.ticketon.persistence.jooq.Tables.EVENT_PAGE_TAKEDOWN;
+import static com.ticketon.persistence.jooq.Tables.EVENT_REPORT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
@@ -19,17 +22,24 @@ import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST_TICKET;
 import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.TICKET;
 import static com.ticketon.persistence.jooq.Tables.TICKET_SESSION;
+import static org.jooq.impl.DSL.count;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.max;
+import static org.jooq.impl.DSL.min;
 import static org.jooq.impl.DSL.multiset;
+import static org.jooq.impl.DSL.notExists;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectDistinct;
+import static org.jooq.impl.DSL.selectOne;
 
 import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
 import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.booking.BookingNumber;
+import com.ticketon.domain.event.EventChangeHistoryTarget;
+import com.ticketon.domain.event.EventCorrectionStatus;
+import com.ticketon.domain.event.EventReportStatus;
 import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
@@ -43,6 +53,7 @@ import com.ticketon.domain.settlement.ReceivableStatus;
 import com.ticketon.domain.ticket.QrReissueStatus;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
+import com.ticketon.persistence.jooq.tables.records.EventCorrectionRequestRecord;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -72,6 +83,10 @@ import org.springframework.stereotype.Component;
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
  *   <li>연기 · 장소 변경 승인 — 변경 신청 표(event_change_request — V50)의 기다리는 줄. 제목은 "행사 이름 · 연기"이고 접수 일시는 신청 일시다. 연기는 그
  *       회차, 장소 변경은 취소하지 않은 회차의 지금 날짜를 함께 읽는다.</li>
+ *   <li>신고 — 신고 표(event_report — V54)의 기다리는 줄을 행사마다 묶는다. 제목은 "행사 이름 · 신고 2건"이고 접수 일시는 먼저 받은 것이다. 취소하지 않은
+ *       회차의 날짜를 함께 읽는다.</li>
+ *   <li>수정 요청 — 수정 요청 표(event_correction_request — V54)의 끝나지 않은 줄. 제목은 "행사 이름 · 소개 수정 완료"다. 아직 고치지 않은 요청은 기한을
+ *       함께 읽고 접수 일시는 요청한 일시다. 페이지를 내린 행사면 담지 않는다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
  */
@@ -93,7 +108,8 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
                         unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
-                        pendingForceMajeureReviews(), pendingEventChangeRequests(), openReceivables())
+                        pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections(),
+                        openReceivables())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -192,6 +208,43 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .where(EVENT_CHANGE_REQUEST.STATUS.eq(EventChangeRequestStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.EVENT_CHANGE_REQUEST, row.value1(),
                         row.value2() + " · " + EventChangeRequestKind.valueOf(row.value3()).label(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> pendingEventReports() {
+        return dsl.select(EVENT.ID, EVENT.TITLE, count(), min(EVENT_REPORT.RECEIVED_AT),
+                        multiset(selectDistinct(EVENT_DATE.CALENDAR_DATE)
+                                .from(EVENT_SESSION)
+                                .join(EVENT_DATE).on(EVENT_DATE.ID.eq(EVENT_SESSION.DATE_ID))
+                                .where(EVENT_SESSION.EVENT_ID.eq(EVENT.ID))
+                                .and(EVENT_SESSION.CANCELLED_AT.isNull())
+                                .and(EVENT_SESSION.DELETED_AT.isNull()))
+                                .convertFrom(dates -> dates.map(Record1::value1)))
+                .from(EVENT_REPORT)
+                .join(EVENT).on(EVENT.ID.eq(EVENT_REPORT.EVENT_ID))
+                .where(EVENT_REPORT.STATUS.eq(EventReportStatus.RECEIVED.name()))
+                .groupBy(EVENT.ID, EVENT.TITLE)
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.EVENT_REPORT, row.value1(),
+                        "%s · 신고 %d건".formatted(row.value2(), row.value3()), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> openEventCorrections() {
+        return dsl.select(EVENT_CORRECTION_REQUEST, EVENT.TITLE)
+                .from(EVENT_CORRECTION_REQUEST)
+                .join(EVENT).on(EVENT.ID.eq(EVENT_CORRECTION_REQUEST.EVENT_ID))
+                .where(EVENT_CORRECTION_REQUEST.STATUS.eq(EventCorrectionStatus.FIXED.name())
+                        .or(EVENT_CORRECTION_REQUEST.STATUS.eq(EventCorrectionStatus.REQUESTED.name())
+                                .and(notExists(selectOne().from(EVENT_PAGE_TAKEDOWN)
+                                        .where(EVENT_PAGE_TAKEDOWN.EVENT_ID.eq(EVENT.ID))
+                                        .and(EVENT_PAGE_TAKEDOWN.RESTORED_AT.isNull())))))
+                .fetch(row -> {
+                    EventCorrectionRequestRecord correction = row.value1();
+                    boolean fixed = correction.getFixedAt() != null;
+                    return new PendingAdminWork(AdminWorkKind.EVENT_CORRECTION, correction.getId(),
+                            "%s · %s %s".formatted(row.value2(), EventChangeHistoryTarget.valueOf(correction.getTarget()).label(),
+                                    fixed ? "수정 완료" : "수정 기한 지남"),
+                            (fixed ? correction.getFixedAt() : correction.getRequestedAt()).toInstant(),
+                            fixed ? List.of() : List.of(correction.getDueDate()));
+                });
     }
 
     private List<PendingAdminWork> openReceivables() {

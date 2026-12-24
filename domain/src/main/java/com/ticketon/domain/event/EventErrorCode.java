@@ -258,7 +258,40 @@ public enum EventErrorCode implements ErrorCode {
      * 큰 변경(제목 · 포스터 · 소개 글 대폭 수정 · 팔린 좌석이 있는 블록 이름)을 예매자에게 알릴지 고르지 않고 저장하려 했다(docs/04 "예매자에게
      * 알리기").
      */
-    CHANGE_NOTICE_REQUIRED("변경 사항을 예매자에게 알릴지 골라 주세요.");
+    CHANGE_NOTICE_REQUIRED("변경 사항을 예매자에게 알릴지 골라 주세요."),
+
+    /** 관리자가 내린 행사 페이지를 열었다(docs/01 "행사 페이지 내리기"). 문서의 문구 그대로다. */
+    EVENT_PAGE_TAKEN_DOWN("운영 정책에 따라 비공개 처리된 행사입니다"),
+
+    /** 작성 중이라 공개한 적 없는 페이지를 내리려 했다. */
+    EVENT_PAGE_NOT_PUBLISHED("아직 공개하지 않은 행사입니다."),
+
+    /** 이미 내린 페이지를 또 내리려 했다. */
+    EVENT_PAGE_ALREADY_TAKEN_DOWN("이미 내린 행사 페이지입니다."),
+
+    /** 내려가 있지 않은 페이지를 다시 올리려 했다. */
+    EVENT_PAGE_NOT_TAKEN_DOWN("내린 행사 페이지가 아닙니다."),
+
+    /** 같은 사람이 같은 행사를 같은 사유로 또 신고했는데 앞의 신고가 아직 확인 중이다. */
+    EVENT_REPORT_ALREADY_RECEIVED("이미 접수된 신고입니다. 처리 결과를 이메일로 알려 드립니다."),
+
+    /** 이미 결과를 정한 신고를 또 닫으려 했다. */
+    EVENT_REPORT_ALREADY_CLOSED("이미 처리한 신고입니다."),
+
+    /** 기다리는 신고가 없는 행사다. */
+    EVENT_REPORT_NOT_FOUND("처리할 신고가 없습니다."),
+
+    /** 판매가 끝나 주최자가 고칠 수 없는 행사에 수정을 요청하려 했다(docs/01 "신고"). */
+    CORRECTION_NOT_POSSIBLE("주최자가 고칠 수 없는 행사입니다. 페이지를 내려 주세요."),
+
+    CORRECTION_DUE_DATE_IN_PAST("기한은 오늘이나 그 뒤로 정해 주세요."),
+
+    CORRECTION_NOT_FOUND("수정 요청을 찾을 수 없습니다."),
+
+    /** 주최자가 이미 [수정 완료]를 눌렀거나 끝난 요청이다. */
+    CORRECTION_NOT_AWAITED("이미 수정 완료로 알렸거나 끝난 요청입니다."),
+
+    CORRECTION_ALREADY_CLOSED("이미 끝난 수정 요청입니다.");
 
     private final String message;
 
