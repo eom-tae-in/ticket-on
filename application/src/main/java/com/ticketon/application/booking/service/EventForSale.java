@@ -1,6 +1,7 @@
 package com.ticketon.application.booking.service;
 
 import com.ticketon.domain.booking.BookedTicket.BookedSession;
+import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingConsents;
 import com.ticketon.domain.booking.BookingSelection;
 import com.ticketon.domain.booking.HeldTicket;
@@ -89,6 +90,16 @@ record EventForSale(Event event, EventSchedule schedule, FloorPlan floorPlan, Li
     String placeOf(HeldTicket ticket) {
         String zoneName = floorPlan.zone(ticket.zoneId()).name().value();
         return ticket.seatId().isPresent() ? zoneName + " " + floorPlan.labelOf(ticket.seatId().getAsLong()).value() : zoneName;
+    }
+
+    /** 묶음권 이름. 묶음권이 아니면 null, 주최자가 상품을 지워 이름을 알 수 없으면 "묶음권". */
+    String bundleNameOf(Booking booking) {
+        if (booking.bundleProductId().isEmpty()) {
+            return null;
+        }
+        long productId = booking.bundleProductId().getAsLong();
+        return bundleProducts.stream().filter(product -> product.id().orElseThrow() == productId)
+                .map(product -> product.terms().name().value()).findFirst().orElse("묶음권");
     }
 
     /** 이 선점으로 예매할 때 받아야 하는 확인. */

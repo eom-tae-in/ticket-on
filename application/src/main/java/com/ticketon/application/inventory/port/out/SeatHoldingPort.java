@@ -37,4 +37,10 @@ public interface SeatHoldingPort {
 
     /** 잡은 자리를 판다 — 선점 수에서 판매 수로 옮긴다. @return 팔았는지 */
     boolean sellQuantity(long sessionId, long zoneId, int count);
+
+    /** 취소된 티켓이 산 좌석을 빈자리로 돌린다 — 바로 다시 팔린다(docs/08 "취소 직후"). @return 돌렸는지 — 그 티켓이 산 좌석이 아니면 false */
+    boolean returnSoldSeat(long sessionId, long seatId, long ticketId);
+
+    /** 취소된 티켓이 산 수량형 자리를 돌린다 — 판매 수가 count 이상일 때만. @return 돌렸는지 */
+    boolean returnSoldQuantity(long sessionId, long zoneId, int count);
 }
