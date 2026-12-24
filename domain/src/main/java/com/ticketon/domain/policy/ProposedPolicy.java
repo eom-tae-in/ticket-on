@@ -45,6 +45,12 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 입장 현황의 시간대별 추이에서 막대 하나의 길이. 디자인이 30분이다. 집계는 분으로 쌓아 나중에 바꿔도 지난 행사까지 맞는다. */
     public static final Duration ENTRY_TIMELINE_INTERVAL = Duration.ofMinutes(30);
 
+    /** 확인 필요 (#135) — 끝나지 않은 환불을 다시 요청하는 작업의 주기(분). 결제 맞추기와 같다. 돌려줄 돈이라 끝날 때까지 되풀이한다. */
+    public static final int REFUND_RETRY_INTERVAL_MINUTES = 1;
+
+    /** 확인 필요 (#135) — 결제 업체가 환불을 거절하면 1분, 2분, 4분… 간격을 늘리되 이보다 길게 쉬지 않는다. */
+    public static final Duration LONGEST_REFUND_RETRY_DELAY = Duration.ofHours(1);
+
     private ProposedPolicy() {
     }
 }

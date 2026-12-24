@@ -115,6 +115,12 @@ public enum BookingErrorCode implements ErrorCode {
     /** 취소 마감이 지났다 — 회차형은 회차 시작, 종일형은 전날 자정이다(docs/08 "취소 마감"). */
     CANCELLATION_CLOSED("취소할 수 있는 기한이 지났습니다."),
 
+    /** 화면이 보인 환불액과 지금 계산한 환불액이 다르다 — 화면을 보는 사이 날짜가 바뀌었다. 돈이 바뀌므로 다시 확인받는다(docs/08 "관객이 직접, 자동 환불"). */
+    CANCELLATION_REFUND_CHANGED("환불 금액이 바뀌었습니다. 금액을 다시 확인해 주세요."),
+
+    /** 취소할 티켓이 남아 있지 않다 — 다른 화면에서 이미 취소했거나 고른 매수가 남은 매수보다 많다. */
+    CANCELLATION_CHOICE_OUTDATED("예매 내역이 바뀌었습니다. 새로 고친 뒤 다시 선택해 주세요."),
+
     /** 묶음권을 변경하려 했다(docs/08 "예매 변경 — 규칙"). */
     BUNDLE_NOT_CHANGEABLE("묶음권은 변경할 수 없습니다. 취소는 가능합니다."),
 

@@ -1928,6 +1928,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/events/{publicAddress}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 취소 화면
+         * @description 이 행사에서 산, 취소되지 않은 티켓과 지금 취소할 때의 환불. 여러 예매 건이면 함께 고를 수 있고 환불은 건별로 나간다. 취소되지 않은 티켓이 없으면 404 BOOKING_NOT_FOUND.
+         */
+        get: operations["form"];
+        put?: never;
+        /**
+         * 예매 취소
+         * @description 고른 티켓을 모두 취소하고 자동으로 환불한다. 하나라도 막히면 아무것도 취소하지 않는다. 취소 기한이 지났으면 409 CANCELLATION_CLOSED, 입장했으면 409 CANCELLATION_AFTER_ENTRY. 그사이 티켓이 바뀌었으면 409 CANCELLATION_CHOICE_OUTDATED, 환불액이 화면과 달라졌으면 409 CANCELLATION_REFUND_CHANGED — 화면을 다시 읽는다.
+         */
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/bookings/payment-failure": {
         parameters: {
             query?: never;
@@ -5662,6 +5686,63 @@ export interface components {
              */
             bundleProductId?: number | null;
         };
+        /** @description 예매 취소 */
+        CancelTicketsRequest: {
+            /** @description 고른 것, 하나 이상 */
+            choices: components["schemas"]["CancellationChoiceRequest"][];
+            /**
+             * Format: int64
+             * @description 화면이 보인 환불 예정 금액(원). 배상이 있으면 더한 금액
+             * @example 88000
+             */
+            expectedReturnAmount: number;
+        };
+        /** @description 취소할 것 하나 */
+        CancellationChoiceRequest: {
+            /**
+             * Format: int64
+             * @description 취소 화면이 준 티켓 id
+             * @example 501
+             */
+            ticketId: number;
+            /**
+             * Format: int32
+             * @description 취소할 매수. 지정석이면 1
+             * @example 1
+             */
+            count: number;
+        };
+        /** @description 취소한 결과 */
+        CancelTicketsResponse: {
+            /** @description 취소한 예매 건 — 환불은 건별로 나간다 */
+            bookings: components["schemas"]["CancelledBookingResponse"][];
+        };
+        /** @description 예매 건 하나에서 취소한 것 */
+        CancelledBookingResponse: {
+            /**
+             * Format: int64
+             * @description 예매 건 id
+             * @example 77
+             */
+            bookingId: number;
+            /**
+             * @description 보이는 예매번호
+             * @example ...0091
+             */
+            bookingNumber: string;
+            /**
+             * Format: int32
+             * @description 취소한 매수
+             * @example 2
+             */
+            ticketCount: number;
+            /**
+             * Format: int64
+             * @description 환불액(원)
+             * @example 88000
+             */
+            refundAmount: number;
+        };
         /** @description 결제창 실패 */
         ReportPaymentFailureRequest: {
             /**
@@ -7780,6 +7861,126 @@ export interface components {
         NotificationInboxResponse: {
             /** @description 보낸 알림, 최신순. 없으면 빈 목록 */
             notifications: components["schemas"]["NotificationInboxItem"][];
+        };
+        /** @description 취소할 수 있는 예매 건 */
+        CancellableBookingResponse: {
+            /**
+             * Format: int64
+             * @description 예매 건 id
+             * @example 77
+             */
+            bookingId: number;
+            /**
+             * @description 보이는 예매번호
+             * @example ...0091
+             */
+            bookingNumber: string;
+            /**
+             * Format: date-time
+             * @description 예매한 시각
+             * @example 2027-03-01T20:05:00+09:00
+             */
+            bookedAt: string;
+            /**
+             * @description 묶음권 이름. 묶음권이 아니면 없다
+             * @example 2일권
+             */
+            bundleName?: string | null;
+            /** @description 고를 것 */
+            choices: components["schemas"]["CancellationChoiceResponse"][];
+        };
+        /** @description 취소할 것 — 좌석 하나, 또는 같은 구역의 수량 티켓 전부 */
+        CancellationChoiceResponse: {
+            /**
+             * Format: int64
+             * @description 취소를 요청할 때 넘길 티켓 id
+             * @example 501
+             */
+            ticketId: number;
+            /**
+             * @description "R석 4열 5번", 수량형이면 구역 이름
+             * @example R석 4열 5번
+             */
+            label: string;
+            /** @description 매수로 고르는지 */
+            byQuantity: boolean;
+            /** @description 가리키는 회차 */
+            sessions: components["schemas"]["TicketSessionResponse"][];
+            /** @description 취소할 수 있는 티켓의 환불 — 금액이 높은 것부터, 매수를 고르면 앞에서부터 취소된다. 취소할 수 없으면 비어 있다 */
+            tickets: components["schemas"]["TicketRefundResponse"][];
+            /**
+             * @description 취소할 수 없는 까닭. 취소할 수 있으면 없다
+             * @example 취소할 수 있는 기간이 지났습니다.
+             */
+            refusalMessage?: string | null;
+        };
+        /** @description 예매 취소 화면 */
+        CancellationFormResponse: {
+            /**
+             * @description 행사 이름
+             * @example 새벽의 끝
+             */
+            eventTitle: string;
+            /** @description 취소되지 않은 티켓이 있는 예매 건 — 먼저 예매한 차례 */
+            bookings: components["schemas"]["CancellableBookingResponse"][];
+        };
+        /** @description 티켓 한 장을 지금 취소할 때의 환불 */
+        TicketRefundResponse: {
+            /**
+             * Format: int64
+             * @description 결제 금액(원)
+             * @example 40000
+             */
+            paidAmount: number;
+            /**
+             * Format: int64
+             * @description 이미 돌려받은 금액(원)
+             * @example 0
+             */
+            alreadyRefundedAmount: number;
+            /**
+             * @description 적용된 할인
+             * @enum {string}
+             */
+            discountKind: "NONE" | "EARLY_BIRD" | "COUPON";
+            /**
+             * Format: date
+             * @description 공제율을 정한 관람일
+             * @example 2027-03-15
+             */
+            viewingDate: string;
+            /**
+             * Format: int64
+             * @description 그날까지 남은 날. 당일이면 0
+             * @example 5
+             */
+            daysBefore: number;
+            /**
+             * Format: int32
+             * @description 공제율(%)
+             * @example 10
+             */
+            deductionRate: number;
+            /**
+             * Format: int64
+             * @description 공제액(원)
+             * @example 4000
+             */
+            deduction: number;
+            /** @description 주최자 사정으로 공제가 면제된 티켓인지 */
+            deductionExempt: boolean;
+            /**
+             * Format: int64
+             * @description 환불액(원). 배상은 들어 있지 않다
+             * @example 36000
+             */
+            refundAmount: number;
+            /**
+             * Format: int64
+             * @description 배상액(원)
+             * @example 0
+             */
+            compensation: number;
         };
         /** @description 내 예매 내역 */
         BookingHistoryResponse: {
@@ -17037,6 +17238,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeatHoldResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationFormResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTicketsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancelTicketsResponse"];
                 };
             };
             /** @description Bad Request */
