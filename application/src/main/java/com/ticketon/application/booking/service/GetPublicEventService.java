@@ -3,6 +3,7 @@ package com.ticketon.application.booking.service;
 import com.ticketon.application.booking.port.in.GetPublicEventQuery;
 import com.ticketon.application.booking.port.in.GetPublicEventUseCase;
 import com.ticketon.application.booking.port.in.PublicEventResult;
+import com.ticketon.application.event.port.out.EventPageTakedownRepository;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventPreviewTokenRepository;
 import com.ticketon.application.event.port.out.EventRepository;
@@ -24,15 +25,17 @@ public class GetPublicEventService implements GetPublicEventUseCase {
 
     private final EventRepository eventRepository;
     private final EventPreviewTokenRepository previewTokenRepository;
+    private final EventPageTakedownRepository takedownRepository;
     private final EventPosterStoragePort posterStorage;
     private final OrganizerRepository organizerRepository;
     private final EventOfferReader eventOfferReader;
     private final Clock clock;
 
-    GetPublicEventService(EventRepository eventRepository, EventPreviewTokenRepository previewTokenRepository, EventPosterStoragePort posterStorage,
-            OrganizerRepository organizerRepository, EventOfferReader eventOfferReader, Clock clock) {
+    GetPublicEventService(EventRepository eventRepository, EventPreviewTokenRepository previewTokenRepository,
+            EventPageTakedownRepository takedownRepository, EventPosterStoragePort posterStorage, OrganizerRepository organizerRepository, EventOfferReader eventOfferReader, Clock clock) {
         this.eventRepository = eventRepository;
         this.previewTokenRepository = previewTokenRepository;
+        this.takedownRepository = takedownRepository;
         this.posterStorage = posterStorage;
         this.organizerRepository = organizerRepository;
         this.eventOfferReader = eventOfferReader;
@@ -48,6 +51,7 @@ public class GetPublicEventService implements GetPublicEventUseCase {
         boolean preview = query.previewToken() != null && previewTokenRepository.matches(eventId, query.previewToken());
         if (!preview) {
             requireViewable(event, query);
+            requireNotTakenDown(eventId);
         }
         EventOffer offer = eventOfferReader.read(event, clock.instant());
         Organizer organizer = organizerRepository.findById(event.organizerId()).orElseThrow();
@@ -57,6 +61,13 @@ public class GetPublicEventService implements GetPublicEventUseCase {
                 event.bookingSettings().seatsPerSelection().maxSeats(), offer.sessionMode(), offer.defaultOperatingHours(), offer.sessions(),
                 offer.zones(), offer.bundles(), event.cancellationPolicy().tiers(), organizer.name().value(),
                 organizerRepository.findBusinessDetails(event.organizerId()).flatMap(OrganizerBusinessDetails::businessInformation).orElse(null));
+    }
+
+    /** 관리자가 내린 페이지는 산 사람에게도 열리지 않는다. 티켓은 내 티켓에서 그대로 본다. */
+    private void requireNotTakenDown(long eventId) {
+        if (takedownRepository.findActive(eventId).isPresent()) {
+            throw new NotFoundException(EventErrorCode.EVENT_PAGE_TAKEN_DOWN, "행사 " + eventId);
+        }
     }
 
     /** 작성 중 행사는 미리보기 링크로만 열린다. 그 밖에는 없는 행사다(docs/01 "작성 중 · 삭제된 행사"). */
