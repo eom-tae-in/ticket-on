@@ -7,6 +7,7 @@ import com.ticketon.application.event.port.in.SaveEventBasicInformationUseCase;
 import com.ticketon.application.event.port.out.EventCategoryRepository;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
@@ -35,9 +36,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 쌓는다({@link EventChangeHistory#basicInformationVersions}, {@link EventChangeHistoryRecorder}). 작성 중에는 쌓지 않는다. 운영자가 제목을 바꾸면
  * 소유자에게 '운영자가 행사 제목을 바꿈' 메일이 간다 — 소유자 본인이 바꾸면 가지 않는다({@link EventChangeHistory#notifiesOwner}). 같은 행사를 거의 동시에 저장하면 뒤의
  * 저장은 행사 줄에서 앞의 저장을 기다렸다가 바뀐 값을 읽는다 — 같은 값이면 뒤의 저장은 바뀐 것이 없다.
- * <p>
- * 수정 범위는 저장된 상태로 판정한다. 시간이 움직이는 상태(판매 대기 · 판매 중 등)의 행사에 지금 시각을 반영하는 일은 일정(#41)이 생긴 뒤 상태별
- * 설정 잠금(#65)이 더한다 — 이 이슈의 행사는 판매를 시작할 수 없어 늘 작성 중이다.
  */
 @Service
 public class SaveEventBasicInformationService implements SaveEventBasicInformationUseCase {
@@ -49,6 +47,7 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final EventCategoryRepository categoryRepository;
     private final EventPosterStoragePort posterStorage;
     private final EventChangeHistoryRecorder historyRecorder;
@@ -56,13 +55,15 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
 
     public SaveEventBasicInformationService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventCategoryRepository categoryRepository,
-            EventPosterStoragePort posterStorage, EventChangeHistoryRecorder historyRecorder, Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            EventCategoryRepository categoryRepository, EventPosterStoragePort posterStorage, EventChangeHistoryRecorder historyRecorder,
+            Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.categoryRepository = categoryRepository;
         this.posterStorage = posterStorage;
         this.historyRecorder = historyRecorder;
@@ -75,7 +76,7 @@ public class SaveEventBasicInformationService implements SaveEventBasicInformati
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         Instant now = clock.instant();
         EventBasicInformation basicInformation = command.basicInformation().toBasicInformation(categoryRepository.loadCatalog());
         EventBasicInformation before = event.basicInformation();

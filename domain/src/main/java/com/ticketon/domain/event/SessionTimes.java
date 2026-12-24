@@ -157,6 +157,15 @@ public final class SessionTimes {
         return endsAt == null && isTimeEditLocked(now);
     }
 
+    /**
+     * 바꾸기 전 시각과 견줘 관객이 산 시간이 달라졌는지. 비어 있던 종료 시각을 처음 채운 것은 달라진 것이 아니다 — 끝을 판정하려고 꼭 받아야 하는
+     * 값이다({@link EventEditTarget#MISSING_SESSION_END_TIME}).
+     */
+    public boolean isMovedFrom(SessionTimes before) {
+        boolean onlyFillsEndTime = before.endsAt == null && startsAt.equals(before.startsAt);
+        return !equals(before) && !onlyFillsEndTime;
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {

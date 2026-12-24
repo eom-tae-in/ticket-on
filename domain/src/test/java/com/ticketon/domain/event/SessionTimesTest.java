@@ -41,6 +41,20 @@ class SessionTimesTest {
         return SessionTimes.allDay(MAY_3, OperatingHours.of(LocalTime.of(10, 0), LocalTime.of(18, 0)));
     }
 
+    @Test
+    @DisplayName("날짜나 시작 · 종료가 달라지면 옮긴 것이다. 비어 있던 종료 시각을 처음 채운 것은 옮긴 것이 아니다")
+    void movedFrom() {
+        SessionTimes times = sevenPmPerformance();
+        SessionTimes withoutEnd = SessionTimes.timed(MARCH_14, TimedSessionTime.startingAt(LocalTime.of(19, 0)));
+
+        assertThat(times.isMovedFrom(sevenPmPerformance())).isFalse();
+        assertThat(times.isMovedFrom(withoutEnd)).isFalse();
+        assertThat(withoutEnd.isMovedFrom(times)).isTrue();
+        assertThat(SessionTimes.timed(MAY_3, TimedSessionTime.of(LocalTime.of(19, 0), LocalTime.of(21, 0))).isMovedFrom(times)).isTrue();
+        SessionTimes eightPm = SessionTimes.timed(MARCH_14, TimedSessionTime.of(LocalTime.of(20, 0), LocalTime.of(21, 0)));
+        assertThat(eightPm.isMovedFrom(withoutEnd)).isTrue();
+    }
+
     @Nested
     @DisplayName("회차형 — 시작이 예매 종료와 검표 시작의 기준")
     class Timed {

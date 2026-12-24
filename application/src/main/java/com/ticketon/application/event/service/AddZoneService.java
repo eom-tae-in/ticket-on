@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.in.AddZoneCommand;
 import com.ticketon.application.event.port.in.AddZoneUseCase;
 import com.ticketon.application.event.port.in.ZoneResult;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -34,8 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 동시에 더하면 뒤의 추가는 앞의 구역을 읽고 이름이 겹쳐 막힌다.
  * <p>
  * 알림({@link ZoneAdded})은 같은 트랜잭션 안에서 발행한다 — 듣는 쪽(재고, #54)이 같은 트랜잭션에서 처리하면 함께 커밋되거나 함께 되돌려진다.
- * <p>
- * 수정 범위는 저장된 상태로 판정한다. 시간이 움직이는 상태의 행사에 지금 시각을 반영하는 일은 일정(#41)이 생긴 뒤 상태별 설정 잠금(#65)이 더한다.
  */
 @Service
 public class AddZoneService implements AddZoneUseCase {
@@ -45,19 +44,21 @@ public class AddZoneService implements AddZoneUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
-    public AddZoneService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
-            RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            ApplicationEventPublisher eventPublisher, Clock clock) {
+    public AddZoneService(CheckStaffPermissionUseCase checkStaffPermissionUseCase, RecordStaffOperationUseCase recordStaffOperationUseCase,
+            StaffAccountRepository staffAccountRepository, OrganizerRepository organizerRepository, EventRepository eventRepository,
+            EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository, ApplicationEventPublisher eventPublisher,
+            Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.eventPublisher = eventPublisher;
         this.clock = clock;
@@ -75,7 +76,7 @@ public class AddZoneService implements AddZoneUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
         Zone added = event.addZone(floorPlan, command.kind(), command.settings(), now);

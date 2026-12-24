@@ -10,7 +10,7 @@ import com.ticketon.domain.organizer.StaffAction;
 
 /**
  * 회차 삭제 — 들어오는 포트. 위저드 2단계에서 회차를 지운다 — 그 날짜의 마지막 회차였으면 날짜도 빠진다. 지운 회차는 지운 시각과 함께 남는다
- * (docs/04, docs/14). 티켓이 있는 회차를 지울 수 없는 규칙은 #64가 더한다. 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}).
+ * (docs/04, docs/14). 티켓이 있거나 예매 중인 회차는 지울 수 없다. 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}).
  * <p>
  * 수정 범위 확인 · 진행 단계 · 마지막 수정 시각은 {@link Event#removeSession}이 정한다. 지운 회차는 재고에 알린다
  * ({@link com.ticketon.domain.event.SessionRemoved}, #54). 운영진 조작 기록에 남는다.

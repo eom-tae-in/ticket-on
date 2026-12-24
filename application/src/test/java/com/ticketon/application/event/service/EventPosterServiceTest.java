@@ -79,6 +79,7 @@ class EventPosterServiceTest {
                 stored.basicInformation(), stored.poster().orElse(null), stored.visibility(), stored.bookingSettings(),
                 stored.cancellationPolicy(), status, status == EventStatus.AWAITING_OPEN ? null : NOW, null, stored.salesPauses(),
                 EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, NOW));
+        scene.giveScheduleIfAbsent(springPlay);
     }
 
     @Nested

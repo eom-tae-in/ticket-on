@@ -13,7 +13,7 @@ import com.ticketon.domain.organizer.StaffAction;
  * 구역 삭제 — 들어오는 포트. 위저드 3단계에서 행사의 도면에서 구역을 지운다. 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}).
  * <p>
  * 줄은 남기고 지운 시각을 적는다 — 취소 · 회수된 티켓이 원래 구역을 계속 가리킨다(docs/14). 수정 범위 확인은 {@link Event#removeZone}이 한다 —
- * 티켓이 있는 구역을 지울 수 없는 규칙은 #64가 더한다. 지운 구역은 재고에 알린다({@link ZoneRemoved}, #54). 운영진 조작 기록에 남는다.
+ * 티켓이 있거나 예매 중인 구역은 지울 수 없다. 지운 구역은 재고에 알린다({@link ZoneRemoved}, #54). 운영진 조작 기록에 남는다.
  */
 public interface RemoveZoneUseCase {
 

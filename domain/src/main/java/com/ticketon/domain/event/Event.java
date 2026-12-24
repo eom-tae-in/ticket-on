@@ -53,8 +53,8 @@ import java.util.Set;
  * 상태 이름이 아니라 <b>예매가 한 번이라도 열렸는지</b>로 정한다({@link #hasBookingOpened}) — 판매 대기에서 관리자 조치로 멈춘 판매 중단은 예매가
  * 열린 적이 없어 판매 대기와 같다. 이 판정은 저장된 상태로 하므로, 시간이 움직이는 상태의 행사는 먼저 {@link #advanceByTime}으로 지금 시각을
  * 반영한다. 위저드 단계 저장({@link #saveBasicInformationStep}, {@link #saveBookingStep}, 구역 · 입구 저장)은 바뀐 항목마다, 포스터
- * 바꾸기({@link #changePoster})는 포스터에 이 판정을 건다. 낱낱의 수정 메서드(기본 정보 · 공개 수준 · 예매 설정 · 취소 규정)에 이 판정을 거는 일은
- * 수정 유스케이스가 한다(#65). 제목 · 소개 · 포스터 · 상세 안내 · 지도 링크 · 공개용 연락처 · 회차 출연의 변경 이력은 수정 유스케이스가 바꾸기
+ * 바꾸기({@link #changePoster})는 포스터에 이 판정을 건다. 낱낱의 수정 메서드(기본 정보 · 공개 수준 · 예매 설정 · 취소 규정)는 이 판정을
+ * 하지 않는다. 제목 · 소개 · 포스터 · 상세 안내 · 지도 링크 · 공개용 연락처 · 회차 출연의 변경 이력은 수정 유스케이스가 바꾸기
  * 전 값과 바꾼 행사로 {@link EventChangeHistory}에 물어 쌓는다.
  * <p>
  * <b>삭제</b>는 상태가 아니라 팔린 표나 초대권이 있었는지로 정한다({@link #requireDeletable}). 누가 지울 수 있는지는 판매를 시작했는지로 갈린다
@@ -590,7 +590,7 @@ public final class Event {
      * 적어 남긴다 — 취소 · 회수된 티켓은 원래 회차를 그대로 가리킨다(docs/04, docs/14).
      * <ol>
      *   <li><b>지금 상태의 수정 범위를 확인한다</b> — 회차 · 구역 삭제({@link EventEditTarget#SESSION_OR_ZONE_DELETION}). 티켓이 있는 회차를 지울 수
-     *       없는 규칙은 #64가 더한다.</li>
+     *       없는 규칙은 재고가 본다({@link SessionRemoved}).</li>
      *   <li>회차를 지우고, 작성 중이면 진행 단계를 2단계까지로 올리고, 마지막 수정 시각을 지금으로 한다.</li>
      * </ol>
      *
@@ -681,7 +681,7 @@ public final class Event {
      * 구역은 저장소가 지운 시각을 적어 남긴다 — 취소 · 회수된 티켓은 원래 구역을 그대로 가리킨다(docs/14).
      * <ol>
      *   <li><b>지금 상태의 수정 범위를 확인한다</b> — 회차 · 구역 삭제({@link EventEditTarget#SESSION_OR_ZONE_DELETION}). 티켓이 있는 구역을
-     *       지울 수 없는 규칙은 #64가 더한다.</li>
+     *       지울 수 없는 규칙은 재고가 본다({@link SeatsChanged}, {@link ZoneRemoved}).</li>
      *   <li>구역을 지우고, 작성 중이면 진행 단계를 3단계까지로 올리고, 마지막 수정 시각을 지금으로 한다.</li>
      * </ol>
      *
@@ -769,7 +769,7 @@ public final class Event {
 
     /**
      * 위저드 3단계에서 블록을 옮긴다 — 좌석은 블록 안의 자리 · 번호 그대로 함께 옮겨진다. 위치가 바뀔 때만 도면의 수정 범위
-     * ({@link EventEditTarget#FLOOR_PLAN})를 확인한다. 티켓이 걸린 좌석이 있는 블록을 옮길 수 없는 규칙은 #64가 더한다. 진행 단계 · 마지막 수정
+     * ({@link EventEditTarget#FLOOR_PLAN})를 확인한다. 티켓이 걸린 좌석이 있는 블록을 옮길 수 없는 규칙은 재고가 본다({@link SeatsChanged}). 진행 단계 · 마지막 수정
      * 시각은 {@link #renameBlock}과 같다.
      *
      * @return 바뀐 것(블록 위치 · 진행 단계)이 있는지
@@ -803,7 +803,7 @@ public final class Event {
     /**
      * 위저드 3단계에서 블록을 그 안의 좌석과 함께 지운다. 지운 블록 · 좌석은 저장소가 지운 시각을 적어 남긴다 — 취소 · 회수된 티켓은 원래 좌석을
      * 그대로 가리킨다(docs/14). 도면의 수정 범위({@link EventEditTarget#FLOOR_PLAN})를 확인한다. 티켓이 걸린 좌석이 있는 블록을 지울 수 없는
-     * 규칙은 #64가 더한다. 작성 중이면 진행 단계를 3단계까지로 올리고, 마지막 수정 시각을 지금으로 한다.
+     * 규칙은 재고가 본다({@link SeatBlockRemoved}). 작성 중이면 진행 단계를 3단계까지로 올리고, 마지막 수정 시각을 지금으로 한다.
      *
      * @return 지운 블록(좌석 포함) — 재고에 알리고 조작 기록을 남기는 데 쓴다
      * @throws com.ticketon.domain.error.NotFoundException 도면에 없는 블록이면({@link EventErrorCode#BLOCK_NOT_FOUND})
@@ -872,7 +872,7 @@ public final class Event {
 
     /**
      * 위저드 3단계에서 좌석들을 끄거나(통로 · 기둥 같은 빈 자리) 다시 켠다(docs/02 "블록 안 개별 좌석 비활성화"). 번호는 다시 매기지 않고 구역 ·
-     * 속성은 그대로 둔다. 티켓이 걸린 좌석을 끌 수 없는 규칙은 #64가 더한다. 나머지는 {@link #assignSeatsToZone}과 같다.
+     * 속성은 그대로 둔다. 티켓이 걸린 좌석을 끌 수 없는 규칙은 재고가 본다({@link SeatsChanged}). 나머지는 {@link #assignSeatsToZone}과 같다.
      *
      * @param active 켤지(true) 끌지(false)
      * @return 바뀐 것(좌석 · 진행 단계)이 있는지

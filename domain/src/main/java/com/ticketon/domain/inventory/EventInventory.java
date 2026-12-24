@@ -184,8 +184,7 @@ public final class EventInventory {
     }
 
     /**
-     * 회차가 지워졌다(#41 {@code SessionRemoved}) — 그 회차 재고를 뺀다. 티켓이 있는 회차를 지울 수 있는지는 도면 쪽이 먼저 본다(#64).
-     * docs/99 E "재고 · 초대권" — 재고도 선점 · 티켓이 걸린 회차는 빼지 않는다. 문서는 티켓만 적었지만 결제 중인 선점도 지킨다.
+     * 회차가 지워졌다(#41 {@code SessionRemoved}) — 그 회차 재고를 뺀다. docs/99 E "재고 · 초대권" — 선점 · 티켓이 걸린 회차는 빼지 않는다. 문서는 티켓만 적었지만 결제 중인 선점도 지킨다.
      *
      * @return 뺀 회차 재고
      * @throws RuleViolationException 선점 · 티켓이 걸려 있으면({@link InventoryErrorCode#TAKEN_INVENTORY_NOT_REMOVABLE})
@@ -215,8 +214,8 @@ public final class EventInventory {
     }
 
     /**
-     * 블록이 그 안의 좌석과 함께 지워졌다(#43 {@code SeatBlockRemoved}) — 모든 회차에서 그 좌석들의 재고를 뺀다. 티켓이 걸린 좌석을 지울 수 있는지는
-     * 도면 쪽이 먼저 본다(#64). docs/99 E "재고 · 초대권" — 재고도 한 회차에서라도 선점 · 티켓이 걸린 좌석이 있으면 아무것도 빼지 않는다.
+     * 블록이 그 안의 좌석과 함께 지워졌다(#43 {@code SeatBlockRemoved}) — 모든 회차에서 그 좌석들의 재고를 뺀다.
+     * docs/99 E "재고 · 초대권" — 한 회차에서라도 선점 · 티켓이 걸린 좌석이 있으면 아무것도 빼지 않는다.
      *
      * @return 뺀 재고
      * @throws RuleViolationException 선점 · 티켓이 걸린 좌석이 있으면({@link InventoryErrorCode#TAKEN_INVENTORY_NOT_REMOVABLE})
@@ -224,17 +223,33 @@ public final class EventInventory {
      */
     public List<SeatStock> removeSeats(List<Long> seatIds) {
         requireSome(seatIds, "좌석");
-        List<SeatStock> taken = sessions.values().stream()
-                .flatMap(session -> session.seatsOf(seatIds).stream())
-                .filter(SeatStock::isTaken)
-                .toList();
-        if (!taken.isEmpty()) {
-            throw new RuleViolationException(InventoryErrorCode.TAKEN_INVENTORY_NOT_REMOVABLE, "행사 " + eventId + ", 걸린 좌석 "
-                    + taken.stream().map(stock -> "회차 " + stock.sessionId() + " 좌석 " + stock.seatId()).toList());
-        }
+        requireNoneTaken(seatIds, InventoryErrorCode.TAKEN_INVENTORY_NOT_REMOVABLE);
         List<SeatStock> removed = new ArrayList<>();
         sessions.values().forEach(session -> removed.addAll(session.removeSeats(seatIds)));
         return removed;
+    }
+
+    /**
+     * 이미 있던 좌석이 바뀌었다({@code SeatsChanged}) — 한 회차에서라도 선점 · 티켓이 걸린 좌석이 있으면 막는다. 재고는 바뀌지 않는다.
+     *
+     * @throws RuleViolationException 선점 · 티켓이 걸린 좌석이 있으면({@link InventoryErrorCode#TAKEN_SEAT_NOT_CHANGEABLE})
+     * @throws NotFoundException      재고가 없는 좌석이면
+     */
+    public void requireSeatsChangeable(List<Long> seatIds) {
+        requireSome(seatIds, "좌석");
+        requireNoneTaken(seatIds, InventoryErrorCode.TAKEN_SEAT_NOT_CHANGEABLE);
+    }
+
+    /**
+     * 회차의 날짜 · 시각이 바뀌었다({@code SessionTimeChanged}) — 선점 · 티켓이 걸린 회차면 막는다. 재고는 바뀌지 않는다.
+     *
+     * @throws RuleViolationException 선점 · 티켓이 걸려 있으면({@link InventoryErrorCode#TAKEN_SESSION_TIME_NOT_CHANGEABLE})
+     * @throws NotFoundException      이 행사에 없는 회차면
+     */
+    public void requireSessionTimeChangeable(long sessionId) {
+        if (session(sessionId).isTaken()) {
+            throw new RuleViolationException(InventoryErrorCode.TAKEN_SESSION_TIME_NOT_CHANGEABLE, "행사 " + eventId + ", 회차 " + sessionId);
+        }
     }
 
     /**
@@ -250,8 +265,8 @@ public final class EventInventory {
     }
 
     /**
-     * 수량형 구역이 지워졌다(#42 {@code ZoneRemoved}) — 모든 회차에서 그 구역의 재고를 뺀다. 티켓이 있는 구역을 지울 수 있는지는 도면 쪽이 먼저
-     * 본다(#64). docs/99 E "재고 · 초대권" — 재고도 한 회차에서라도 판매 · 선점 · 초대 발권이 있으면 아무것도 빼지 않는다. 관계자 확보 수만 있으면 뺀다.
+     * 수량형 구역이 지워졌다(#42 {@code ZoneRemoved}) — 모든 회차에서 그 구역의 재고를 뺀다.
+     * docs/99 E "재고 · 초대권" — 한 회차에서라도 판매 · 선점 · 초대 발권이 있으면 아무것도 빼지 않는다. 관계자 확보 수만 있으면 뺀다.
      *
      * @return 뺀 재고
      * @throws RuleViolationException 판매 · 선점 · 초대 발권이 있으면({@link InventoryErrorCode#TAKEN_INVENTORY_NOT_REMOVABLE})
@@ -299,6 +314,17 @@ public final class EventInventory {
             throw new IllegalArgumentException("회차를 하나 이상 골라야 합니다: 행사 " + eventId);
         }
         return sessionIds.stream().distinct().map(this::session).toList();
+    }
+
+    private void requireNoneTaken(List<Long> seatIds, InventoryErrorCode rejection) {
+        List<SeatStock> taken = sessions.values().stream()
+                .flatMap(session -> session.seatsOf(seatIds).stream())
+                .filter(SeatStock::isTaken)
+                .toList();
+        if (!taken.isEmpty()) {
+            throw new RuleViolationException(rejection, "행사 " + eventId + ", 걸린 좌석 "
+                    + taken.stream().map(stock -> "회차 " + stock.sessionId() + " 좌석 " + stock.seatId()).toList());
+        }
     }
 
     private static List<SeatStock> seatInSessions(long seatId, List<SessionInventory> targets) {

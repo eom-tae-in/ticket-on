@@ -207,6 +207,7 @@ class EventPosterIntegrationTest {
             operator.logInStaff(plannerEmail);
             long eventId = operator.createSpringPlay();
             String posterUrl = posterUrlOf(operator.uploadPoster(eventId, "poster.jpg", "image/jpeg", TestImages.jpeg(300, 400)));
+            jdbcTemplate.update("INSERT INTO event_schedule (event_id, session_mode) VALUES (?, 'TIMED')", eventId);
             jdbcTemplate.update("UPDATE event SET status = 'SALES_CLOSED', booking_opened_at = now() WHERE id = ?", eventId);
             Set<String> filesBefore = posterFiles();
 

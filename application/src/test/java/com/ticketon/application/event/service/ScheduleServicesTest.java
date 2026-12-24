@@ -41,6 +41,7 @@ import com.ticketon.domain.event.SessionPerformers;
 import com.ticketon.domain.event.SessionPriceAdjustment;
 import com.ticketon.domain.event.SessionPriceAdjustmentKind;
 import com.ticketon.domain.event.SessionRemoved;
+import com.ticketon.domain.event.SessionTimeChanged;
 import com.ticketon.domain.event.TimedSessionTime;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.StaffAction;
@@ -212,7 +213,8 @@ class ScheduleServicesTest {
         assertThat(dateOf(result, NOVEMBER_21).operatingHoursOverride()).isEqualTo(tenToEight);
         assertThat(result.dates()).allSatisfy(date -> assertThat(date.sessions()).singleElement()
                 .satisfies(session -> assertThat(session.startTime()).isNull()));
-        assertThat(scene.eventPublisher.published()).hasSize(3).allSatisfy(notice -> assertThat(notice).isInstanceOf(SessionAdded.class));
+        assertThat(scene.eventPublisher.published()).hasSize(4).last()
+                .isEqualTo(new SessionTimeChanged(springPlay, dateOf(result, NOVEMBER_21).sessions().getFirst().sessionId()));
         assertThat(summaries()).last().isEqualTo("운영 시간 덮어쓰기 · 2026-11-21 10:00~20:00 (2단계)");
 
         scene.changeDateOperatingHoursService().change(
@@ -253,7 +255,7 @@ class ScheduleServicesTest {
     }
 
     @Test
-    @DisplayName("회차를 다른 날짜로 옮기면 같은 회차라 재고에 알리지 않고, 빠진 날짜와 옮겨 간 날짜를 알리고(묶음권이 따라감), 일시 변경 기록이 남는다 — 같은 일시를 다시 보내면 기록이 없다")
+    @DisplayName("회차를 다른 날짜로 옮기면 재고에는 시간이 바뀐 것만 알리고, 빠진 날짜와 옮겨 간 날짜를 알리고(묶음권이 따라감), 일시 변경 기록이 남는다 — 같은 일시를 다시 보내면 기록이 없다")
     void changesSessionDateTime() {
         chooseTimed();
         long evening = sessionIdAt(addSession(NOVEMBER_14, 19, 21), NOVEMBER_14, 19);
@@ -271,8 +273,8 @@ class ScheduleServicesTest {
         assertThat(scene.scheduleRepository.removedSessions()).isEmpty();
         assertThat(scene.scheduleRepository.removedDates()).hasSize(1);
         long november15 = scene.scheduleRepository.findByEventId(springPlay).orElseThrow().requireDate(NOVEMBER_15).id().getAsLong();
-        assertThat(scene.eventPublisher.published()).hasSize(publishedBefore + 1).last()
-                .isEqualTo(new EventDateMoved(springPlay, november14, november15));
+        assertThat(scene.eventPublisher.published()).hasSize(publishedBefore + 2).endsWith(new SessionTimeChanged(springPlay, evening),
+                new EventDateMoved(springPlay, november14, november15));
         assertThat(summaries()).last().isEqualTo("회차 일시 변경 · 2026-11-14 19:00 → 2026-11-15 20:00 (2단계)");
         int recordsBefore = scene.recordRepository.records().size();
 

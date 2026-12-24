@@ -21,6 +21,7 @@ import com.ticketon.domain.invitation.Invitation;
 import com.ticketon.domain.invitation.InvitationErrorCode;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
+import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Component;
 
@@ -40,10 +41,12 @@ class InvitationEditing {
     private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final InvitationRepository invitationRepository;
+    private final Clock clock;
 
     InvitationEditing(CheckStaffPermissionUseCase checkStaffPermissionUseCase, RecordStaffOperationUseCase recordStaffOperationUseCase,
             StaffAccountRepository staffAccountRepository, OrganizerRepository organizerRepository, EventRepository eventRepository,
-            EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository, InvitationRepository invitationRepository) {
+            EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository, InvitationRepository invitationRepository,
+            Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -52,13 +55,14 @@ class InvitationEditing {
         this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.invitationRepository = invitationRepository;
+        this.clock = clock;
     }
 
     /** 권한을 확인하고 행사 줄까지 잠근 뒤 행사를 읽는다. */
     Locked lock(ActingStaff actingStaff, long eventId) {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, StaffAction.MANAGE_INVITATIONS));
-        return new Locked(permission, read(EventEditingLocks.lockEvent(eventRepository, permission, eventId)));
+        return new Locked(permission, read(EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock)));
     }
 
     /** 잠그지 않고 읽는다 — 화면에 보이는 조회가 쓴다. */

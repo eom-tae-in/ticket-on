@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.in.MoveSeatBlockCommand;
 import com.ticketon.application.event.port.in.MoveSeatBlockUseCase;
 import com.ticketon.application.event.port.in.SeatBlockResult;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -15,10 +16,12 @@ import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.event.BlockName;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.FloorPlan;
+import com.ticketon.domain.event.SeatsChanged;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,19 +39,23 @@ public class MoveSeatBlockService implements MoveSeatBlockUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public MoveSeatBlockService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            FloorPlanRepository floorPlanRepository, ApplicationEventPublisher eventPublisher, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -62,12 +69,13 @@ public class MoveSeatBlockService implements MoveSeatBlockUseCase {
     public SeatBlockResult move(MoveSeatBlockCommand command) {
         Instant now = clock.instant();
         StaffPermissionResult permission = lockOrganizer(new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
         if (event.moveBlock(floorPlan, command.blockId(), command.position(), now)) {
             floorPlanRepository.save(floorPlan, now);
             eventRepository.save(event);
+            eventPublisher.publishEvent(SeatsChanged.in(command.eventId(), floorPlan.block(command.blockId())));
             recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                     command.eventId(), operationSummary(floorPlan.block(command.blockId()).name()), now));
         }

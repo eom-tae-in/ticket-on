@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.in.CanvasPointResult;
 import com.ticketon.application.event.port.in.PlaceStageCommand;
 import com.ticketon.application.event.port.in.PlaceStageUseCase;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionQuery;
 import com.ticketon.application.organizer.port.in.CheckStaffPermissionUseCase;
@@ -35,18 +36,20 @@ public class PlaceStageService implements PlaceStageUseCase {
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
     private final EventRepository eventRepository;
+    private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final Clock clock;
 
     public PlaceStageService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, FloorPlanRepository floorPlanRepository,
-            Clock clock) {
+            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
+            FloorPlanRepository floorPlanRepository, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
         this.eventRepository = eventRepository;
+        this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.clock = clock;
     }
@@ -59,7 +62,7 @@ public class PlaceStageService implements PlaceStageUseCase {
     public CanvasPointResult place(PlaceStageCommand command) {
         Instant now = clock.instant();
         StaffPermissionResult permission = lockOrganizer(new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.EDIT_EVENT));
-        Event event = EventEditingLocks.lockEvent(eventRepository, permission, command.eventId());
+        Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, command.eventId(), clock);
         FloorPlan floorPlan = floorPlanRepository.findByEventId(command.eventId());
 
         if (event.placeStage(floorPlan, command.position(), now)) {

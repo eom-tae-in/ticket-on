@@ -11,7 +11,7 @@ import com.ticketon.domain.organizer.StaffAction;
 /**
  * 블록 삭제 — 들어오는 포트. 블록을 그 안의 좌석과 함께 지운다. 지운 블록 · 좌석은 지운 시각과 함께 기록으로 남는다 — 취소 · 회수된 티켓은 원래
  * 좌석을 그대로 가리킨다(docs/14). 운영진 누구나 한다({@link StaffAction#EDIT_EVENT}). 좌석이 빠진 것을 재고에 알리고({@link SeatBlockRemoved},
- * #54) 운영진 조작 기록에 남는다. 티켓이 걸린 좌석이 있는 블록을 지울 수 없는 규칙은 #64가 더한다.
+ * #54) 운영진 조작 기록에 남는다. 티켓이 걸렸거나 예매 중인 좌석이 있는 블록은 지울 수 없다.
  */
 public interface RemoveSeatBlockUseCase {
 

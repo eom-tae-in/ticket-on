@@ -64,7 +64,8 @@ class StaffSeatEditing {
     Locked lock(ActingStaff actingStaff, long eventId, Set<Long> chosenSessionIds) {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, StaffAction.EDIT_EVENT));
-        EventEditingLocks.lockEvent(eventRepository, permission, eventId).requireEditable(EventEditTarget.EXCLUDED_SEATS);
+        EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock)
+                .requireEditable(EventEditTarget.EXCLUDED_SEATS);
         Instant now = clock.instant();
         EventSchedule schedule = scheduleRepository.findByEventId(eventId)
                 .orElseThrow(() -> new RuleViolationException(InventoryErrorCode.NO_SESSION_FOR_STAFF_SEATS, "행사 " + eventId));
