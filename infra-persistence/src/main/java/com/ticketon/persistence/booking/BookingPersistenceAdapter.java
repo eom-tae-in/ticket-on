@@ -30,6 +30,7 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V36 · V37) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
@@ -132,6 +133,15 @@ public class BookingPersistenceAdapter implements BookingRepository {
     @Override
     public Optional<Booking> findByIdForUpdate(long bookingId) {
         return dsl.selectFrom(BOOKING).where(BOOKING.ID.eq(bookingId)).forUpdate().fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public List<Booking> findUnconfirmedRequestedBy(Instant requestedBy) {
+        return dsl.selectFrom(BOOKING)
+                .where(BOOKING.STATUS.eq(DSL.inline(BookingPaymentStatus.NEEDS_CONFIRMATION.name())))
+                .and(BOOKING.APPROVAL_REQUESTED_AT.le(toDatabaseTime(requestedBy)))
+                .orderBy(BOOKING.APPROVAL_REQUESTED_AT, BOOKING.ID)
+                .fetch(this::toBooking);
     }
 
     @Override
