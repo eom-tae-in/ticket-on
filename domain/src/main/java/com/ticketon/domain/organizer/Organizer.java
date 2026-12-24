@@ -178,6 +178,11 @@ public final class Organizer {
      */
     public Optional<OrganizerLogo> removeLogo() {
         requireActive();
+        return resetLogo();
+    }
+
+    /** 관리자가 로고를 초기화한다. 닫힌 주최자의 페이지도 남으므로 활동 중이 아니어도 된다. 지운 로고를 돌려준다. */
+    public Optional<OrganizerLogo> resetLogo() {
         Optional<OrganizerLogo> removedLogo = Optional.ofNullable(publicProfile.logo());
         removedLogo.ifPresent(logo -> publicProfile = publicProfile.withoutLogo());
         return removedLogo;

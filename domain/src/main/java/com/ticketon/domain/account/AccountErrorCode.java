@@ -15,6 +15,12 @@ public enum AccountErrorCode implements ErrorCode {
      */
     PHONE_NUMBER_ALREADY_REGISTERED("이미 가입된 번호입니다. 본인 번호가 맞다면 문의해 주세요."),
 
+    /** 관리자가 찾은 운영진이 없다. */
+    STAFF_NOT_FOUND("찾는 운영진이 없습니다. 닉네임이나 이메일 전체를 확인해 주세요."),
+
+    /** 비울 한 줄 소개가 없다. */
+    STAFF_INTRODUCTION_NOT_FOUND("이미 비어 있는 소개입니다."),
+
     /** 같은 이메일의 관객 계정이 있다. 이메일이 로그인 아이디다(docs/01 "수집 정보 — 사용자"). */
     AUDIENCE_EMAIL_ALREADY_REGISTERED("이미 가입된 이메일입니다."),
 

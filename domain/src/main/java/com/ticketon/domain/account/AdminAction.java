@@ -104,7 +104,10 @@ public enum AdminAction {
     DECIDE_EVENT_CHANGE_REQUEST(false),
 
     /** 신고 처리와 수정 요청 · 수정 완료 확인(docs/01 "신고", "수정 요청"). */
-    HANDLE_EVENT_REPORT(false);
+    HANDLE_EVENT_REPORT(false),
+
+    /** "기타" 장르를 정식 카테고리로 승격(docs/03 "카테고리"). */
+    PROMOTE_EVENT_CATEGORY(false);
 
     private final boolean superAdminOnly;
 

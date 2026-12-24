@@ -56,6 +56,7 @@ class NotificationKindTest {
                 "REPORT_RESOLVED, EMAIL",
                 "AUDIENCE_SUSPENDED, EMAIL",
                 "AUDIENCE_SUSPENSION_LIFTED, EMAIL",
+                "ORGANIZER_INFORMATION_PROVIDED, EMAIL",
                 "EVENT_DELETED, EMAIL"
         })
         void channelsFollowAudienceTable(NotificationKind kind, String expectedChannels) {
@@ -65,9 +66,9 @@ class NotificationKindTest {
         }
 
         @Test
-        @DisplayName("관객 대상 종류는 표의 25개와 표 밖의 초대권 · 마케팅 수신 처리 결과 안내가 전부다")
+        @DisplayName("관객 대상 종류는 표의 26개와 표 밖의 초대권 · 마케팅 수신 처리 결과 안내가 전부다")
         void audienceKindsAreExactlyTheTable() {
-            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(27);
+            assertThat(kindsOf(RecipientSide.AUDIENCE)).hasSize(28);
         }
 
         @Test

@@ -44,6 +44,13 @@ public record EventCategoryCatalog(List<EventCategory> categories) {
         return INITIAL;
     }
 
+    /** @throws RuleViolationException 그 유형에 같은 이름이 있으면({@link EventErrorCode#EVENT_CATEGORY_ALREADY_EXISTS}) */
+    public void requireNew(EventCategory category) {
+        if (categories.contains(category)) {
+            throw new RuleViolationException(EventErrorCode.EVENT_CATEGORY_ALREADY_EXISTS, category.toString());
+        }
+    }
+
     /** 그 유형에서 고를 수 있는 정식 카테고리 — 보여 줄 순서대로. 화면은 이 끝에 "기타"를 붙인다. */
     public List<EventCategory> categoriesOf(EventType type) {
         Objects.requireNonNull(type, "type");

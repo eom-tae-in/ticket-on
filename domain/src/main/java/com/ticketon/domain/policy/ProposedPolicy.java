@@ -75,6 +75,12 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 관리자의 사용자 찾기가 세는 최근 신고의 기간(일). 되풀이되는 허위 신고를 가린다. */
     public static final int RECENT_REPORT_DAYS = 30;
 
+    /** 확인 필요 (#135) — 관리자 주최자 상세에 보이는 운영진의 최근 조작 수. */
+    public static final int ADMIN_RECENT_STAFF_OPERATIONS = 50;
+
+    /** 확인 필요 (#135) — 주최자 정보 제공 요청에 적는 요청한 곳 · 사건번호의 최대 글자 수. */
+    public static final int INFORMATION_REQUESTER_MAXIMUM_LENGTH = 100;
+
     private ProposedPolicy() {
     }
 }

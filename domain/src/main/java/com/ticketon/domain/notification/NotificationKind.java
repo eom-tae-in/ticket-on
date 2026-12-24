@@ -103,6 +103,9 @@ public enum NotificationKind {
     /** 이용 정지 해제(docs/01). */
     AUDIENCE_SUSPENSION_LIFTED(EMAIL),
 
+    /** 비사업자 주최자의 이름과 연락처 제공 — 분쟁이 있는 예매자에게(docs/01 "판매자 정보"). */
+    ORGANIZER_INFORMATION_PROVIDED(EMAIL),
+
     /** 행사 삭제 — 오픈 알림 신청자에게(docs/04). */
     EVENT_DELETED(EMAIL),
 
