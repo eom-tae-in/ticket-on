@@ -2,7 +2,7 @@ import { formatDotPeriod } from "@/shared/lib/koreanTime";
 import { formatWon, formatWonRange } from "@/shared/lib/money";
 import { Badge } from "@/shared/ui/Badge";
 import { ZoneLegendItem } from "@/shared/ui/ZoneLegendItem";
-import { EventSection } from "./EventSection";
+import { PageSection } from "@/shared/layout/PageSection";
 import type { PublicEvent } from "@/shared/event/loadEvent";
 
 const URGENCIES = {
@@ -14,7 +14,7 @@ const URGENCIES = {
 /** 구역마다의 가격과 조기예매, 묶음권 */
 export function EventPrices({ event }: { event: PublicEvent }) {
   return (
-    <EventSection title="가격" caption={`1회 최대 ${event.maxSeatsPerSelection}매`}>
+    <PageSection title="가격" caption={`1회 최대 ${event.maxSeatsPerSelection}매`}>
       <ul className="flex flex-wrap gap-x-xl gap-y-sm">
         {event.zones.map((zone) => {
           const urgency = zone.earlyBirdUrgency && URGENCIES[zone.earlyBirdUrgency];
@@ -54,6 +54,6 @@ export function EventPrices({ event }: { event: PublicEvent }) {
       <p className="text-body-small text-text-secondary">
         조기예매 할인은 결제할 때 자동으로 적용되고, 쿠폰은 결제 화면에서 넣을 수 있습니다.
       </p>
-    </EventSection>
+    </PageSection>
   );
 }

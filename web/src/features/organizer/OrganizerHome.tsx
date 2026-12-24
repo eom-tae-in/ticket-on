@@ -16,7 +16,7 @@ import { EntryPage, EntryTitle } from "./EntryPage";
 import { getOrganizerHome, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome as Home } from "./organizerApi";
 import { NEW_APPLICATION_PAGE } from "./organizerPages";
 import { ReceivedInvitations } from "./ReceivedInvitations";
-import { STAFF_ROLE_NAMES } from "./staffRole";
+import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
 
 /** 주최 관리에 들어온 첫 화면 — 소속과 신청 상태에 따라 갈래를 나눈다(docs/13 "3. 주최 관리") */
 export function OrganizerHome() {

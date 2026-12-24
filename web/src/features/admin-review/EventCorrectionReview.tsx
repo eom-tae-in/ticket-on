@@ -108,6 +108,7 @@ function Poster({ label, url }: { label: string; url?: string | null }) {
     <figure className="flex flex-col gap-2xs">
       <figcaption className="text-caption text-text-secondary">{label}</figcaption>
       {/* 서버가 준 주소라 next/image로 줄일 수 없다 */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       {url ? <img src={url} alt={`${label} 포스터`} className="w-full rounded-md" /> : <p className="text-body-medium">(없음)</p>}
     </figure>
   );
