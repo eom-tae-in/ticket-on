@@ -1,7 +1,7 @@
 import type { BadgeTone } from "@/shared/ui/Badge";
 import type { WorkItem, WorkKind } from "./adminReviewApi";
 
-type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경" | "QR 재발행" | "취소·변경" | "미수금";
+type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경" | "QR 재발행" | "취소·변경" | "신고·수정 요청" | "미수금";
 
 /** 처리 목록의 종류마다 보이는 이름과 묶음(Figma "처리 목록") */
 export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group: WorkGroup }> = {
@@ -14,10 +14,12 @@ export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group
   QR_REISSUE: { name: "QR 재발행", tone: "warning", group: "QR 재발행" },
   FORCE_MAJEURE_REVIEW: { name: "불가항력 확인", tone: "warning", group: "취소·변경" },
   EVENT_CHANGE_REQUEST: { name: "연기·장소 변경", tone: "info", group: "취소·변경" },
+  EVENT_REPORT: { name: "행사 신고", tone: "warning", group: "신고·수정 요청" },
+  EVENT_CORRECTION: { name: "수정 요청 확인", tone: "info", group: "신고·수정 요청" },
   RECEIVABLE_PAYMENT: { name: "미수금 납부 확인", tone: "danger", group: "미수금" },
 };
 
-export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경", "취소·변경", "QR 재발행", "미수금"];
+export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경", "취소·변경", "신고·수정 요청", "QR 재발행", "미수금"];
 
 export const WORK_QUEUE_PAGE = "/admin";
 export const TASK_PAGE_PREFIX = "/admin/tasks/";

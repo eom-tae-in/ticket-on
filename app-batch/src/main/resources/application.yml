@@ -9,6 +9,11 @@ spring:
     password: ${DB_PASSWORD:ticketon}
   flyway:
     enabled: false
+  task:
+    scheduling:
+      pool:
+        # 신청자가 많은 오픈 알림처럼 오래 걸리는 작업이 상태 전환과 좌석 정리를 막지 않게 한다. 같은 작업은 겹쳐 돌지 않는다
+        size: 4
 
 ticketon:
   web:

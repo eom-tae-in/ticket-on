@@ -1082,6 +1082,13 @@ public final class Event {
         return status;
     }
 
+    /** 오픈 알림을 신청할 수 있는지 — 예매 오픈을 기다리는 행사만(docs/06 "오픈 전에도 행사 페이지는 공개"). */
+    public void requireOpenAlertAvailable(EventSchedule schedule, Instant now) {
+        if (statusAt(schedule, now) != EventStatus.AWAITING_OPEN) {
+            throw new RuleViolationException(EventErrorCode.OPEN_ALERT_NOT_AVAILABLE, "상태 " + status);
+        }
+    }
+
     /**
      * 지금 시각을 상태에 반영한다({@link #statusAt}) — 정해진 시각에 도는 상태 전환 작업이 부르고(#59), 상태를 바꾸는 메서드도 판단하기 전에
      * 부른다.

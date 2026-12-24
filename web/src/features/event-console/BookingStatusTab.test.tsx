@@ -86,6 +86,14 @@ describe("예매 현황", () => {
     vi.mocked(getPendingChanges).mockResolvedValue([]);
   });
 
+  it("예매가 열리기 전에는 입장 대신 오픈 알림을 신청한 사람 수를 보인다", async () => {
+    vi.mocked(getBookingStatus).mockResolvedValue({ ...STATUS, openAlertRequestCount: 184 });
+    renderWithQuery(<BookingStatusTab event={EVENT} />);
+
+    expect(await screen.findByText("184명")).toBeVisible();
+    expect(screen.queryByText("입장 (지난 회차)")).toBeNull();
+  });
+
   it("판매와 초대권을 나눠 세고 회차와 구역마다 보인다", async () => {
     renderWithQuery(<BookingStatusTab event={EVENT} />);
 
