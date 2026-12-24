@@ -86,6 +86,15 @@ final class FakeStaffInvitationRepository implements StaffInvitationRepository {
     }
 
     @Override
+    public void saveCancellation(StaffInvitation cancelledInvitation) {
+        long id = cancelledInvitation.id().orElseThrow();
+        if (invitations.get(id).status() != StaffInvitationStatus.PENDING) {
+            throw new ConflictException(OrganizerErrorCode.STAFF_INVITATION_ALREADY_ANSWERED, "취소 경합(흉내)");
+        }
+        invitations.put(id, copyOf(cancelledInvitation));
+    }
+
+    @Override
     public void saveAnswer(StaffInvitation answeredInvitation) {
         long id = answeredInvitation.id().orElseThrow();
         if (invitations.get(id).status() != StaffInvitationStatus.PENDING) {

@@ -17,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.organizer.port.in.ActingStaff;
+import com.ticketon.application.organizer.port.in.CancelStaffInvitationCommand;
+import com.ticketon.application.organizer.port.in.CancelStaffInvitationUseCase;
 import com.ticketon.application.organizer.port.in.GetStaffListQuery;
 import com.ticketon.application.organizer.port.in.GetStaffListUseCase;
 import com.ticketon.application.organizer.port.in.InviteOperatorCommand;
@@ -46,6 +48,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -87,6 +90,9 @@ class StaffManagementControllerTest {
     private InviteOperatorUseCase inviteOperatorUseCase;
 
     @MockitoBean
+    private CancelStaffInvitationUseCase cancelStaffInvitationUseCase;
+
+    @MockitoBean
     private RemoveOperatorUseCase removeOperatorUseCase;
 
     @MockitoBean
@@ -103,17 +109,24 @@ class StaffManagementControllerTest {
     void staffList() throws Exception {
         given(getStaffListUseCase.getStaffList(new GetStaffListQuery(JUNGHOON_IN_TWELVE_MONTHS)))
                 .willReturn(new StaffListResult(List.of(
-                        new StaffListResult.Member(1, "조용한고래", StaffRole.OWNER, INVITED_AT),
-                        new StaffListResult.Member(4, "밤의기타", StaffRole.OPERATOR, INVITED_AT.plus(Duration.ofHours(35))))));
+                        new StaffListResult.Member(1, "조용한고래", Optional.of("junghoon@example.com"), StaffRole.OWNER, INVITED_AT),
+                        new StaffListResult.Member(4, "밤의기타", Optional.empty(), StaffRole.OPERATOR,
+                                INVITED_AT.plus(Duration.ofHours(35)))),
+                        List.of(new StaffListResult.Invitation(51, "dohyun@example.com", INVITED_AT,
+                                INVITED_AT.plus(Duration.ofDays(7))))));
 
         mockMvc.perform(get(ORGANIZER_PATH + "/staff").with(loggedInAs(JUNGHOON)))
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"members": [
-                            {"staffAccountId": 1, "nickname": "조용한고래", "role": "OWNER",
+                            {"staffAccountId": 1, "nickname": "조용한고래", "email": "junghoon@example.com", "role": "OWNER",
                              "since": "2026-10-15T10:00:00+09:00"},
-                            {"staffAccountId": 4, "nickname": "밤의기타", "role": "OPERATOR",
-                             "since": "2026-10-16T21:00:00+09:00"}]}""", JsonCompareMode.STRICT));
+                            {"staffAccountId": 4, "nickname": "밤의기타", "email": null, "role": "OPERATOR",
+                             "since": "2026-10-16T21:00:00+09:00"}],
+                         "invitations": [
+                            {"invitationId": 51, "inviteeEmail": "dohyun@example.com",
+                             "invitedAt": "2026-10-15T10:00:00+09:00", "expiresAt": "2026-10-22T10:00:00+09:00"}]}""",
+                        JsonCompareMode.STRICT));
     }
 
     @Test
@@ -129,6 +142,20 @@ class StaffManagementControllerTest {
                         {"invitationId": 51, "inviteeEmail": "dohyun@example.com",
                          "invitedAt": "2026-10-15T10:00:00+09:00", "expiresAt": "2026-10-22T10:00:00+09:00"}""",
                         JsonCompareMode.STRICT));
+    }
+
+    @Test
+    @DisplayName("초대를 취소하면 204이고, 이미 답한 초대면 409다")
+    void cancelsInvitation() throws Exception {
+        mockMvc.perform(post(ORGANIZER_PATH + "/staff-invitations/51/cancellation").with(loggedInAs(JUNGHOON)).with(csrf()))
+                .andExpect(status().isNoContent());
+        verify(cancelStaffInvitationUseCase).cancel(new CancelStaffInvitationCommand(JUNGHOON_IN_TWELVE_MONTHS, 51));
+
+        willThrow(new RuleViolationException(OrganizerErrorCode.STAFF_INVITATION_ALREADY_ANSWERED))
+                .given(cancelStaffInvitationUseCase).cancel(any());
+        mockMvc.perform(post(ORGANIZER_PATH + "/staff-invitations/51/cancellation").with(loggedInAs(JUNGHOON)).with(csrf()))
+                .andExpect(status().isConflict())
+                .andExpect(errorBody("STAFF_INVITATION_ALREADY_ANSWERED", "이미 답한 초대입니다."));
     }
 
     @ParameterizedTest(name = "\"{0}\"")

@@ -2,9 +2,11 @@ package com.ticketon.persistence.organizer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ticketon.application.organizer.query.AwaitingStaffInvitation;
 import com.ticketon.application.organizer.query.CurrentStaffMember;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.organizer.OrganizerStatus;
+import com.ticketon.domain.organizer.StaffInvitationStatus;
 import com.ticketon.domain.organizer.StaffRole;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -79,9 +81,33 @@ class StaffListQueryPersistenceAdapterTest {
         rows.currentMembership(lateSummer, dohyun, StaffRole.OWNER, APPROVED_AT);
 
         assertThat(adapter.currentStaffOf(twelveMonths)).containsExactly(
-                new CurrentStaffMember(junghoon, "junghoon", StaffRole.OWNER, handedOverAt),
-                new CurrentStaffMember(planner, "planner", StaffRole.OPERATOR, plannerJoinedAt),
-                new CurrentStaffMember(dohyun, "dohyun", StaffRole.OPERATOR, dohyunJoinedAt));
+                new CurrentStaffMember(junghoon, "junghoon", "junghoon@example.com", StaffRole.OWNER, handedOverAt),
+                new CurrentStaffMember(planner, "planner", "planner@example.com", StaffRole.OPERATOR,
+                        plannerJoinedAt),
+                new CurrentStaffMember(dohyun, "dohyun", "dohyun@example.com", StaffRole.OPERATOR, dohyunJoinedAt));
+    }
+
+    @Test
+    @DisplayName("답을 기다리는 유효한 초대만 먼저 보낸 것부터 나온다 — 답했거나 유효 기간이 끝난 초대와 다른 주최자의 초대는 빠진다")
+    void listsAwaitingInvitations() {
+        long junghoon = rows.staffAccount("junghoon@example.com");
+        long twelveMonths = rows.organizer("극단 열두달", OrganizerStatus.ACTIVE);
+        long lateSummer = rows.organizer("늦여름", OrganizerStatus.ACTIVE);
+        Instant now = APPROVED_AT.plusSeconds(86_400);
+        Instant earlier = now.minusSeconds(7_200);
+        Instant later = now.minusSeconds(3_600);
+        Instant expiresAt = now.plusSeconds(1);
+        long second = rows.invitation(twelveMonths, "second@example.com", junghoon, later, expiresAt,
+                StaffInvitationStatus.PENDING);
+        long first = rows.invitation(twelveMonths, "first@example.com", junghoon, earlier, expiresAt,
+                StaffInvitationStatus.PENDING);
+        rows.invitation(twelveMonths, "expired@example.com", junghoon, earlier, now, StaffInvitationStatus.PENDING);
+        rows.invitation(twelveMonths, "declined@example.com", junghoon, earlier, expiresAt, StaffInvitationStatus.DECLINED);
+        rows.invitation(lateSummer, "other@example.com", junghoon, earlier, expiresAt, StaffInvitationStatus.PENDING);
+
+        assertThat(adapter.awaitingInvitationsOf(twelveMonths, now)).containsExactly(
+                new AwaitingStaffInvitation(first, "first@example.com", earlier, expiresAt),
+                new AwaitingStaffInvitation(second, "second@example.com", later, expiresAt));
     }
 
     @Test

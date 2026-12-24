@@ -5,7 +5,7 @@ import com.ticketon.domain.organizer.OrganizerErrorCode;
 
 /**
  * 운영진 목록 조회 — 들어오는 포트. 그 주최자의 운영진 누구나 본다(docs/13 "운영진 관리 — 운영진 목록"). 소유자는 이 목록에서 내보낼 운영자를
- * 고른다. 보기만 하므로 운영진 조작 기록에 남지 않는다.
+ * 고르고, 운영진의 이메일과 답을 기다리는 초대도 함께 본다. 보기만 하므로 운영진 조작 기록에 남지 않는다.
  */
 public interface GetStaffListUseCase {
 

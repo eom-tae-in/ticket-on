@@ -69,6 +69,51 @@ class StaffInvitationTest {
     }
 
     @Nested
+    @DisplayName("취소")
+    class Cancel {
+
+        @Test
+        @DisplayName("소유자가 취소하면 그 순간 유효 기간이 끝나 답할 수 없고, 같은 이메일로 바로 다시 초대할 수 있다")
+        void endsValidityNow() {
+            OrganizerStaff staff = twelveMonthsStaff();
+            StaffInvitation invitation = invitationToDohyun(staff);
+            Instant cancelledAt = INVITED_AT.plusSeconds(3_600);
+
+            invitation.cancel(staff, JUNGHOON, cancelledAt);
+
+            assertThat(invitation.expiresAt()).isEqualTo(cancelledAt);
+            assertRejected(() -> invitation.decline(DOHYUN, DOHYUN_EMAIL, cancelledAt),
+                    OrganizerErrorCode.STAFF_INVITATION_EXPIRED);
+            invitation.reinvite(staff, JUNGHOON, OptionalLong.of(DOHYUN), cancelledAt.plusSeconds(1));
+            assertThat(invitation.isExpiredAt(cancelledAt.plusSeconds(2))).isFalse();
+        }
+
+        @Test
+        @DisplayName("운영자는 취소하지 못한다 (OWNER_ONLY_ACTION)")
+        void operatorCannotCancel() {
+            OrganizerStaff staff = twelveMonthsStaff();
+            StaffInvitation invitation = invitationToDohyun(staff);
+
+            assertPermissionDenied(() -> invitation.cancel(staff, PLANNER, INVITED_AT.plusSeconds(1)),
+                    OrganizerErrorCode.OWNER_ONLY_ACTION);
+            assertThat(invitation.expiresAt()).isEqualTo(EXPIRES_AT);
+        }
+
+        @Test
+        @DisplayName("이미 답했거나 유효 기간이 지난 초대는 취소하지 못한다")
+        void rejectsAnsweredOrExpired() {
+            OrganizerStaff staff = twelveMonthsStaff();
+            StaffInvitation answered = invitationToDohyun(staff);
+            answered.decline(DOHYUN, DOHYUN_EMAIL, INVITED_AT.plusSeconds(60));
+
+            assertRejected(() -> answered.cancel(staff, JUNGHOON, INVITED_AT.plusSeconds(120)),
+                    OrganizerErrorCode.STAFF_INVITATION_ALREADY_ANSWERED);
+            assertRejected(() -> invitationToDohyun(staff).cancel(staff, JUNGHOON, EXPIRES_AT),
+                    OrganizerErrorCode.STAFF_INVITATION_EXPIRED);
+        }
+    }
+
+    @Nested
     @DisplayName("보내기")
     class Issue {
 

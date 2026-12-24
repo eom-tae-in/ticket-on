@@ -4,6 +4,7 @@ import static com.ticketon.api.organizer.OrganizerApplicationUnderReviewResponse
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.ticketon.application.organizer.port.in.InviteOperatorResult;
+import com.ticketon.application.organizer.port.in.StaffListResult;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.OffsetDateTime;
 
@@ -34,5 +35,10 @@ public record StaffInvitationResponse(
     static StaffInvitationResponse from(InviteOperatorResult result) {
         return new StaffInvitationResponse(result.invitationId(), result.inviteeEmail(), koreanTime(result.invitedAt()),
                 koreanTime(result.expiresAt()));
+    }
+
+    static StaffInvitationResponse from(StaffListResult.Invitation invitation) {
+        return new StaffInvitationResponse(invitation.invitationId(), invitation.inviteeEmail(),
+                koreanTime(invitation.invitedAt()), koreanTime(invitation.expiresAt()));
     }
 }

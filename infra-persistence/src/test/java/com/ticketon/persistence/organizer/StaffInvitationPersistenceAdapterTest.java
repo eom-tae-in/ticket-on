@@ -264,6 +264,31 @@ class StaffInvitationPersistenceAdapterTest {
     }
 
     @Test
+    @DisplayName("취소하면 유효 기간의 끝만 바뀌고, 그 사이 받은 사람이 먼저 답했으면 409 STAFF_INVITATION_ALREADY_ANSWERED다")
+    void savesCancellation() {
+        long id = adapter.add(invitation("dohyun@example.com", INVITED_AT)).id().orElseThrow();
+        Instant cancelledAt = INVITED_AT.plusSeconds(60);
+        StaffInvitation invitation = adapter.findById(id).orElseThrow();
+        invitation.cancel(twelveMonthsStaff, junghoon, cancelledAt);
+
+        adapter.saveCancellation(invitation);
+
+        StaffInvitation found = adapter.findById(id).orElseThrow();
+        assertThat(found.expiresAt()).isEqualTo(cancelledAt);
+        assertThat(found.status()).isEqualTo(StaffInvitationStatus.PENDING);
+
+        long answeredId = adapter.add(invitation("second@example.com", INVITED_AT)).id().orElseThrow();
+        StaffInvitation answered = adapter.findById(answeredId).orElseThrow();
+        StaffInvitation staleCancellation = adapter.findById(answeredId).orElseThrow();
+        answered.decline(dohyun, EmailAddress.of("second@example.com"), cancelledAt);
+        adapter.saveAnswer(answered);
+        staleCancellation.cancel(twelveMonthsStaff, junghoon, cancelledAt);
+
+        assertConflict(() -> adapter.saveCancellation(staleCancellation),
+                OrganizerErrorCode.STAFF_INVITATION_ALREADY_ANSWERED);
+    }
+
+    @Test
     @DisplayName("그 사이 다른 요청이 먼저 다시 보냈으면 409 STAFF_INVITATION_ALREADY_PENDING, 먼저 답했으면 409 STAFF_INVITATION_ALREADY_ANSWERED다")
     void rejectsReinvitationLosingRace() {
         long id = adapter.add(invitation("dohyun@example.com", INVITED_AT)).id().orElseThrow();

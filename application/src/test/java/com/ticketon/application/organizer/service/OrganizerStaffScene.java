@@ -103,6 +103,11 @@ final class OrganizerStaffScene {
                 staffRepository, invitationRepository, staffAccountRepository, sendNotificationUseCase, WEB_ADDRESS, clock);
     }
 
+    CancelStaffInvitationService cancelStaffInvitationService() {
+        return new CancelStaffInvitationService(checkStaffPermissionService, recordStaffOperationService, staffRepository,
+                invitationRepository, clock);
+    }
+
     AcceptStaffInvitationService acceptStaffInvitationService() {
         return new AcceptStaffInvitationService(staffAccountRepository, invitationRepository, organizerRepository,
                 staffRepository, checkStaffPermissionService, recordStaffOperationService, clock);

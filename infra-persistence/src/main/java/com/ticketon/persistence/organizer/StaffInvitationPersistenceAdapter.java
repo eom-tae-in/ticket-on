@@ -33,7 +33,7 @@ import org.springframework.stereotype.Component;
  * — 표에서 아직 답을 기다리고 유효 기간이 지나 있을 때만 바꾼다.
  *
  * <h2>잠금 순서</h2>
- * 수락은 초대 줄 → 소속 줄 넣기 순서로만 잠근다. 거절 · 다시 보내기는 초대 줄 하나만, 내보내기 · 나가기는 소속 줄 하나만 잠그고, 소속 줄을
+ * 수락은 초대 줄 → 소속 줄 넣기 순서로만 잠근다. 거절 · 다시 보내기 · 취소는 초대 줄 하나만, 내보내기 · 나가기는 소속 줄 하나만 잠그고, 소속 줄을
  * 잡은 채 초대 줄을 잠그는 흐름은 없으므로 서로 교착하지 않는다.
  * <p>
  * 이메일의 대소문자는 운영진 로그인(V5)과 같이 SQL의 {@code lower()}로 맞춘 칸으로 비교한다.
@@ -117,6 +117,22 @@ public class StaffInvitationPersistenceAdapter implements StaffInvitationReposit
                 .execute();
         if (updated == 0) {
             throw lostReinvitationRace(id);
+        }
+    }
+
+    @Override
+    public void saveCancellation(StaffInvitation cancelledInvitation) {
+        long id = idOf(cancelledInvitation);
+        OffsetDateTime cancelledAt = toDatabaseTime(cancelledInvitation.expiresAt());
+        int updated = dsl.update(STAFF_INVITATION)
+                .set(STAFF_INVITATION.EXPIRES_AT, cancelledAt)
+                .where(STAFF_INVITATION.ID.eq(id))
+                .and(STAFF_INVITATION.STATUS.eq(StaffInvitationStatus.PENDING.name()))
+                .and(STAFF_INVITATION.EXPIRES_AT.gt(cancelledAt))
+                .execute();
+        if (updated == 0) {
+            throw new ConflictException(OrganizerErrorCode.STAFF_INVITATION_ALREADY_ANSWERED,
+                    "취소 경합 — 초대 " + id + "에 다른 요청이 먼저 답함");
         }
     }
 

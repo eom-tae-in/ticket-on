@@ -808,6 +808,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/staff-invitations/{invitationId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 운영자 초대 취소
+         * @description 소유자가 답을 기다리는 초대를 취소한다. 받은 사람의 받은 초대에서 사라지고(메일은 가지 않는다), 같은 이메일로 바로 다시 초대할 수 있다. 운영자가 취소하면 403 OWNER_ONLY_ACTION, 없는 초대이거나 다른 주최자의 초대면 404 STAFF_INVITATION_NOT_FOUND, 이미 답했으면 409 STAFF_INVITATION_ALREADY_ANSWERED, 유효 기간이 지났거나 이미 취소했으면 409 STAFF_INVITATION_EXPIRED. 운영진 조작 기록에 남는다.
+         */
+        post: operations["cancelInvitation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/settlement-account-change-requests": {
         parameters: {
             query?: never;
@@ -3085,7 +3105,7 @@ export interface paths {
         };
         /**
          * 운영진 목록
-         * @description 그 주최자의 지금 운영진(소유자 · 운영자)을 닉네임 · 역할 · 소속 일시와 함께 돌려준다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(나갔거나 내보내졌으면, 없는 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE.
+         * @description 그 주최자의 지금 운영진(소유자 · 운영자)을 닉네임 · 역할 · 소속 일시와 함께 돌려준다. 운영진 누구나 본다. 운영진의 이메일과 답을 기다리는 초대는 소유자가 볼 때만 담긴다. 그 주최자에 지금 소속된 운영진이 아니면(나갔거나 내보내졌으면, 없는 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE.
          */
         get: operations["staff"];
         put?: never;
@@ -8159,6 +8179,8 @@ export interface components {
         StaffListResponse: {
             /** @description 지금 운영진 — 소유자가 먼저, 나머지는 지금 역할로 소속된 순서. 나간 사람은 빠진다 */
             members: components["schemas"]["StaffMember"][];
+            /** @description 답을 기다리는 초대 — 먼저 보낸 것부터. 소유자가 볼 때만 담기고 운영자에게는 늘 빈 목록이다. 유효 기간이 지났거나 취소한 초대는 빠진다 */
+            invitations: components["schemas"]["StaffInvitationResponse"][];
         };
         /** @description 운영진 한 사람 */
         StaffMember: {
@@ -8173,6 +8195,11 @@ export interface components {
              * @example 푸른바람
              */
             nickname: string;
+            /**
+             * @description 운영진 로그인 이메일 — 소유자가 볼 때만 있고, 운영자에게는 null
+             * @example wind@example.com
+             */
+            email?: string | null;
             /**
              * @description 그 주최자에서의 역할
              * @enum {string}
@@ -16108,6 +16135,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StaffInvitationResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancelInvitation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitationId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

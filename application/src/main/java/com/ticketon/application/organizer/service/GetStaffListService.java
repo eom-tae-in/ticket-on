@@ -8,11 +8,16 @@ import com.ticketon.application.organizer.port.in.StaffListResult;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.StaffListQueryPort;
 import com.ticketon.domain.organizer.StaffAction;
+import com.ticketon.domain.organizer.StaffRole;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 운영진 목록 조회 — 그 주최자의 운영진인지 확인한 뒤, 읽기 전용이라 도메인을 거치지 않고 조회 포트가 돌려준 칸을 옮긴다. 보기만 하므로
+ * 운영진 목록 조회 — 그 주최자의 운영진인지 확인한 뒤, 읽기 전용이라 도메인을 거치지 않고 조회 포트가 돌려준 칸을 옮긴다. 이메일과 답을 기다리는
+ * 초대는 소유자에게만 담는다. 보기만 하므로
  * 조작 기록을 남기지 않는다.
  */
 @Service
@@ -20,11 +25,13 @@ public class GetStaffListService implements GetStaffListUseCase {
 
     private final CheckStaffPermissionUseCase checkStaffPermissionUseCase;
     private final StaffListQueryPort staffListQueryPort;
+    private final Clock clock;
 
     public GetStaffListService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
-            StaffListQueryPort staffListQueryPort) {
+            StaffListQueryPort staffListQueryPort, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.staffListQueryPort = staffListQueryPort;
+        this.clock = clock;
     }
 
     @Override
@@ -32,9 +39,22 @@ public class GetStaffListService implements GetStaffListUseCase {
     public StaffListResult getStaffList(GetStaffListQuery query) {
         StaffPermissionResult permission = checkStaffPermissionUseCase.check(
                 new CheckStaffPermissionQuery(query.actingStaff(), StaffAction.VIEW_STAFF));
-        return new StaffListResult(staffListQueryPort.currentStaffOf(permission.organizerId()).stream()
-                .map(member -> new StaffListResult.Member(member.staffAccountId(), member.nickname(), member.role(),
-                        member.since()))
-                .toList());
+        boolean owner = permission.role() == StaffRole.OWNER;
+        return new StaffListResult(membersOf(permission.organizerId(), owner),
+                owner ? invitationsOf(permission.organizerId()) : List.of());
+    }
+
+    private List<StaffListResult.Member> membersOf(long organizerId, boolean owner) {
+        return staffListQueryPort.currentStaffOf(organizerId).stream()
+                .map(member -> new StaffListResult.Member(member.staffAccountId(), member.nickname(),
+                        owner ? Optional.of(member.email()) : Optional.empty(), member.role(), member.since()))
+                .toList();
+    }
+
+    private List<StaffListResult.Invitation> invitationsOf(long organizerId) {
+        return staffListQueryPort.awaitingInvitationsOf(organizerId, clock.instant()).stream()
+                .map(invitation -> new StaffListResult.Invitation(invitation.invitationId(), invitation.inviteeEmail(),
+                        invitation.invitedAt(), invitation.expiresAt()))
+                .toList();
     }
 }
