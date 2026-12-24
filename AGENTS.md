@@ -37,6 +37,7 @@ docker compose up -d                 # 로컬 PostgreSQL 18
 ./gradlew :app-api:bootRun           # API 서버 (http://localhost:8080, 명세 /v3/api-docs)
 cd web && npm run dev                # 화면 (http://localhost:3000)
 cd web && npm run api:types          # 서버 명세 → 화면 타입 (서버 실행 중일 때)
+cd web && npm run e2e                # 주최자 신청부터 QR까지 실제 브라우저로 도는 테스트 (web/e2e/README.md)
 ```
 
 ## 일하는 방식

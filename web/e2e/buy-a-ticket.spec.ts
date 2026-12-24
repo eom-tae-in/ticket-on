@@ -1,0 +1,211 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { FIRST_ADMIN } from "./support/environment";
+import { linkInLastMail } from "./support/mail";
+import { readQr } from "./support/qr";
+
+const PASSWORD = "ticketon1234";
+const DESKTOP = { width: 1440, height: 900 };
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+/** 같은 데이터베이스에서 여러 번 돌려도 이름과 이메일이 겹치지 않게 한다 */
+const run = Date.now().toString(36);
+const organizer = { name: "박정훈", email: `junghoon-${run}@example.com`, nickname: `정훈${run}` };
+const audience = { name: "한서윤", email: `seoyun-${run}@example.com`, phoneNumber: `010${String(Date.now()).slice(-8)}` };
+const organizerName = `극단 새벽 ${run}`;
+const eventTitle = `열두 번째 달 ${run}`;
+
+test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나눈다", async ({ browser }) => {
+  const organizerPage = await open(browser, { viewport: DESKTOP });
+
+  await test.step("주최자가 가입하고 단체를 신청한다", async () => {
+    await signUpStaff(organizerPage);
+    await applyForOrganizer(organizerPage);
+  });
+
+  await test.step("관리자가 신청을 승인한다", async () => {
+    await approveOrganizer(await open(browser, { viewport: DESKTOP }));
+  });
+
+  await test.step("주최자가 행사를 만들어 판매를 시작한다", async () => {
+    await organizerPage.goto("/organizer");
+    await createEvent(organizerPage);
+  });
+
+  const audiencePage = await open(browser, PHONE);
+  await test.step("관객이 행사를 찾아 예매를 누르고, 가입한 뒤 그 행사로 돌아온다", async () => {
+    await audiencePage.goto("/");
+    await audiencePage.getByRole("link", { name: eventTitle }).click();
+    await audiencePage.getByRole("link", { name: "예매하기" }).click();
+    await signUpAudienceAndLogIn(audiencePage);
+    await expect(audiencePage.getByRole("heading", { name: "회차 선택" })).toBeVisible();
+    await expect(audiencePage.getByText(eventTitle)).toBeVisible();
+  });
+
+  await test.step("관객이 두 자리를 골라 결제한다", async () => {
+    await chooseTwoSeats(audiencePage);
+    await pay(audiencePage);
+  });
+
+  await test.step("관객이 티켓의 QR을 연다", async () => {
+    await audiencePage.getByRole("link", { name: "티켓 보기" }).click();
+    await expect(audiencePage.getByText("2장 중 1번째")).toBeVisible();
+  });
+
+  await test.step("친구가 로그인하지 않고 공유 링크로 같은 QR을 연다", async () => {
+    const qrKey = await readQr(audiencePage.getByRole("img", { name: /QR/ }).first());
+    const friendPage = await open(browser, PHONE);
+    await friendPage.goto(`/t/${qrKey}`);
+    await expect(friendPage.getByText(eventTitle)).toBeVisible();
+    expect(await readQr(friendPage.getByRole("img", { name: /QR/ }))).toBe(qrKey);
+  });
+
+  await test.step("주최자의 내 행사에 두 장이 팔린 것으로 보인다", async () => {
+    await organizerPage.goto("/organizer");
+    await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("2 / 100");
+  });
+});
+
+/** 사람마다 브라우저를 따로 연다 — 로그인이 섞이지 않는다 */
+async function open(browser: Browser, options: Parameters<Browser["newContext"]>[0]): Promise<Page> {
+  return (await browser.newContext(options)).newPage();
+}
+
+async function signUpStaff(page: Page) {
+  await page.goto("/organizer/signup");
+  await page.getByRole("textbox", { name: "이름", exact: true }).fill(organizer.name);
+  await page.getByRole("textbox", { name: "닉네임" }).fill(organizer.nickname);
+  await page.getByRole("textbox", { name: "이메일" }).fill(organizer.email);
+  await page.getByRole("textbox", { name: "비밀번호" }).fill(PASSWORD);
+  await page.getByRole("button", { name: "가입하기" }).click();
+  await expect(page.getByText("인증 메일을 보냈습니다")).toBeVisible();
+
+  await page.goto(await linkInLastMail(organizer.email, "/organizer/verify-email"));
+  await expect(page.getByText("이메일 인증이 끝났습니다")).toBeVisible();
+  await page.getByRole("link", { name: "로그인" }).click();
+  await logIn(page, organizer.email, PASSWORD);
+}
+
+async function logIn(page: Page, email: string, password: string) {
+  await page.getByRole("textbox", { name: "이메일" }).fill(email);
+  await page.getByRole("textbox", { name: "비밀번호" }).fill(password);
+  await page.getByRole("button", { name: "로그인", exact: true }).click();
+}
+
+async function applyForOrganizer(page: Page) {
+  await page.getByRole("link", { name: "신청서 쓰기" }).click();
+  await page.getByRole("textbox", { name: "단체명" }).fill(organizerName);
+  await page.getByRole("textbox", { name: "담당자 연락처" }).fill("02-1234-5678");
+  await page.getByRole("textbox", { name: "이메일" }).fill(organizer.email);
+  await page.getByRole("textbox", { name: "지난 행사 또는 계획" }).fill("해마다 겨울에 정기공연을 합니다.");
+  await page.getByLabel("정산 은행").selectOption({ index: 1 });
+  await page.getByRole("textbox", { name: "계좌번호" }).fill("1234567890");
+  await page.getByRole("textbox", { name: "예금주" }).fill(organizer.name);
+  await page.getByRole("button", { name: "신청하기" }).click();
+  await expect(page.getByText("심사 중입니다")).toBeVisible();
+}
+
+async function approveOrganizer(page: Page) {
+  await page.goto("/admin");
+  await logIn(page, FIRST_ADMIN.email, FIRST_ADMIN.password);
+  await page.getByRole("link", { name: organizerName }).click();
+  await expect(page.getByRole("heading", { name: organizerName })).toBeVisible();
+  for (const checkbox of await page.getByRole("checkbox").all()) {
+    await checkbox.check();
+  }
+  await page.getByRole("button", { name: "승인", exact: true }).click();
+  await expect(page.getByText(`${organizerName}을(를) 승인했습니다`)).toBeVisible();
+}
+
+async function createEvent(page: Page) {
+  const next = (step: string) => page.getByRole("button", { name: `다음: ${step}` }).click();
+
+  await page.getByRole("link", { name: "행사 만들기" }).click();
+  await page.getByRole("textbox", { name: "제목" }).fill(eventTitle);
+  await page.getByLabel("카테고리").selectOption("연극");
+  await page.getByRole("textbox", { name: "공연장 이름" }).fill("새벽 소극장");
+  await page.getByRole("textbox", { name: "주소", exact: true }).fill("서울특별시 종로구 대학로 1");
+  await page.getByRole("textbox", { name: "소개" }).fill("열두 달을 함께 건너온 사람들의 이야기입니다.");
+  await page.getByLabel("포스터 파일").setInputFiles({ name: "poster.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await page.getByRole("button", { name: "자르기" }).click();
+  await next("회차");
+
+  await page.getByText("회차형", { exact: true }).click();
+  await page.getByRole("button", { name: "회차 추가" }).click();
+  const sessionDialog = page.getByRole("dialog", { name: "회차 추가" });
+  await sessionDialog.getByLabel("날짜").fill(daysFromToday(30));
+  await sessionDialog.getByLabel("시작").fill("19:30");
+  await sessionDialog.getByRole("button", { name: "추가하기" }).click();
+  await expect(page.getByRole("table", { name: "회차 목록" })).toContainText("19:30");
+  await next("좌석·구역");
+
+  await page.getByRole("button", { name: "블록 추가" }).click();
+  await page.getByRole("dialog", { name: "블록 추가" }).getByRole("button", { name: "추가하기" }).click();
+  await page.getByRole("button", { name: "구역 추가" }).click();
+  const zoneDialog = page.getByRole("dialog", { name: "구역 추가" });
+  await zoneDialog.getByLabel("이름").fill("R석");
+  await zoneDialog.getByLabel("기본가 (원)").fill("30000");
+  await zoneDialog.getByRole("button", { name: "추가하기" }).click();
+  await page.getByRole("button", { name: /^블록 1 블록/ }).click();
+  await page.getByRole("button", { name: "좌석 모두 고르기" }).click();
+  await page.getByRole("radio", { name: "R석" }).click();
+  await expect(page.getByRole("region", { name: "구역", exact: true })).toContainText("판매할 자리100석");
+  await next("가격·할인");
+  await expect(page.getByLabel("R석 기본가 (원)")).toHaveValue("30,000");
+  await next("판매 설정");
+  await expect(page.getByRole("heading", { name: "판매 설정" })).toBeVisible();
+  await next("입구·검표");
+  await page.getByRole("button", { name: "입구 추가" }).click();
+  const entranceDialog = page.getByRole("dialog", { name: "입구 추가" });
+  await entranceDialog.getByLabel("입구 이름").fill("정문");
+  await entranceDialog.getByRole("button", { name: "추가하기" }).click();
+  await expect(page.getByText("정문", { exact: true })).toBeVisible();
+  await next("검토");
+
+  await expect(page.getByText("빠진 것이 없습니다")).toBeVisible();
+  await page.getByRole("button", { name: "판매 시작", exact: true }).click();
+  await page.getByRole("button", { name: "판매 시작하기" }).click();
+  await expect(page.getByRole("row", { name: eventTitle })).toContainText("판매 중");
+}
+
+async function signUpAudienceAndLogIn(page: Page) {
+  await page.getByRole("link", { name: "회원가입" }).click();
+  await page.getByRole("textbox", { name: "이름" }).fill(audience.name);
+  await page.getByRole("textbox", { name: "생년월일" }).fill("19980402");
+  await page.getByRole("textbox", { name: "휴대폰" }).fill(audience.phoneNumber);
+  await page.getByRole("textbox", { name: "이메일" }).fill(audience.email);
+  await page.getByRole("textbox", { name: "비밀번호" }).fill(PASSWORD);
+  await page.getByRole("checkbox", { name: "필수 항목 모두 동의" }).check();
+  await page.getByRole("button", { name: "가입하기" }).click();
+  await expect(page.getByText("인증 메일을 보냈습니다")).toBeVisible();
+
+  await page.goto(await linkInLastMail(audience.email, "/verify-email"));
+  await expect(page.getByText("이메일 인증이 끝났습니다")).toBeVisible();
+  await page.getByRole("link", { name: "로그인" }).click();
+  await logIn(page, audience.email, PASSWORD);
+}
+
+async function chooseTwoSeats(page: Page) {
+  await page.getByRole("radio", { name: /19:30/ }).check();
+  await page.getByRole("button", { name: "좌석 선택" }).click();
+  const seatMap = page.getByRole("group", { name: /^좌석 배치도/ });
+  await seatMap.getByRole("button", { name: /R석/ }).first().press("Enter");
+  await expect(page.getByText("선택한 좌석 1석")).toBeVisible();
+  await seatMap.getByRole("button", { name: /R석/, pressed: false }).first().press("Enter");
+  await expect(page.getByText("선택한 좌석 2석")).toBeVisible();
+  await page.getByRole("link", { name: "다음 (2석)" }).click();
+}
+
+/** 결제창은 가짜 결제 서버(tools/fake-toss)가 대신한다 */
+async function pay(page: Page) {
+  await expect(page.getByRole("heading", { name: "예매자 정보" })).toBeVisible();
+  for (const consent of await page.getByRole("checkbox").all()) {
+    await consent.check();
+  }
+  await page.getByRole("button", { name: "60,000원 결제하기" }).click();
+  await page.getByRole("button", { name: "승인", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "예매가 완료되었습니다" })).toBeVisible();
+}
+
+function daysFromToday(days: number): string {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
+}
