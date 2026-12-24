@@ -10,6 +10,7 @@ import com.ticketon.domain.organizer.OrganizerNameChange;
 import com.ticketon.domain.organizer.RejectionReason;
 import com.ticketon.domain.pricing.Money;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -265,6 +266,23 @@ public final class AdminOperationRecord {
     public static AdminOperationRecord eventChangeRejected(AccountRef admin, long requestId, String target, RejectionReason reason,
             Instant rejectedAt) {
         return of(admin, AdminOperationKind.REJECT_EVENT_CHANGE, requestId, "변경 반려 — " + target, reason.text(), rejectedAt);
+    }
+
+    /**
+     * 정산 완료 기록.
+     *
+     * @param target  어느 주최자의 어느 행사인지
+     * @param balance 정산액. 마이너스면 미수금으로 남긴 돈이다
+     */
+    public static AdminOperationRecord settlementCompleted(AccountRef admin, long eventId, String target, long balance, Instant completedAt) {
+        return of(admin, AdminOperationKind.COMPLETE_SETTLEMENT, eventId, "정산 완료 — %s · %,d원".formatted(target, balance), null, completedAt);
+    }
+
+    /** 미수금 납부 확인 기록. */
+    public static AdminOperationRecord receivablePaymentConfirmed(AccountRef admin, long receivableId, String target, Money amount,
+            LocalDate paidOn, Instant confirmedAt) {
+        return of(admin, AdminOperationKind.CONFIRM_RECEIVABLE_PAYMENT, receivableId,
+                "미수금 납부 확인 — %s · %,d원 · 입금일 %s".formatted(target, amount.won(), paidOn), null, confirmedAt);
     }
 
     /** 조작한 관리자. */

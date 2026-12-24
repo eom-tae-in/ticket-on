@@ -60,7 +60,13 @@ public enum AdminOperationKind {
     APPROVE_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST),
 
     /** 연기 · 장소 변경 반려 — 사유를 남긴다. 일정과 장소는 그대로다. 대상은 반려한 신청이다. */
-    REJECT_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST);
+    REJECT_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST),
+
+    /** 정산 완료 처리 — 대상은 행사다(docs/11 "정산 완료 처리는 관리자가 수동으로"). */
+    COMPLETE_SETTLEMENT(AdminOperationTargetKind.EVENT),
+
+    /** 미수금 납부 확인(docs/11 "정산액이 마이너스인 경우"). */
+    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE);
 
     private final AdminOperationTargetKind targetKind;
 
