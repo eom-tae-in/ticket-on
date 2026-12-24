@@ -5,6 +5,7 @@ import com.ticketon.application.booking.port.in.GetTicketQrUseCase;
 import com.ticketon.application.booking.port.in.TicketQrResult;
 import com.ticketon.application.booking.port.in.TicketQrResult.TicketQr;
 import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.checkin.port.out.EntryRecordRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.error.ConflictException;
@@ -25,12 +26,15 @@ public class GetTicketQrService implements GetTicketQrUseCase {
 
     private final TicketRepository ticketRepository;
     private final BookingRepository bookingRepository;
+    private final EntryRecordRepository entryRecordRepository;
     private final EventForSaleReader eventForSaleReader;
     private final Clock clock;
 
-    GetTicketQrService(TicketRepository ticketRepository, BookingRepository bookingRepository, EventForSaleReader eventForSaleReader, Clock clock) {
+    GetTicketQrService(TicketRepository ticketRepository, BookingRepository bookingRepository, EntryRecordRepository entryRecordRepository,
+            EventForSaleReader eventForSaleReader, Clock clock) {
         this.ticketRepository = ticketRepository;
         this.bookingRepository = bookingRepository;
+        this.entryRecordRepository = entryRecordRepository;
         this.eventForSaleReader = eventForSaleReader;
         this.clock = clock;
     }
@@ -52,11 +56,13 @@ public class GetTicketQrService implements GetTicketQrUseCase {
             throw new ConflictException(TicketErrorCode.TICKET_QR_CANCELLED, detail);
         }
         Instant now = clock.instant();
-        TicketsOnSale texts = new TicketsOnSale(eventForSaleReader.read(booking.eventId()));
+        List<Ticket> ofBooking = ticketRepository.findByParent(TicketParentKind.BOOKING, opened.parent().id());
+        TicketsOnSale texts = new TicketsOnSale(eventForSaleReader.read(booking.eventId()),
+                entryRecordRepository.findEnteredSessionIds(ofBooking.stream().map(ticket -> ticket.id().orElseThrow()).toList()));
         if (texts.hasEnded(opened, now)) {
             throw new ConflictException(TicketErrorCode.TICKET_QR_ENDED, detail);
         }
-        List<TicketQr> tickets = ticketRepository.findByParent(TicketParentKind.BOOKING, opened.parent().id()).stream()
+        List<TicketQr> tickets = ofBooking.stream()
                 .filter(ticket -> texts.displayOf(ticket, now).showsQrAndShareButtons())
                 .map(ticket -> new TicketQr(ticket.id().orElseThrow(), ticket.qrKey().value(), texts.faceOf(ticket)))
                 .toList();

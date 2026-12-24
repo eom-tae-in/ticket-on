@@ -7,6 +7,7 @@ import com.ticketon.application.booking.port.in.BookingHistoryResult.TicketLine;
 import com.ticketon.application.booking.port.in.GetBookingHistoryQuery;
 import com.ticketon.application.booking.port.in.GetBookingHistoryUseCase;
 import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.checkin.port.out.EntryRecordRepository;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.booking.Booking;
@@ -20,6 +21,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
@@ -30,14 +32,17 @@ public class GetBookingHistoryService implements GetBookingHistoryUseCase {
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
+    private final EntryRecordRepository entryRecordRepository;
     private final EventForSaleReader eventForSaleReader;
     private final Clock clock;
 
     GetBookingHistoryService(BookingRepository bookingRepository, TicketRepository ticketRepository,
-            PaymentHistoryRepository paymentHistoryRepository, EventForSaleReader eventForSaleReader, Clock clock) {
+            PaymentHistoryRepository paymentHistoryRepository, EntryRecordRepository entryRecordRepository, EventForSaleReader eventForSaleReader,
+            Clock clock) {
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
+        this.entryRecordRepository = entryRecordRepository;
         this.eventForSaleReader = eventForSaleReader;
         this.clock = clock;
     }
@@ -56,8 +61,10 @@ public class GetBookingHistoryService implements GetBookingHistoryUseCase {
                 .collect(Collectors.groupingBy(Booking::eventId, LinkedHashMap::new, Collectors.toList()));
         List<EventCard> upcoming = new ArrayList<>();
         List<EventCard> past = new ArrayList<>();
+        Map<Long, Set<Long>> enteredSessionIds = entryRecordRepository
+                .findEnteredSessionIds(ticketsByBooking.values().stream().flatMap(List::stream).map(ticket -> ticket.id().orElseThrow()).toList());
         bookingsByEvent.forEach((eventId, ofEvent) -> {
-            TicketsOnSale texts = new TicketsOnSale(eventForSaleReader.read(eventId));
+            TicketsOnSale texts = new TicketsOnSale(eventForSaleReader.read(eventId), enteredSessionIds);
             List<Ticket> tickets = ofEvent.stream().flatMap(booking -> ticketsByBooking.get(booking.id().orElseThrow()).stream()).toList();
             boolean over = tickets.stream().allMatch(ticket -> ticket.isCancelled() || texts.hasEnded(ticket, now));
             (over ? past : upcoming).add(cardOf(texts, ofEvent, tickets, ticketsByBooking, now));
