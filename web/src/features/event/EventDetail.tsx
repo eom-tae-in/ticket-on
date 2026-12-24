@@ -2,13 +2,15 @@ import { Building2, Calendar, Clock, ImageOff, MapPin, MessageCircle, type Lucid
 import Image from "next/image";
 import type { ReactNode } from "react";
 import { formatDotDateWeekday } from "@/shared/lib/koreanTime";
+import { organizerPageHref } from "@/shared/organizer/publicPages";
 import { Badge } from "@/shared/ui/Badge";
+import { LinkRow } from "@/shared/ui/LinkRow";
 import { CancellationRules } from "./CancellationRules";
 import { EventActions } from "./EventActions";
 import { EVENT_TYPES } from "./eventListFilter";
 import { EventNotice } from "./EventNotice";
 import { EventPrices } from "./EventPrices";
-import { EventSection } from "./EventSection";
+import { PageSection } from "@/shared/layout/PageSection";
 import { EventSessions } from "./EventSessions";
 import { EventTopBar } from "./EventTopBar";
 import type { PublicEvent } from "@/shared/event/loadEvent";
@@ -60,20 +62,19 @@ export function EventDetail({ event }: { event: PublicEvent }) {
               </a>
             )}
           </Fact>
-          <Fact icon={Building2} name="주최자">
-            {event.organizerName}
-            {event.organizerClosed && (
-              <span className="ml-sm inline-block">
-                <Badge>활동 종료</Badge>
-              </span>
-            )}
-          </Fact>
           {event.publicContact && (
             <Fact icon={MessageCircle} name="문의">
               {event.publicContact}
             </Fact>
           )}
         </ul>
+        <LinkRow
+          href={organizerPageHref(event.organizerId)}
+          icon={Building2}
+          title={event.organizerName}
+          caption={["주최자", event.organizerPastEventCount > 0 && `지난 행사 ${event.organizerPastEventCount}개`].filter(Boolean).join(" · ")}
+          badge={event.organizerClosed && <Badge>활동 종료</Badge>}
+        />
       </div>
       {sessions.length > 0 && (
         <EventSessions
@@ -83,9 +84,9 @@ export function EventDetail({ event }: { event: PublicEvent }) {
         />
       )}
       {event.zones.length > 0 && <EventPrices event={event} />}
-      <EventSection title="소개">
+      <PageSection title="소개">
         <p className="text-body-medium whitespace-pre-line text-text-primary">{event.introduction}</p>
-      </EventSection>
+      </PageSection>
       <CancellationRules event={event} />
       <SellerInformation event={event} />
       <EventActions event={event} />

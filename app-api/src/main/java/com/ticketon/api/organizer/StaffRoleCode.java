@@ -21,7 +21,7 @@ public enum StaffRoleCode {
         this.role = role;
     }
 
-    static StaffRoleCode from(StaffRole role) {
+    public static StaffRoleCode from(StaffRole role) {
         for (StaffRoleCode code : values()) {
             if (code.role == role) {
                 return code;
