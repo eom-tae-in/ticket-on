@@ -6,6 +6,7 @@ type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경" | "QR �
 /** 처리 목록의 종류마다 보이는 이름과 묶음(Figma "처리 목록") */
 export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group: WorkGroup }> = {
   ORGANIZER_APPLICATION: { name: "주최자 신청", tone: "info", group: "주최자 신청·변경" },
+  ORGANIZER_REOPENING: { name: "다시 열기", tone: "info", group: "주최자 신청·변경" },
   OWNERSHIP_CHANGE: { name: "소유자 변경", tone: "neutral", group: "주최자 신청·변경" },
   OWNERSHIP_CLAIM: { name: "소유자 이전 신청", tone: "warning", group: "주최자 신청·변경" },
   ORGANIZER_NAME_CHANGE: { name: "주최자명 변경", tone: "neutral", group: "주최자 신청·변경" },
@@ -27,6 +28,7 @@ export const EVENT_CHANGE_TASK = "event-change";
 
 const TASKS: Partial<Record<WorkKind, string>> = {
   ORGANIZER_APPLICATION: ORGANIZER_APPLICATION_TASK,
+  ORGANIZER_REOPENING: ORGANIZER_APPLICATION_TASK,
   QR_REISSUE: QR_REISSUE_TASK,
   FORCE_MAJEURE_REVIEW: FORCE_MAJEURE_TASK,
   EVENT_CHANGE_REQUEST: EVENT_CHANGE_TASK,
