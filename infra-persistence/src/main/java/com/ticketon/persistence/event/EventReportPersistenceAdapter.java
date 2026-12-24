@@ -14,7 +14,7 @@ import org.jooq.DSLContext;
 import org.jooq.SelectSeekStep2;
 import org.springframework.stereotype.Component;
 
-/** 신고 저장소(event_report — V52) 어댑터. */
+/** 신고 저장소(event_report — V53) 어댑터. */
 @Component
 public class EventReportPersistenceAdapter implements EventReportRepository {
 

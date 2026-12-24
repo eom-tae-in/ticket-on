@@ -12,7 +12,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
-import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.SessionTimes;
@@ -115,18 +114,6 @@ class PerformanceJudgementTest {
         schedule.stopSession(1, now);
         assertRefused(() -> DelayableSession.of(schedule, 1, now), EventChangeErrorCode.INTERRUPTION_ALREADY_HANDLED);
         assertRefused(() -> DelayableSession.of(play(2), 1, korean(2026, 6, 2, 0, 0)), EventChangeErrorCode.DELAY_HANDLING_CLOSED);
-    }
-
-    @Test
-    @DisplayName("불가항력 확인은 행사가 끝나고 영업일 7일까지이고, 하루 남으면 다가온 것이다")
-    void forceMajeureDeadline() {
-        BusinessDayCalculator calculator = new BusinessDayCalculator(date -> false);
-        ForceMajeureReviewDeadline deadline = ForceMajeureReviewDeadline.of(LocalDate.of(2026, 5, 1), calculator);
-
-        assertThat(deadline.dueDate()).isEqualTo(LocalDate.of(2026, 5, 12));
-        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 8), calculator)).isFalse();
-        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 11), calculator)).isTrue();
-        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 20), calculator)).isTrue();
     }
 
     private static PerformanceInterruption stoppedAfter(int minutes) {

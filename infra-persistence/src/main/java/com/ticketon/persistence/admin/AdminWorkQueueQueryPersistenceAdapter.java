@@ -14,6 +14,7 @@ import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_RECEIVABLE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CLAIM;
 import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST;
@@ -47,6 +48,7 @@ import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
 import com.ticketon.domain.organizer.OwnershipChangeMethod;
 import com.ticketon.domain.organizer.OwnershipClaimStatus;
+import com.ticketon.domain.settlement.ReceivableStatus;
 import com.ticketon.domain.ticket.QrReissueStatus;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
@@ -80,9 +82,9 @@ import org.springframework.stereotype.Component;
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
  *   <li>연기 · 장소 변경 승인 — 변경 신청 표(event_change_request — V50)의 기다리는 줄. 제목은 "행사 이름 · 연기"이고 접수 일시는 신청 일시다. 연기는 그
  *       회차, 장소 변경은 취소하지 않은 회차의 지금 날짜를 함께 읽는다.</li>
- *   <li>신고 — 신고 표(event_report — V52)의 기다리는 줄을 행사마다 묶는다. 제목은 "행사 이름 · 신고 2건"이고 접수 일시는 먼저 받은 것이다. 취소하지 않은
+ *   <li>신고 — 신고 표(event_report — V53)의 기다리는 줄을 행사마다 묶는다. 제목은 "행사 이름 · 신고 2건"이고 접수 일시는 먼저 받은 것이다. 취소하지 않은
  *       회차의 날짜를 함께 읽는다.</li>
- *   <li>수정 요청 — 수정 요청 표(event_correction_request — V52)의 끝나지 않은 줄. 제목은 "행사 이름 · 소개 수정 완료"다. 아직 고치지 않은 요청은 기한을
+ *   <li>수정 요청 — 수정 요청 표(event_correction_request — V53)의 끝나지 않은 줄. 제목은 "행사 이름 · 소개 수정 완료"다. 아직 고치지 않은 요청은 기한을
  *       함께 읽고 접수 일시는 요청한 일시다. 페이지를 내린 행사면 담지 않는다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
@@ -105,7 +107,8 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
                         unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
-                        pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections())
+                        pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections(),
+                        openReceivables())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -235,6 +238,16 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                             (fixed ? correction.getFixedAt() : correction.getRequestedAt()).toInstant(),
                             fixed ? List.of() : List.of(correction.getDueDate()));
                 });
+    }
+
+    private List<PendingAdminWork> openReceivables() {
+        return dsl.select(ORGANIZER_RECEIVABLE.ID, ORGANIZER.NAME, EVENT.TITLE, ORGANIZER_RECEIVABLE.ARISEN_AT)
+                .from(ORGANIZER_RECEIVABLE)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_RECEIVABLE.ORGANIZER_ID))
+                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_RECEIVABLE.EVENT_ID))
+                .where(ORGANIZER_RECEIVABLE.STATUS.eq(ReceivableStatus.OPEN.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.RECEIVABLE_PAYMENT, row.value1(), row.value2() + " · " + row.value3(),
+                        row.value4().toInstant()));
     }
 
     private List<PendingAdminWork> unconfirmedOwnershipChanges() {

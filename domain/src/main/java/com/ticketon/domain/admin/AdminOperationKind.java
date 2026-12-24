@@ -75,7 +75,13 @@ public enum AdminOperationKind {
     TAKE_DOWN_EVENT_PAGE(AdminOperationTargetKind.EVENT),
 
     /** 행사 페이지 다시 올리기. */
-    RESTORE_EVENT_PAGE(AdminOperationTargetKind.EVENT);
+    RESTORE_EVENT_PAGE(AdminOperationTargetKind.EVENT),
+
+    /** 정산 완료 처리 — 대상은 행사다(docs/11 "정산 완료 처리는 관리자가 수동으로"). */
+    COMPLETE_SETTLEMENT(AdminOperationTargetKind.EVENT),
+
+    /** 미수금 납부 확인(docs/11 "정산액이 마이너스인 경우"). */
+    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE);
 
     private final AdminOperationTargetKind targetKind;
 
