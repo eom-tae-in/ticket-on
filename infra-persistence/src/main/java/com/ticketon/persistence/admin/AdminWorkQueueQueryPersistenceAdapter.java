@@ -11,6 +11,7 @@ import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_RECEIVABLE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CLAIM;
 import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST;
@@ -37,6 +38,7 @@ import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
 import com.ticketon.domain.organizer.OwnershipChangeMethod;
 import com.ticketon.domain.organizer.OwnershipClaimStatus;
+import com.ticketon.domain.settlement.ReceivableStatus;
 import com.ticketon.domain.ticket.QrReissueStatus;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
@@ -90,7 +92,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
                         unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
-                        pendingForceMajeureReviews(), pendingEventChangeRequests())
+                        pendingForceMajeureReviews(), pendingEventChangeRequests(), openReceivables())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -183,6 +185,16 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .where(EVENT_CHANGE_REQUEST.STATUS.eq(EventChangeRequestStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.EVENT_CHANGE_REQUEST, row.value1(),
                         row.value2() + " · " + EventChangeRequestKind.valueOf(row.value3()).label(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> openReceivables() {
+        return dsl.select(ORGANIZER_RECEIVABLE.ID, ORGANIZER.NAME, EVENT.TITLE, ORGANIZER_RECEIVABLE.ARISEN_AT)
+                .from(ORGANIZER_RECEIVABLE)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_RECEIVABLE.ORGANIZER_ID))
+                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_RECEIVABLE.EVENT_ID))
+                .where(ORGANIZER_RECEIVABLE.STATUS.eq(ReceivableStatus.OPEN.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.RECEIVABLE_PAYMENT, row.value1(), row.value2() + " · " + row.value3(),
+                        row.value4().toInstant()));
     }
 
     private List<PendingAdminWork> unconfirmedOwnershipChanges() {

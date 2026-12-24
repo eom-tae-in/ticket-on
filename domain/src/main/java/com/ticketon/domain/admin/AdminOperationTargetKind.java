@@ -32,5 +32,11 @@ public enum AdminOperationTargetKind {
     ORGANIZER_CANCELLATION,
 
     /** 연기 · 장소 변경 신청 — 운영진이 낸 신청 한 건. */
-    EVENT_CHANGE_REQUEST
+    EVENT_CHANGE_REQUEST,
+
+    /** 행사. */
+    EVENT,
+
+    /** 주최자 미수금. */
+    ORGANIZER_RECEIVABLE
 }

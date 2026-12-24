@@ -34,6 +34,7 @@ type EventPart =
   | "entrances"
   | "checkin-account"
   | "entry-status"
+  | "settlement"
   | "today-entrances"
   | "sales-start"
   | "preview"
