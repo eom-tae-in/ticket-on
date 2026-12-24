@@ -2412,6 +2412,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/account/withdrawal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 탈퇴할 수 있는지
+         * @description 공연 전 티켓 수를 돌려준다. 0이 아니면 탈퇴할 수 없다. 로그인하지 않았으면 401.
+         */
+        get: operations["check"];
+        put?: never;
+        /**
+         * 회원 탈퇴
+         * @description 이름 · 이메일 · 전화번호 · 생년월일과 알림함 · 수신 설정 · 카카오와 구글 연결 · 오픈 알림 신청을 바로 지우고 모든 기기에서 로그아웃한다. 예매와 결제 기록은 누구의 것인지 알 수 없는 채로 5년 남는다. 이용 정지 중에도 탈퇴할 수 있지만 그 번호로는 다시 가입할 수 없다. 공연 전 티켓이 있으면 409 AUDIENCE_HAS_UPCOMING_TICKETS, 결제가 끝나지 않은 예매가 있으면 409 AUDIENCE_PAYMENT_IN_PROGRESS, 이미 탈퇴했으면 409 AUDIENCE_WITHDRAWN.
+         */
+        post: operations["withdraw_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/account/oauth-links/{provider}": {
         parameters: {
             query?: never;
@@ -4891,7 +4915,7 @@ export interface paths {
          * 신청 취소
          * @description 승인 전에만 거둔다. 이미 처리했거나 거뒀으면 409 CHANGE_REQUEST_ALREADY_CLOSED, 이 행사의 신청이 아니면 404 CHANGE_REQUEST_NOT_FOUND. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        delete: operations["withdraw_1"];
+        delete: operations["withdraw_2"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12158,6 +12182,15 @@ export interface components {
             /** @description 연결된 카카오·구글 — 카카오, 구글 순서. 연결이 없으면 빈 목록 */
             linkedOAuthProviders: ("KAKAO" | "GOOGLE")[];
         };
+        /** @description 회원 탈퇴를 할 수 있는지 */
+        AudienceWithdrawalResponse: {
+            /**
+             * Format: int32
+             * @description 공연 전 티켓 수. 0이 아니면 탈퇴할 수 없다
+             * @example 3
+             */
+            upcomingTicketCount: number;
+        };
         /** @description 처리 목록의 요청 하나 */
         AdminWorkItem: {
             /**
@@ -13701,8 +13734,8 @@ export interface components {
              * @description 받은 시각
              */
             receivedAt: string;
-            /** @description 신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다 */
-            reporterEmail: string;
+            /** @description 신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다. 탈퇴했으면 없다 */
+            reporterEmail?: string | null;
         };
         /** @description 신고 처리 화면 */
         EventReportsReviewResponse: {
@@ -25671,6 +25704,152 @@ export interface operations {
             };
         };
     };
+    check: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AudienceWithdrawalResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    withdraw_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     startLink: {
         parameters: {
             query?: never;
@@ -35539,7 +35718,7 @@ export interface operations {
             };
         };
     };
-    withdraw_1: {
+    withdraw_2: {
         parameters: {
             query?: never;
             header?: never;
