@@ -153,7 +153,10 @@ public enum StaffAction {
      * 넘기는데(docs/01 "소유자 넘기기") 그것은 권한 표가 아니라 신청의 규칙이 막는다({@link OwnershipClaim#submit}) — 소유자는 모든 일을 할
      * 수 있으므로 권한으로는 거르지 않는다. 승인 · 반려는 관리자의 일이라 관리자 조작 기록에 남는다.
      */
-    CLAIM_OWNERSHIP(false);
+    CLAIM_OWNERSHIP(false),
+
+    /** 검표 화면에서 검표하기 — 운영진 누구나(docs/13 "검표 화면 열기 — 운영진도 같은 화면"). 조작 기록 대신 입장 기록이 남는다. */
+    CHECK_IN(false);
 
     private final boolean ownerOnly;
 
