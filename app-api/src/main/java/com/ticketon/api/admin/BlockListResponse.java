@@ -18,7 +18,10 @@ public record BlockListResponse(
         List<BlockedOrganizerItem> organizers,
 
         @ArraySchema(arraySchema = @Schema(description = "그 주최자의 소유자와 가담한 운영자", requiredMode = REQUIRED))
-        List<BlockedStaffItem> staff) {
+        List<BlockedStaffItem> staff,
+
+        @ArraySchema(arraySchema = @Schema(description = "이용 정지된 채 탈퇴한 관객의 번호. 다시 가입할 수 없다", requiredMode = REQUIRED))
+        List<BlockedPhoneNumberItem> phoneNumbers) {
 
     static BlockListResponse from(BlockListResult result) {
         return new BlockListResponse(
@@ -26,7 +29,9 @@ public record BlockListResponse(
                         organizer.contactPhone(), organizer.contactEmail(), dateOf(organizer.suspendedAt()))).toList(),
                 result.staff().stream().map(staff -> new BlockedStaffItem(staff.block().id().orElseThrow(), staff.block().name(),
                         staff.organizerName(), staff.block().role() == StaffRole.OWNER, staff.block().email().value(),
-                        dateOf(staff.block().blockedAt()))).toList());
+                        dateOf(staff.block().blockedAt()))).toList(),
+                result.phoneNumbers().stream().map(blocked -> new BlockedPhoneNumberItem(blocked.phoneNumber().digits(), dateOf(blocked.blockedAt())))
+                        .toList());
     }
 
     private static LocalDate dateOf(Instant instant) {
@@ -72,6 +77,16 @@ public record BlockListResponse(
 
             @Schema(description = "이메일 — 같은 이메일의 신청과 초대 수락을 막는다", requiredMode = REQUIRED)
             String email,
+
+            @Schema(description = "차단한 날", requiredMode = REQUIRED)
+            LocalDate blockedOn) {
+    }
+
+    /** 이용 정지된 채 탈퇴한 관객의 번호. */
+    @Schema(description = "차단 목록의 관객 번호")
+    public record BlockedPhoneNumberItem(
+            @Schema(description = "번호 — 숫자만", example = "01000003333", requiredMode = REQUIRED)
+            String phoneNumber,
 
             @Schema(description = "차단한 날", requiredMode = REQUIRED)
             LocalDate blockedOn) {

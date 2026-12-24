@@ -1,11 +1,14 @@
 package com.ticketon.persistence.admin;
 
+import static com.ticketon.persistence.jooq.Tables.AUDIENCE_BLOCKED_PHONE_NUMBER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_SUSPENSION;
 import static com.ticketon.persistence.jooq.tables.Organizer.ORGANIZER;
 import static com.ticketon.persistence.jooq.tables.OrganizerApplication.ORGANIZER_APPLICATION;
 
 import com.ticketon.application.admin.port.out.BlockListQueryPort;
 import com.ticketon.application.admin.query.BlockedOrganizer;
+import com.ticketon.application.admin.query.BlockedPhoneNumber;
+import com.ticketon.domain.account.PhoneNumber;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.SuspensionStage;
 import java.util.List;
@@ -37,5 +40,12 @@ class BlockListQueryPersistenceAdapter implements BlockListQueryPort {
                 .and(ORGANIZER_SUSPENSION.ENDED_AT.isNull())
                 .orderBy(ORGANIZER_SUSPENSION.ID.desc())
                 .fetch(row -> new BlockedOrganizer(row.value1(), row.value2(), row.value3(), row.value4(), row.value5(), row.value6().toInstant()));
+    }
+
+    @Override
+    public List<BlockedPhoneNumber> findBlockedPhoneNumbers() {
+        return dsl.selectFrom(AUDIENCE_BLOCKED_PHONE_NUMBER)
+                .orderBy(AUDIENCE_BLOCKED_PHONE_NUMBER.BLOCKED_AT.desc())
+                .fetch(row -> new BlockedPhoneNumber(new PhoneNumber(row.getPhoneNumber()), row.getBlockedAt().toInstant()));
     }
 }

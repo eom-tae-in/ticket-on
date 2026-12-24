@@ -69,6 +69,9 @@ public enum AccountErrorCode implements ErrorCode {
     /** 이용 정지된 계정이 아니라 해제할 정지가 없다(docs/01 "관객 이용 정지"). */
     AUDIENCE_NOT_SUSPENDED("이용 정지된 계정이 아닙니다."),
 
+    /** 관리자가 찾는 관객이 없다. 탈퇴한 관객은 이메일과 번호가 남지 않아 찾을 수 없다. */
+    AUDIENCE_NOT_FOUND("찾는 사용자가 없습니다. 이메일이나 전화번호 전체를 확인해 주세요."),
+
     /**
      * 이용 정지 중에는 막히는 일을 하려 했다 — 새 예매·변경·신고·전화번호 변경({@link AudienceAction#isRestrictedWhileSuspended},
      * docs/01 "관객 이용 정지"). 로그인·기존 티켓 보기·QR·취소는 된다.

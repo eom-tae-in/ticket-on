@@ -46,7 +46,8 @@ public class ManageBlockListService implements ManageBlockListUseCase {
     public BlockListResult get(AccountRef admin) {
         permitted(admin, AdminAction.REVIEW_ORGANIZER_APPLICATION);
         return new BlockListResult(blockListQueryPort.findPermanentlySuspendedOrganizers(), staffBlockRepository.findActive().stream()
-                .map(block -> new Staff(block, organizerRepository.findById(block.organizerId()).orElseThrow().name().value())).toList());
+                .map(block -> new Staff(block, organizerRepository.findById(block.organizerId()).orElseThrow().name().value())).toList(),
+                blockListQueryPort.findBlockedPhoneNumbers());
     }
 
     @Override

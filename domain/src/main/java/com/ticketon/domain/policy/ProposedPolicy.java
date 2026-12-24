@@ -75,6 +75,9 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 관리자가 조치하며 적는 사유(페이지 내리기 · 정지 등)의 최대 글자 수. 받는 사람에게 그대로 전한다. */
     public static final int ADMIN_ACTION_REASON_MAXIMUM_LENGTH = 500;
 
+    /** 확인 필요 (#135) — 관리자의 사용자 찾기가 세는 최근 신고의 기간(일). 되풀이되는 허위 신고를 가린다. */
+    public static final int RECENT_REPORT_DAYS = 30;
+
     private ProposedPolicy() {
     }
 }
