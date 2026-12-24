@@ -6,12 +6,15 @@ import com.ticketon.application.admin.port.in.RejectOrganizerApplicationResult;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationUseCase;
 import com.ticketon.application.notification.port.in.SendNotificationUseCase;
 import com.ticketon.application.organizer.port.out.OrganizerApplicationRepository;
+import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.account.AdminAccount;
 import com.ticketon.domain.account.AdminAction;
 import com.ticketon.domain.admin.AdminOperationRecord;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.organizer.OrganizerApplication;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
+import com.ticketon.domain.organizer.OrganizerName;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -29,15 +32,18 @@ public class RejectOrganizerApplicationService implements RejectOrganizerApplica
 
     private final AdminAccountRepository adminAccountRepository;
     private final OrganizerApplicationRepository applicationRepository;
+    private final OrganizerRepository organizerRepository;
     private final AdminOperationRecorder operationRecorder;
     private final SendNotificationUseCase sendNotificationUseCase;
     private final Clock clock;
 
     public RejectOrganizerApplicationService(AdminAccountRepository adminAccountRepository,
-            OrganizerApplicationRepository applicationRepository, AdminOperationRecorder operationRecorder,
+            OrganizerApplicationRepository applicationRepository, OrganizerRepository organizerRepository,
+            AdminOperationRecorder operationRecorder,
             SendNotificationUseCase sendNotificationUseCase, Clock clock) {
         this.adminAccountRepository = adminAccountRepository;
         this.applicationRepository = applicationRepository;
+        this.organizerRepository = organizerRepository;
         this.operationRecorder = operationRecorder;
         this.sendNotificationUseCase = sendNotificationUseCase;
         this.clock = clock;
@@ -56,10 +62,18 @@ public class RejectOrganizerApplicationService implements RejectOrganizerApplica
         application.reject(command.reason(), now);
 
         applicationRepository.saveReview(application);
-        operationRecorder.record(AdminOperationRecord.organizerApplicationRejected(reviewer.accountRef(),
-                command.applicationId(), application.form().name(), command.reason(), now));
-        sendNotificationUseCase.send(
-                OrganizerApplicationRejectedNotice.commandFor(application.form(), command.reason()));
+        if (application.kind() == OrganizerApplicationKind.REOPENING) {
+            OrganizerName organizerName = organizerRepository.findById(application.organizerId()).orElseThrow().name();
+            operationRecorder.record(AdminOperationRecord.organizerReopeningRejected(reviewer.accountRef(),
+                    command.applicationId(), organizerName, command.reason(), now));
+            sendNotificationUseCase.send(
+                    ReopeningDecidedNotice.rejected(application.form().email(), organizerName, command.reason()));
+        } else {
+            operationRecorder.record(AdminOperationRecord.organizerApplicationRejected(reviewer.accountRef(),
+                    command.applicationId(), application.form().name(), command.reason(), now));
+            sendNotificationUseCase.send(
+                    OrganizerApplicationRejectedNotice.commandFor(application.form(), command.reason()));
+        }
         return new RejectOrganizerApplicationResult(command.applicationId(), application.form().name().value(),
                 command.reason().text(), now);
     }

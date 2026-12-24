@@ -19,6 +19,7 @@ import com.ticketon.domain.organizer.BusinessStatus;
 import com.ticketon.domain.organizer.ExternalLink;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerApplication;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerName;
@@ -51,7 +52,8 @@ class SubmitOrganizerApplicationServiceTest {
     private final FakeOrganizerApplicationRepository applicationRepository = new FakeOrganizerApplicationRepository();
 
     private final SubmitOrganizerApplicationService service =
-            new SubmitOrganizerApplicationService(organizerRepository, applicationRepository, clock);
+            new SubmitOrganizerApplicationService(organizerRepository, applicationRepository, new FakeOrganizerHomeQueryPort(),
+                    clock);
 
     @Test
     @DisplayName("신청하면 주최자가 '심사 중'으로 생기고, 신청서는 심사 중으로 그 주최자를 가리킨다")
@@ -66,7 +68,8 @@ class SubmitOrganizerApplicationServiceTest {
         assertThat(application.organizerId()).isEqualTo(organizer.id().getAsLong());
         assertThat(application.applicantStaffAccountId()).isEqualTo(JUNGHOON.id());
         assertThat(application.submittedAt()).isEqualTo(clock.instant());
-        assertThat(result).isEqualTo(new SubmitOrganizerApplicationResult(application.id().getAsLong(), "극단 열두달",
+        assertThat(result).isEqualTo(new SubmitOrganizerApplicationResult(application.id().getAsLong(),
+                OrganizerApplicationKind.NEW, "극단 열두달",
                 clock.instant()));
     }
 
@@ -138,7 +141,7 @@ class SubmitOrganizerApplicationServiceTest {
             SubmitOrganizerApplicationCommand nonBusinessWithTradeName = new SubmitOrganizerApplicationCommand(JUNGHOON,
                     OrganizerType.GROUP, OrganizerName.of("극단 열두달"), TelephoneNumber.of("010-2345-6789"),
                     EmailAddress.of("twelve-months@example.com"), List.of(), "정기공연 계획", BusinessStatus.NON_BUSINESS,
-                    new BusinessItems("열두달 컴퍼니", null, null, null, null), twelveMonthsAccount());
+                    new BusinessItems("열두달 컴퍼니", null, null, null, null), twelveMonthsAccount(), null);
 
             assertRejected(() -> service.submit(nonBusinessWithTradeName),
                     OrganizerErrorCode.BUSINESS_INFORMATION_FOR_NON_BUSINESS);
@@ -237,7 +240,7 @@ class SubmitOrganizerApplicationServiceTest {
                 List.of(ExternalLink.of("https://www.instagram.com/twelve_months_theater"),
                         ExternalLink.of("https://blog.example/twelve-months")),
                 "2019년부터 소극장 정기공연을 해마다 두 번 올립니다. 2025 가을 정기공연, 2025 낭독회.",
-                BusinessStatus.NON_BUSINESS, BusinessItems.none(), twelveMonthsAccount());
+                BusinessStatus.NON_BUSINESS, BusinessItems.none(), twelveMonthsAccount(), null);
     }
 
     private static SettlementAccount twelveMonthsAccount() {
@@ -249,7 +252,7 @@ class SubmitOrganizerApplicationServiceTest {
                 TelephoneNumber.of("010-9876-5432"), EmailAddress.of("hello@late-summer.example"),
                 List.of(ExternalLink.of("https://late-summer.example")),
                 "인디 페스티벌 3회 개최. 2027년 5월 3일권 페스티벌 계획.",
-                BusinessStatus.BUSINESS, businessItems, new SettlementAccount("신한은행", "110-123-456789", "늦여름 레코드"));
+                BusinessStatus.BUSINESS, businessItems, new SettlementAccount("신한은행", "110-123-456789", "늦여름 레코드"), null);
     }
 
     private static BusinessItems lateSummerItems() {

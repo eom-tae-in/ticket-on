@@ -15,7 +15,7 @@ import java.util.Optional;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
-/** 수정 요청 저장소(event_correction_request — V53) 어댑터. */
+/** 수정 요청 저장소(event_correction_request — V54) 어댑터. */
 @Component
 public class EventCorrectionRequestPersistenceAdapter implements EventCorrectionRequestRepository {
 

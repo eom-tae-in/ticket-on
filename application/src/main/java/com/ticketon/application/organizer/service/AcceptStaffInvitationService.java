@@ -77,7 +77,7 @@ public class AcceptStaffInvitationService implements AcceptStaffInvitationUseCas
         AnsweringInvitee invitee = AnsweringInvitee.of(staffAccountRepository, invitationRepository, command);
         StaffInvitation invitation = invitee.invitation();
         long organizerId = invitation.organizerId();
-        Organizer organizer = organizerRepository.findById(organizerId)
+        Organizer organizer = organizerRepository.findByIdForKeyShare(organizerId)
                 .orElseThrow(() -> new IllegalStateException("초대가 가리키는 주최자가 없습니다: " + organizerId));
 
         StaffMembership joined = invitation.accept(invitee.staffAccountId(), invitee.email(), organizer,

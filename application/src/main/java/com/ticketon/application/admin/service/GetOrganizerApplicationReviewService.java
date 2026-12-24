@@ -13,6 +13,7 @@ import com.ticketon.domain.organizer.BusinessInformation;
 import com.ticketon.domain.organizer.ExternalLink;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerReviewChecklistItem;
 import com.ticketon.domain.organizer.RejectionReason;
@@ -59,6 +60,7 @@ public class GetOrganizerApplicationReviewService implements GetOrganizerApplica
                 .orElseThrow(() -> new NotFoundException(OrganizerErrorCode.APPLICATION_NOT_FOUND,
                         "신청서 " + query.applicationId()));
         OrganizerApplicationForm form = application.form();
+        boolean reopening = application.kind() == OrganizerApplicationKind.REOPENING;
         return new OrganizerApplicationReviewResult(
                 application.id().orElseThrow(),
                 application.organizerId(),
@@ -72,7 +74,11 @@ public class GetOrganizerApplicationReviewService implements GetOrganizerApplica
                 formOf(form),
                 CHECKLIST,
                 REJECTION_REASON_TEMPLATES,
-                reviewQueryPort.similarClosedOrganizers(application.applicantStaffAccountId(), form.name()));
+                reopening ? List.of()
+                        : reviewQueryPort.similarClosedOrganizers(application.applicantStaffAccountId(), form.name()),
+                application.kind(),
+                reopening ? reviewQueryPort.reopeningHistory(application.organizerId(),
+                        application.applicantStaffAccountId()) : null);
     }
 
     private static OrganizerApplicationReviewResult.Form formOf(OrganizerApplicationForm form) {

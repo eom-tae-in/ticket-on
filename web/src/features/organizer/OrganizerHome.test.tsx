@@ -46,7 +46,7 @@ describe("주최 관리 첫 화면", () => {
 
   it("심사 중이면 심사 중 화면만 보인다", async () => {
     renderHome({
-      applicationUnderReview: { applicationId: 3, organizerName: "연극동아리 무대뒤", submittedAt: "2026-03-10T14:02:00+09:00" },
+      applicationUnderReview: { applicationId: 3, kind: "NEW", organizerName: "연극동아리 무대뒤", submittedAt: "2026-03-10T14:02:00+09:00" },
       receivedInvitations: [INVITATION],
     });
 
@@ -59,6 +59,7 @@ describe("주최 관리 첫 화면", () => {
     renderHome({
       rejectedApplication: {
         applicationId: 3,
+        kind: "NEW",
         organizerName: "연극동아리 무대뒤",
         submittedAt: "2026-03-10T14:02:00+09:00",
         rejectedAt: "2026-03-12T10:00:00+09:00",

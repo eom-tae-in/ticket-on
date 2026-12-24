@@ -5,6 +5,7 @@ import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.organizer.ApplicantReviewState;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.RejectionReason;
@@ -27,7 +28,7 @@ final class FakeOrganizerApplicationRepository implements OrganizerApplicationRe
     /** 심사 중인 신청서를 표에 바로 넣는다. */
     long store(long organizerId, long applicantStaffAccountId, OrganizerApplicationForm form, Instant submittedAt) {
         long id = nextId++;
-        applications.put(id, OrganizerApplication.restore(id, organizerId, applicantStaffAccountId, form, submittedAt,
+        applications.put(id, OrganizerApplication.restore(id, OrganizerApplicationKind.NEW, organizerId, applicantStaffAccountId, form, submittedAt,
                 OrganizerApplicationStatus.UNDER_REVIEW, null, null));
         return id;
     }
@@ -36,7 +37,7 @@ final class FakeOrganizerApplicationRepository implements OrganizerApplicationRe
     long storeApproved(long organizerId, long applicantStaffAccountId, OrganizerApplicationForm form, Instant submittedAt,
             Instant reviewedAt) {
         long id = nextId++;
-        applications.put(id, OrganizerApplication.restore(id, organizerId, applicantStaffAccountId, form, submittedAt,
+        applications.put(id, OrganizerApplication.restore(id, OrganizerApplicationKind.NEW, organizerId, applicantStaffAccountId, form, submittedAt,
                 OrganizerApplicationStatus.APPROVED, reviewedAt, null));
         return id;
     }
@@ -90,8 +91,13 @@ final class FakeOrganizerApplicationRepository implements OrganizerApplicationRe
     }
 
     private static OrganizerApplication copyOf(OrganizerApplication application) {
-        return OrganizerApplication.restore(application.id().orElseThrow(), application.organizerId(),
+        return OrganizerApplication.restore(application.id().orElseThrow(), application.kind(), application.organizerId(),
                 application.applicantStaffAccountId(), application.form(), application.submittedAt(), application.status(),
                 application.reviewedAt().orElse(null), application.rejectionReason().orElse(null));
+    }
+
+    @Override
+    public void saveTurnedIntoReopening(OrganizerApplication application) {
+        throw new UnsupportedOperationException("다시 열기로 돌리기는 통합 테스트가 봅니다");
     }
 }
