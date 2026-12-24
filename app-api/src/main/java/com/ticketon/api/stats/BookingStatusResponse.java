@@ -46,6 +46,9 @@ public record BookingStatusResponse(
         @Schema(description = "행사 전체의 예매자 연령대. 예매자가 30명 미만이면 없다", requiredMode = NOT_REQUIRED)
         BookerAgeGroupsResponse ageGroups,
 
+        @Schema(description = "예매 오픈 알림을 신청한 사람 수. 예매 오픈을 기다리는 동안만 있다", example = "184", requiredMode = NOT_REQUIRED)
+        Integer openAlertRequestCount,
+
         @Schema(description = "몇 시 기준인지", requiredMode = REQUIRED)
         OffsetDateTime countedAt) {
 
@@ -55,7 +58,7 @@ public record BookingStatusResponse(
                 zonesOf(total.zones()), result.sessions().stream().map(SessionSalesResponse::from).toList(),
                 result.earlyBirds().stream().map(EarlyBirdUseResponse::from).toList(),
                 result.coupons().stream().map(CouponUseResponse::from).toList(), BookerAgeGroupsResponse.from(result.ageGroups()),
-                korean(result.now()));
+                result.openAlertRequests(), korean(result.now()));
     }
 
     private static List<ZoneSalesResponse> zonesOf(List<BookingStatusResult.Zone> zones) {
