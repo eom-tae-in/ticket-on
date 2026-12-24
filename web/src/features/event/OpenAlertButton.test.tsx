@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
 import { OpenAlertButton } from "./OpenAlertButton";
-import { cancelOpenAlert, findOpenAlert, requestOpenAlert } from "./openAlertApi";
+import { cancelOpenAlert, findOpenAlert, requestOpenAlert } from "@/shared/event/openAlertApi";
 
-vi.mock("./openAlertApi", () => ({ findOpenAlert: vi.fn(), requestOpenAlert: vi.fn(), cancelOpenAlert: vi.fn() }));
+vi.mock("@/shared/event/openAlertApi", () => ({ findOpenAlert: vi.fn(), requestOpenAlert: vi.fn(), cancelOpenAlert: vi.fn() }));
 
 const OFF = /알림 설정에서 예매 오픈 알림이 꺼져 있어/;
 

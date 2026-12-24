@@ -6,7 +6,7 @@ import { MyTicketsScreen } from "./MyTicketsScreen";
 import { getBookingHistory, getTicketQr, type EventCard, type QrTicket, type TicketLine } from "./ticketApi";
 import { TicketScreen } from "./TicketScreen";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/tickets", useRouter: () => ({}) }));
 vi.mock("./ticketApi");
 
 const session = { date: "2026-03-15", startTime: "19:30", forfeited: false, cancelled: false, entered: false };

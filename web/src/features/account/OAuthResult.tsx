@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { leaveTo } from "@/shared/navigation/leaveTo";
 import { getOAuthResult } from "./accountApi";
+import { OAUTH_LINK_FAILED_PAGE, OAUTH_LINK_RETURN_PATH } from "./accountPages";
 
 const FAILED_LOGIN_PAGE = "/login?oauthFailed";
 
@@ -22,7 +23,11 @@ export function OAuthResult() {
           case "SIGNUP_REQUIRED":
             return router.replace("/signup/additional");
           case "FAILED":
-            return router.replace(`${FAILED_LOGIN_PAGE}&returnPath=${encodeURIComponent(result.returnPath)}`);
+            return router.replace(
+              result.returnPath === OAUTH_LINK_RETURN_PATH
+                ? OAUTH_LINK_FAILED_PAGE
+                : `${FAILED_LOGIN_PAGE}&returnPath=${encodeURIComponent(result.returnPath)}`,
+            );
         }
       },
       () => router.replace(FAILED_LOGIN_PAGE),

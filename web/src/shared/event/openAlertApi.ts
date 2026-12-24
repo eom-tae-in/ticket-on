@@ -24,3 +24,12 @@ export const requestOpenAlert = (publicAddress: string): Promise<OpenAlert> =>
 export async function cancelOpenAlert(publicAddress: string): Promise<void> {
   await call(api.DELETE("/api/audience/events/{publicAddress}/open-alert", pathOf(publicAddress)));
 }
+
+export type OpenAlertList = components["schemas"]["OpenAlertListResponse"];
+
+export const OPEN_ALERTS_KEY = ["open-alerts"];
+
+/** 오픈 알림을 신청하고 아직 열리지 않은 행사 */
+export function getOpenAlerts(): Promise<OpenAlertList> {
+  return call(api.GET("/api/audience/open-alerts"));
+}

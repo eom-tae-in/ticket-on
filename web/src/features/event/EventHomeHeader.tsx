@@ -1,7 +1,8 @@
-import { Search, Ticket } from "lucide-react";
+import { Search, Ticket, UserRound } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
+import { MY_HREF } from "@/shared/navigation/myPages";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import type { EventListFilter } from "./eventListFilter";
 
@@ -21,12 +22,20 @@ export function EventHomeHeader({ keyword, sort }: Pick<EventListFilter, "keywor
           >
             <Search aria-hidden className="size-icon-lg" />
           </Link>
+          {/* 좁은 화면에서는 아래 탭으로 연다 */}
           <Link
             href={MY_TICKETS_HREF}
             aria-label="내 티켓"
-            className="flex size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral"
+            className="hidden size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral md:flex"
           >
             <Ticket aria-hidden className="size-icon-lg" />
+          </Link>
+          <Link
+            href={MY_HREF}
+            aria-label="마이"
+            className="hidden size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral md:flex"
+          >
+            <UserRound aria-hidden className="size-icon-lg" />
           </Link>
         </div>
       </header>
