@@ -68,7 +68,6 @@ describe("행사 상세", () => {
     ["예매 종료", { status: "ENDED", endedOn: "2026-03-22" }],
     ["예매 종료", { status: "CANCELLED" }],
     ["매진", { sessions: [session(1, { badge: "SOLD_OUT", remaining: 0 }), session(2, { status: "SALES_CLOSED", remaining: null })] }],
-    ["예매 오픈 전", { status: "AWAITING_OPEN", bookingOpensAt: "2026-03-01T10:00:00+09:00" }],
     ["미리보기에서는 예매할 수 없습니다", { status: "DRAFT", preview: true }],
   ])("예매할 수 없으면 버튼 자리에 '%s'라고 적는다", (label, changes) => {
     show(changes);
