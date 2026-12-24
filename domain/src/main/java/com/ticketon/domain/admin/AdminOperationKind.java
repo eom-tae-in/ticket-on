@@ -48,7 +48,13 @@ public enum AdminOperationKind {
     REISSUE_TICKET_QR(AdminOperationTargetKind.QR_REISSUE_REQUEST),
 
     /** QR 재발행 반려 — 사유를 남긴다. QR은 그대로다. 대상은 반려한 신청이다. */
-    REJECT_QR_REISSUE(AdminOperationTargetKind.QR_REISSUE_REQUEST);
+    REJECT_QR_REISSUE(AdminOperationTargetKind.QR_REISSUE_REQUEST),
+
+    /** 불가항력 인정 — 보류한 배상을 면제한다(docs/04 "불가항력이면 배상이 없습니다"). 대상은 주최자 취소 이력이다. */
+    EXEMPT_COMPENSATION(AdminOperationTargetKind.ORGANIZER_CANCELLATION),
+
+    /** 불가항력이 아니라고 보아 보류한 배상을 지급한다. 대상은 주최자 취소 이력이다. */
+    PAY_COMPENSATION(AdminOperationTargetKind.ORGANIZER_CANCELLATION);
 
     private final AdminOperationTargetKind targetKind;
 

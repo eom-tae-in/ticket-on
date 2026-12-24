@@ -26,5 +26,8 @@ public enum AdminOperationTargetKind {
     ORGANIZER_CHANGE_REQUEST,
 
     /** QR 재발행 신청 — 관객이 낸 신청 한 건. */
-    QR_REISSUE_REQUEST
+    QR_REISSUE_REQUEST,
+
+    /** 주최자 취소 이력 — 회차 취소 · 행사 취소 · 공연 중단 한 건. */
+    ORGANIZER_CANCELLATION
 }

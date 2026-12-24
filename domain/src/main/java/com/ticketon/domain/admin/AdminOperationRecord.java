@@ -8,6 +8,7 @@ import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerNameChange;
 import com.ticketon.domain.organizer.RejectionReason;
+import com.ticketon.domain.pricing.Money;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -235,6 +236,20 @@ public final class AdminOperationRecord {
     public static AdminOperationRecord qrReissueRejected(AccountRef admin, long requestId, String target, RejectionReason reason,
             Instant rejectedAt) {
         return of(admin, AdminOperationKind.REJECT_QR_REISSUE, requestId, "QR 재발행 반려 — " + target, reason.text(), rejectedAt);
+    }
+
+    /**
+     * 불가항력 확인 기록 — 요약은 "배상 면제 — 여름밤 페스티벌 · 8/29(토) 회차 취소 · 2,800,000원"이다.
+     *
+     * @param cancellationId 확인한 주최자 취소 이력 id
+     * @param target         행사 이름과 취소한 것 — 처리를 알아볼 말
+     * @param paid           배상했으면 true, 면제했으면 false
+     * @param amount         보류했던 배상 합계
+     */
+    public static AdminOperationRecord heldCompensationDecided(AccountRef admin, long cancellationId, String target, boolean paid, Money amount,
+            Instant decidedAt) {
+        return of(admin, paid ? AdminOperationKind.PAY_COMPENSATION : AdminOperationKind.EXEMPT_COMPENSATION, cancellationId,
+                "배상 %s — %s · %,d원".formatted(paid ? "지급" : "면제", target, amount.won()), null, decidedAt);
     }
 
     /** 조작한 관리자. */

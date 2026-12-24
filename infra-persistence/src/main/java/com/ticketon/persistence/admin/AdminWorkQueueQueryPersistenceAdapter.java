@@ -6,6 +6,7 @@ import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
@@ -15,24 +16,32 @@ import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST_TICKET;
 import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.TICKET;
 import static com.ticketon.persistence.jooq.Tables.TICKET_SESSION;
+import static org.jooq.impl.DSL.field;
+import static org.jooq.impl.DSL.max;
 import static org.jooq.impl.DSL.multiset;
+import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectDistinct;
 
 import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
 import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.application.admin.query.PendingAdminWork;
+import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.booking.BookingNumber;
+import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
 import com.ticketon.domain.organizer.OwnershipChangeMethod;
 import com.ticketon.domain.organizer.OwnershipClaimStatus;
 import com.ticketon.domain.ticket.QrReissueStatus;
+import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.Record1;
 import org.springframework.stereotype.Component;
 
@@ -52,6 +61,8 @@ import org.springframework.stereotype.Component;
  *       (또는 "주최자명 · 사업자 정보 변경")이고 새 값(계좌번호 · 사업자등록번호 등)은 읽지 않는다. 접수 일시는 요청 일시다.</li>
  *   <li>QR 재발행 — QR 재발행 신청 표(qr_reissue_request — V46)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0091"이고 취소되지 않은 티켓의
  *       관람일을 함께 읽는다. 접수 일시는 신청 일시다.</li>
+ *   <li>불가항력 확인 — 주최자 취소 이력 표(organizer_cancellation — V48)의 배상을 정하지 않은 줄. 제목은 "행사 이름 · 회차 취소"이고 접수 일시는 취소한
+ *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
  */
@@ -72,7 +83,8 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     @Override
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
-                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues())
+                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
+                        pendingForceMajeureReviews())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -134,6 +146,19 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .where(QR_REISSUE_REQUEST.STATUS.eq(QrReissueStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.QR_REISSUE, row.value1(),
                         row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> pendingForceMajeureReviews() {
+        Field<LocalDate> lastDate = field(select(max(EVENT_DATE.CALENDAR_DATE)).from(EVENT_SESSION)
+                .join(EVENT_DATE).on(EVENT_DATE.ID.eq(EVENT_SESSION.DATE_ID))
+                .where(EVENT_SESSION.EVENT_ID.eq(ORGANIZER_CANCELLATION.EVENT_ID)).and(EVENT_SESSION.CANCELLED_AT.isNull()));
+        return dsl.select(ORGANIZER_CANCELLATION.ID, EVENT.TITLE, ORGANIZER_CANCELLATION.REASON, ORGANIZER_CANCELLATION.OCCURRED_AT, lastDate)
+                .from(ORGANIZER_CANCELLATION)
+                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_CANCELLATION.EVENT_ID))
+                .where(ORGANIZER_CANCELLATION.COMPENSATION_DECISION.eq(CompensationDecision.AWAITING.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.FORCE_MAJEURE_REVIEW, row.value1(),
+                        row.value2() + " · " + TicketCancellationReason.valueOf(row.value3()).label(), row.value4().toInstant(),
+                        List.of(row.value5() == null ? KoreanTime.toDate(row.value4().toInstant()) : row.value5())));
     }
 
     private List<PendingAdminWork> unconfirmedOwnershipChanges() {

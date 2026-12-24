@@ -6,6 +6,7 @@ import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
 import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.common.KoreanTime;
+import com.ticketon.domain.eventchange.ForceMajeureReviewDeadline;
 import com.ticketon.domain.organizer.OrganizerReviewDeadline;
 import com.ticketon.domain.ticket.QrReissueDeadline;
 import java.time.Clock;
@@ -21,6 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>소유자 이전 신청 — 강조하지 않는다. 문서에 정한 처리 기한이 없다.</li>
  *   <li>주최자명 변경 — 강조하지 않는다. 이미 바뀐 일을 사후 확인하는 것이라 문서에 정한 기한이 없다.</li>
  *   <li>정산 계좌 · 사업자 정보 변경 확인 — 강조하지 않는다. 문서에 정한 처리 기한이 없다(확인 중에는 기존 값이 그대로 쓰인다).</li>
+ *   <li>QR 재발행 — 다음 관람일이 다가왔는지({@link QrReissueDeadline}).</li>
+ *   <li>불가항력 확인 — 그 행사의 정산 목표일이 다가왔는지({@link ForceMajeureReviewDeadline}).</li>
  * </ul>
  * 종류를 더하는 이슈는 강조 기준도 여기 함께 더한다. 오늘은 한국 날짜로 본다.
  */
@@ -55,9 +58,13 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
             }
             case OWNERSHIP_CHANGE, OWNERSHIP_CLAIM, ORGANIZER_NAME_CHANGE, ORGANIZER_CHANGE_REQUEST ->
                     item(work, null, false);
-            case QR_REISSUE -> QrReissueDeadline.of(work.viewingDates(), today)
+            case QR_REISSUE -> QrReissueDeadline.of(work.relatedDates(), today)
                     .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
                     .orElseGet(() -> item(work, null, false));
+            case FORCE_MAJEURE_REVIEW -> {
+                ForceMajeureReviewDeadline deadline = ForceMajeureReviewDeadline.of(work.relatedDates().getFirst(), businessDayCalculator);
+                yield item(work, deadline.dueDate(), deadline.isApproaching(today, businessDayCalculator));
+            }
         };
     }
 

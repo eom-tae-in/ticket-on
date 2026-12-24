@@ -7,11 +7,14 @@ import static com.ticketon.domain.eventchange.EventChangeFixtures.evening;
 import static com.ticketon.domain.eventchange.EventChangeFixtures.festivalPass;
 import static com.ticketon.domain.eventchange.EventChangeFixtures.korean;
 import static com.ticketon.domain.eventchange.EventChangeFixtures.paid;
+import static com.ticketon.domain.eventchange.EventChangeFixtures.play;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.domain.error.RuleViolationException;
+import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.event.TimedSessionTime;
 import com.ticketon.domain.payment.PaymentHistory;
@@ -95,6 +98,35 @@ class PerformanceJudgementTest {
         assertThat(history.totalOf(PaymentHistoryEntryKind.DELAY_REFUND)).isEqualTo(Money.of(9_650));
         assertThat(saturday.refundBaseAmount()).isEqualTo(Money.of(45_000));
         assertThat(pass.refundBaseAmount()).isEqualTo(Money.of(125_550));
+    }
+
+    @Test
+    @DisplayName("지연을 처리할 회차 — 20:00부터 대상이고, 한 번만 하고, 멈추거나 취소한 회차는 아니다")
+    void delayable() {
+        Instant now = korean(2026, 5, 1, 20, 30);
+        EventSchedule schedule = play(2);
+        assertRefused(() -> DelayableSession.of(schedule, 2, now), EventChangeErrorCode.SESSION_NOT_STARTED);
+        DelayableSession session = DelayableSession.of(schedule, 1, now);
+        assertThat(session.refundableFrom()).isEqualTo(korean(2026, 5, 1, 20, 0));
+        assertThat(session.closesAt()).isEqualTo(korean(2026, 6, 1, 21, 30));
+
+        schedule.recordSessionActualStart(1, session.startedAt(korean(2026, 5, 1, 20, 15)).actualStart());
+        assertRefused(() -> DelayableSession.of(schedule, 1, now), EventChangeErrorCode.DELAY_ALREADY_HANDLED);
+        schedule.stopSession(1, now);
+        assertRefused(() -> DelayableSession.of(schedule, 1, now), EventChangeErrorCode.INTERRUPTION_ALREADY_HANDLED);
+        assertRefused(() -> DelayableSession.of(play(2), 1, korean(2026, 6, 2, 0, 0)), EventChangeErrorCode.DELAY_HANDLING_CLOSED);
+    }
+
+    @Test
+    @DisplayName("불가항력 확인은 행사가 끝나고 영업일 7일까지이고, 하루 남으면 다가온 것이다")
+    void forceMajeureDeadline() {
+        BusinessDayCalculator calculator = new BusinessDayCalculator(date -> false);
+        ForceMajeureReviewDeadline deadline = ForceMajeureReviewDeadline.of(LocalDate.of(2026, 5, 1), calculator);
+
+        assertThat(deadline.dueDate()).isEqualTo(LocalDate.of(2026, 5, 12));
+        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 8), calculator)).isFalse();
+        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 11), calculator)).isTrue();
+        assertThat(deadline.isApproaching(LocalDate.of(2026, 5, 20), calculator)).isTrue();
     }
 
     private static PerformanceInterruption stoppedAfter(int minutes) {

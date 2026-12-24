@@ -58,7 +58,7 @@ public record PerformanceDelay(Instant actualStart, Duration delay) {
         }
     }
 
-    private static Instant closesAt(Instant eventEndedAt) {
+    static Instant closesAt(Instant eventEndedAt) {
         return KoreanTime.toInstant(KoreanTime.toDateTime(eventEndedAt).plus(TimePolicy.DELAY_HANDLING_DEADLINE_AFTER_EVENT_END));
     }
 
@@ -70,11 +70,15 @@ public record PerformanceDelay(Instant actualStart, Duration delay) {
      */
     public static List<BookingSettlement.TicketRefundShare> refund(List<Ticket> enteredTickets, long sessionId, PaymentHistory history,
             Instant now) {
+        List<BookingSettlement.TicketRefundShare> shares = sharesOf(enteredTickets, sessionId);
         history.recordDelayRefund(enteredTickets, sessionId, now);
-        return enteredTickets.stream().map(ticket -> {
-            Money amount = ticket.delayRefundShare(sessionId);
-            ticket.recordPartialRefund(amount);
-            return new BookingSettlement.TicketRefundShare(ticket, amount);
-        }).toList();
+        shares.forEach(share -> share.ticket().recordPartialRefund(share.amount()));
+        return shares;
+    }
+
+    /** 티켓마다 돌려줄 돈 — 처리하기 전에 보여 줄 때도 쓴다. */
+    public static List<BookingSettlement.TicketRefundShare> sharesOf(List<Ticket> enteredTickets, long sessionId) {
+        return enteredTickets.stream().map(ticket -> new BookingSettlement.TicketRefundShare(ticket, ticket.delayRefundShare(sessionId)))
+                .toList();
     }
 }
