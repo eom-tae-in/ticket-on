@@ -8,6 +8,8 @@ import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.inventory.InventoryErrorCode;
 import com.ticketon.domain.inventory.SeatSaleStatus;
 import com.ticketon.domain.inventory.SeatStock;
+import com.ticketon.domain.ticket.Ticket;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -70,7 +72,7 @@ class HeldStock {
     private void change(SeatHold hold, long sessionId, long zoneId, int change) {
         String detail = "회차 " + sessionId + ", 구역 " + zoneId + ", " + Math.abs(change) + "매";
         if (change < 0) {
-            requireReleased(seatHoldingPort.releaseQuantity(sessionId, zoneId, -change), hold.id().orElseThrow(), detail);
+            requireHeld(seatHoldingPort.releaseQuantity(sessionId, zoneId, -change), hold.id().orElseThrow(), detail);
         } else if (change > 0 && !seatHoldingPort.holdQuantity(sessionId, zoneId, change)) {
             throw new RuleViolationException(InventoryErrorCode.REMAINING_NOT_ENOUGH, detail);
         }
@@ -89,15 +91,33 @@ class HeldStock {
         released.stream().filter(ticket -> ticket.seatId().isEmpty()).forEach(ticket -> countByZone.merge(ticket.zoneId(), 1, Integer::sum));
         for (long sessionId : hold.sessionIds()) {
             for (long seatId : seatIds) {
-                requireReleased(seatHoldingPort.releaseSeat(sessionId, seatId, holdId), holdId, "회차 " + sessionId + ", 좌석 " + seatId);
+                requireHeld(seatHoldingPort.releaseSeat(sessionId, seatId, holdId), holdId, "회차 " + sessionId + ", 좌석 " + seatId);
             }
-            countByZone.forEach((zoneId, count) -> requireReleased(seatHoldingPort.releaseQuantity(sessionId, zoneId, count), holdId,
+            countByZone.forEach((zoneId, count) -> requireHeld(seatHoldingPort.releaseQuantity(sessionId, zoneId, count), holdId,
                     "회차 " + sessionId + ", 구역 " + zoneId + ", " + count + "매"));
         }
     }
 
-    private static void requireReleased(boolean released, long holdId, String detail) {
-        if (!released) {
+    /** 결제한 자리를 그 티켓들로 판다. 잠그는 순서는 {@link #release}와 같다. */
+    void sell(SeatHold hold, List<Ticket> tickets) {
+        long holdId = hold.id().orElseThrow();
+        List<Ticket> seated = tickets.stream().filter(ticket -> ticket.seatId().isPresent())
+                .sorted(Comparator.comparingLong(ticket -> ticket.seatId().getAsLong())).toList();
+        Map<Long, Integer> countByZone = new TreeMap<>();
+        tickets.stream().filter(ticket -> ticket.seatId().isEmpty()).forEach(ticket -> countByZone.merge(ticket.zoneId(), 1, Integer::sum));
+        for (long sessionId : hold.sessionIds()) {
+            for (Ticket ticket : seated) {
+                long seatId = ticket.seatId().getAsLong();
+                requireHeld(seatHoldingPort.sellSeat(sessionId, seatId, holdId, ticket.id().orElseThrow()), holdId,
+                        "회차 " + sessionId + ", 좌석 " + seatId);
+            }
+            countByZone.forEach((zoneId, count) -> requireHeld(seatHoldingPort.sellQuantity(sessionId, zoneId, count), holdId,
+                    "회차 " + sessionId + ", 구역 " + zoneId + ", " + count + "매"));
+        }
+    }
+
+    private static void requireHeld(boolean held, long holdId, String detail) {
+        if (!held) {
             throw new IllegalStateException("선점이 잡은 자리가 재고에 없습니다: 선점 " + holdId + ", " + detail);
         }
     }
