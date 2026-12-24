@@ -2324,6 +2324,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settlements/{eventId}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 정산 완료
+         * @description 행사가 '정산 완료'가 되고 운영진에게 메일이 간다. 마이너스면 미수금이 생긴다. 이미 마쳤으면 409 SETTLEMENT_ALREADY_COMPLETED, 끝나지 않은 행사면 409 SETTLEMENT_NOT_AVAILABLE, 불가항력 확인이 남았으면 409 COMPENSATION_UNDECIDED, 본 뒤에 금액이나 계좌가 바뀌었으면 409 SETTLEMENT_CHANGED, 정산 계좌가 없으면 409 SETTLEMENT_ACCOUNT_MISSING.
+         */
+        post: operations["complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/receivables/{receivableId}/payment-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 납부 확인
+         * @description 미수금을 닫는다. 이미 닫혔으면 409 RECEIVABLE_ALREADY_CLOSED, 입금일이 범위 밖이면 409 RECEIVABLE_PAID_ON_OUT_OF_RANGE, 없으면 404 RECEIVABLE_NOT_FOUND.
+         */
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/qr-reissue-requests/{requestId}/rejection": {
         parameters: {
             query?: never;
@@ -2417,7 +2457,7 @@ export interface paths {
          * 사후 확인
          * @description 소유자 변경(처리 목록의 OWNERSHIP_CHANGE 항목, 대상 id)을 확인한다. 확인하면 처리 목록에서 빠진다. 소유자 넘기기는 관리자를 거치지 않고 이미 바뀐 일이라 되돌리지 않는다. 이미 확인했거나 다른 관리자가 먼저 확인했으면 409 OWNERSHIP_CHANGE_ALREADY_CONFIRMED, 소유자 이전 신청을 승인해 바꾼 건(처리 목록에 쌓이지 않는다)이면 409 OWNERSHIP_CHANGE_NOT_CONFIRMABLE, 없는 이력이면 404 OWNERSHIP_CHANGE_NOT_FOUND. 로그인하지 않았으면 401, 관리자가 아닌 계정이면 403이다. 관리자 조작 기록에 남는다.
          */
-        post: operations["confirm"];
+        post: operations["confirm_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2437,7 +2477,7 @@ export interface paths {
          * 사후 확인
          * @description 주최자명 변경(처리 목록의 ORGANIZER_NAME_CHANGE 항목, 대상 id)을 확인한다. 확인하면 처리 목록에서 빠진다. 소유자가 바로 바꾼 일이라 이름을 되돌리지 않는다 — 다른 단체를 흉내 낸 이름이면 신고 · 정지로 처리한다. 이미 확인했거나 다른 관리자가 먼저 확인했으면 409 ORGANIZER_NAME_CHANGE_ALREADY_CONFIRMED, 없는 이력이면 404 ORGANIZER_NAME_CHANGE_NOT_FOUND. 로그인하지 않았으면 401, 관리자가 아닌 계정이면 403이다. 관리자 조작 기록에 남는다.
          */
-        post: operations["confirm_1"];
+        post: operations["confirm_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2848,6 +2888,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/events/{eventId}/settlement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 정산 보기
+         * @description 행사가 끝나기 전에도 지금까지의 금액과 일정으로 센 예정일을 준다. 정산 예정일은 행사 종료(모두 취소됐으면 취소) 후 영업일 7일이다. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
+         */
+        get: operations["get_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/events/{eventId}/schedule": {
         parameters: {
             query?: never;
@@ -2859,7 +2919,7 @@ export interface paths {
          * 일정 보기
          * @description 2단계를 열 때 회차 방식 · 기본 운영 시간 · 날짜(날짜 순) · 회차(시작 시각 순, 시간 · 출연 · 가격 조정)를 돌려준다. 회차 방식을 아직 고르지 않았으면 회차 방식이 null이고 날짜가 없다. 지운 날짜 · 회차는 빠진다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2879,7 +2939,7 @@ export interface paths {
          * 판매 상태 보기
          * @description 지금 시각을 반영한 행사 상태와 [판매 중단] · [재개] 버튼의 상태를 돌려준다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2899,7 +2959,7 @@ export interface paths {
          * 4단계 보기
          * @description 구역 기본가, 취소되지 않은 회차마다 구역별 회차 가격(기본가 + 회차 조정, 퍼센트 조정은 100원 내림), 조기예매(지금 상태 · 기간이 겹치는 다른 조기예매), 쿠폰, 묶음권 상품(시작 가격), 묶음권 할인율 기본값을 돌려준다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2959,7 +3019,7 @@ export interface paths {
          * 도면 전체 보기
          * @description 배치도 에디터를 열 때 구역(색 · 기본가) · 블록(위치 · 각도)과 그 좌석(열 · 번호 · 구역 · 속성 · 활성) · 무대 위치를 한 번에 돌려준다. 지운 구역 · 블록 · 좌석은 빠진다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2979,7 +3039,7 @@ export interface paths {
          * 입장 현황 보기
          * @description 한 회차의 입장 숫자와 목록. sessionId를 비우면 가장 최근에 검표가 열린 회차다. 목록에는 시각 · 입구 · 좌석만 있고 누가 산 표인지는 없다. 행사가 끝나고 30일이 지나면 목록은 비고 숫자만 남는다. 없는 회차면 404 SESSION_NOT_FOUND.
          */
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3039,7 +3099,7 @@ export interface paths {
          * 예매 현황 보기
          * @description 결제 대기 건과 취소된 티켓은 세지 않고, 초대권은 판매와 따로 센다. 묶음권 한 장은 묶은 회차마다 한 자리다. 연령대는 예매자가 30명 이상일 때만 비율로 준다(행사 전체와 회차마다 따로 본다). 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3339,7 +3399,7 @@ export interface paths {
          * 고른 좌석 · 매수와 남은 시간
          * @description 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND. 시간이 끝났으면 409 SEAT_HOLD_EXPIRED("시간이 초과되어 좌석이 해제되었습니다" — 좌석 선택부터 다시), 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED.
          */
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3528,6 +3588,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/settlements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 정산 대기 목록
+         * @description 끝났거나 모두 취소됐는데 정산을 마치지 않은 행사 전부.
+         */
+        get: operations["list_6"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/settlements/{eventId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 확인 화면
+         * @description 받는 계좌의 번호를 모두 보여 준다. 마친 정산도 그때의 금액과 계좌로 본다. 없거나 아직 끝나지 않은 행사면 404 EVENT_NOT_FOUND.
+         */
+        get: operations["get_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/receivables/{receivableId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 확인 화면
+         * @description 처리 목록의 RECEIVABLE_PAYMENT 항목(대상 id). 닫힌 미수금도 본다. 없으면 404 RECEIVABLE_NOT_FOUND.
+         */
+        get: operations["get_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/qr-reissue-requests/{requestId}": {
         parameters: {
             query?: never;
@@ -3539,7 +3659,7 @@ export interface paths {
          * 처리 화면
          * @description 처리 목록의 QR_REISSUE 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 QR_REISSUE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_14"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3619,7 +3739,7 @@ export interface paths {
          * 확인 화면
          * @description 처리 목록의 FORCE_MAJEURE_REVIEW 항목(대상 id). 이미 정한 것도 결과와 함께 본다. 없거나 배상을 보류하지 않은 취소면 404 CANCELLATION_NOT_FOUND.
          */
-        get: operations["get_15"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3639,7 +3759,7 @@ export interface paths {
          * 승인 화면
          * @description 처리 목록의 EVENT_CHANGE_REQUEST 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 CHANGE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_16"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6733,6 +6853,29 @@ export interface components {
              */
             grade: "ADMIN" | "SUPER_ADMIN";
         };
+        /** @description 정산 완료 — 화면에서 본 금액과 계좌를 그대로 보낸다 */
+        CompleteSettlementRequest: {
+            /**
+             * Format: int64
+             * @description 화면에서 본 정산액(원). 음수일 수 있다
+             * @example 26524000
+             */
+            balance: number;
+            /**
+             * @description 화면에서 본 계좌번호
+             * @example 110-123-456789
+             */
+            accountNumber: string;
+        };
+        /** @description 미수금 납부 확인 */
+        ConfirmReceivablePaymentRequest: {
+            /**
+             * Format: date
+             * @description 입금일. 미수금이 생긴 날부터 오늘까지
+             * @example 2026-12-05
+             */
+            paidOn: string;
+        };
         /** @description QR 재발행 반려 */
         RejectQrReissueRequest: {
             /**
@@ -7860,6 +8003,194 @@ export interface components {
             zoneName: string;
             /** @description 새 좌석 — 앞자리 순 */
             seats: components["schemas"]["NewSeatResponse"][];
+        };
+        /** @description 주최자 정산 화면 */
+        EventSettlementResponse: {
+            /**
+             * @description 정산이 어디까지 왔는지
+             * @enum {string}
+             */
+            state: "BEFORE_END" | "PENDING" | "COMPLETED";
+            /**
+             * Format: date
+             * @description 정산 예정일. 끝나는 날을 아직 모르면 없다
+             * @example 2026-12-23
+             */
+            dueDate?: string;
+            /**
+             * Format: date-time
+             * @description 정산을 마친 시각. 마치기 전이면 없다
+             */
+            completedAt?: string;
+            /** @description 모든 회차가 취소된 행사인지. 예정일을 취소한 날부터 센다 */
+            cancelled: boolean;
+            /**
+             * Format: date
+             * @description 정산 대상 기간의 첫날. 회차가 없으면 없다
+             * @example 2026-12-04
+             */
+            firstDate?: string;
+            /**
+             * Format: date
+             * @description 정산 대상 기간의 마지막 날. 회차가 없으면 없다
+             * @example 2026-12-13
+             */
+            lastDate?: string;
+            /**
+             * Format: int32
+             * @description 판 티켓 수. 뒤에 취소한 티켓도 들고 초대권은 들지 않는다
+             * @example 688
+             */
+            soldTickets: number;
+            /**
+             * Format: int32
+             * @description 초대권 티켓 수
+             * @example 31
+             */
+            invitedTickets: number;
+            /** @description 금액. 마친 정산이면 그때의 금액이다 */
+            amounts: components["schemas"]["SettlementAmountsResponse"];
+            /** @description 배상과 지연 환급의 까닭마다 한 줄 */
+            deductions: components["schemas"]["SettlementDeductionResponse"][];
+            /** @description 회차별 판매액. 판 티켓이 있는 회차만, 시작하는 차례 */
+            sessions: components["schemas"]["SessionSalesAmountResponse"][];
+            /** @description 불가항력 확인을 기다리는 취소가 있는지. 배상액이 바뀔 수 있다 */
+            compensationUndecided: boolean;
+            /**
+             * Format: int64
+             * @description 이 주최자가 지금 내야 할 미수금(원)
+             * @example 0
+             */
+            openReceivable: number;
+        };
+        /** @description 회차 하나의 판매액 */
+        SessionSalesAmountResponse: {
+            /**
+             * Format: int64
+             * @description 회차 id
+             * @example 31
+             */
+            sessionId: number;
+            /**
+             * Format: date
+             * @description 날짜
+             * @example 2026-12-11
+             */
+            date: string;
+            /**
+             * @description 시작 시각. 종일형이면 없다
+             * @example 19:30
+             */
+            startTime?: string;
+            /** @description 취소된 회차인지 */
+            cancelled: boolean;
+            /**
+             * Format: int64
+             * @description 판매액(원). 묶음권은 그날 몫으로 나눈다
+             * @example 4200000
+             */
+            amount: number;
+            /** @description 구역별 판매액 */
+            zones: components["schemas"]["ZoneSalesAmountResponse"][];
+        };
+        /** @description 정산 내역의 금액(원). 빼는 돈도 양수로 준다 */
+        SettlementAmountsResponse: {
+            /**
+             * Format: int64
+             * @description 총 판매액
+             * @example 27800000
+             */
+            sales: number;
+            /**
+             * Format: int64
+             * @description 환불액. 취소 수수료를 뺀, 실제로 돌려준 돈
+             * @example 1240000
+             */
+            refunds: number;
+            /**
+             * Format: int64
+             * @description 순매출 — 판매에서 환불을 뺀 값
+             * @example 26560000
+             */
+            netSales: number;
+            /**
+             * Format: int64
+             * @description 배상액
+             * @example 36000
+             */
+            compensation: number;
+            /**
+             * Format: int64
+             * @description 지연 환급액
+             * @example 0
+             */
+            delayRefund: number;
+            /**
+             * Format: int64
+             * @description 수수료. 지금은 늘 0
+             * @example 0
+             */
+            fee: number;
+            /**
+             * Format: int64
+             * @description 앞선 정산에서 남은 미수금
+             * @example 0
+             */
+            previousReceivable: number;
+            /**
+             * Format: int64
+             * @description 정산액. 마이너스면 주최자에게 받을 돈이다
+             * @example 26524000
+             */
+            balance: number;
+        };
+        /** @description 정산에서 빼는 배상 · 지연 환급 한 줄 */
+        SettlementDeductionResponse: {
+            /**
+             * @description 까닭
+             * @enum {string}
+             */
+            cause: "PERFORMER_CHANGE" | "SESSION_CANCELLED" | "EVENT_CANCELLED" | "PERFORMANCE_STOPPED" | "PERFORMANCE_DELAY";
+            /** @description 대상 티켓의 관람일 */
+            dates: string[];
+            /**
+             * Format: int32
+             * @description 티켓 수
+             * @example 9
+             */
+            ticketCount: number;
+            /**
+             * Format: int64
+             * @description 금액(원)
+             * @example 36000
+             */
+            amount: number;
+        };
+        /** @description 구역 하나의 판매액 */
+        ZoneSalesAmountResponse: {
+            /**
+             * Format: int64
+             * @description 구역 id
+             * @example 11
+             */
+            zoneId: number;
+            /**
+             * @description 구역 이름
+             * @example R석
+             */
+            name: string;
+            /**
+             * Format: int32
+             * @description 티켓 수. 묶음권은 회차마다 센다
+             * @example 52
+             */
+            ticketCount: number;
+            /**
+             * Format: int64
+             * @description 판매액(원)
+             * @example 2600000
+             */
+            amount: number;
         };
         /** @description 연기 신청 화면 */
         PostponementFormResponse: {
@@ -10193,7 +10524,7 @@ export interface components {
              * @description 종류 — 누르면 종류에 맞는 처리 화면으로 간다(주최자 신청 → 주최자 심사, 소유자 변경 → 사후 확인, 소유자 이전 신청 → 소유자 이전 신청 심사, 주최자명 변경 → 사후 확인, 정산 계좌 · 사업자 정보 변경 확인 → 변경 확인)
              * @enum {string}
              */
-            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST";
+            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST" | "RECEIVABLE_PAYMENT";
             /**
              * Format: int64
              * @description 대상 id — 종류마다 가리키는 것이 다르다. 주최자 신청이면 신청서 id, 소유자 변경이면 소유자 변경 이력 id, 소유자 이전 신청이면 신청 id, 주최자명 변경이면 주최자명 변경 이력 id, 정산 계좌 · 사업자 정보 변경 확인이면 변경 요청 id
@@ -10224,6 +10555,180 @@ export interface components {
         AdminWorkQueueResponse: {
             /** @description 아직 처리하지 않은 요청 — 접수 일시 순(먼저 들어온 것부터). 없으면 빈 목록 */
             items: components["schemas"]["AdminWorkItem"][];
+        };
+        /** @description 정산을 기다리는 행사 하나 */
+        SettlementListItemResponse: {
+            /**
+             * Format: int64
+             * @description 행사 id
+             * @example 12
+             */
+            eventId: number;
+            /**
+             * @description 행사 이름
+             * @example 2026 봄 정기공연
+             */
+            eventTitle: string;
+            /**
+             * @description 주최자명
+             * @example 극단 새벽
+             */
+            organizerName: string;
+            /**
+             * Format: date
+             * @description 끝난 날. 모두 취소된 행사는 취소한 날
+             * @example 2026-12-13
+             */
+            endedOn: string;
+            /** @description 모든 회차가 취소됐는지 */
+            cancelled: boolean;
+            /**
+             * Format: date
+             * @description 정산 기한
+             * @example 2026-12-23
+             */
+            dueDate: string;
+            /** @description 기한이 다가왔거나 지났는지 */
+            highlighted: boolean;
+            /**
+             * Format: int64
+             * @description 정산액(원). 이전 미수금까지 뺐다. 마이너스면 받을 돈이다
+             * @example 26524000
+             */
+            balance: number;
+            /** @description 불가항력 확인이 끝나지 않아 아직 완료할 수 없는지 */
+            compensationUndecided: boolean;
+        };
+        /** @description 정산을 기다리는 행사 */
+        SettlementListResponse: {
+            /** @description 기한이 가까운 순 */
+            items: components["schemas"]["SettlementListItemResponse"][];
+        };
+        /** @description 정산금을 받는 계좌 — 번호 전체 */
+        PayoutAccountResponse: {
+            /**
+             * @description 은행
+             * @example 새벽은행
+             */
+            bankName: string;
+            /**
+             * @description 계좌번호
+             * @example 110-123-456789
+             */
+            accountNumber: string;
+            /**
+             * @description 예금주
+             * @example 박정훈
+             */
+            accountHolder: string;
+        };
+        /** @description 정산 완료 확인 화면 */
+        SettlementReviewResponse: {
+            /**
+             * Format: int64
+             * @description 행사 id
+             * @example 12
+             */
+            eventId: number;
+            /**
+             * @description 행사 이름
+             * @example 2026 봄 정기공연
+             */
+            eventTitle: string;
+            /**
+             * @description 주최자명
+             * @example 극단 새벽
+             */
+            organizerName: string;
+            /**
+             * Format: date
+             * @description 끝난 날. 모두 취소된 행사는 취소한 날
+             * @example 2026-12-13
+             */
+            endedOn: string;
+            /** @description 모든 회차가 취소됐는지 */
+            cancelled: boolean;
+            /**
+             * Format: date
+             * @description 정산 기한
+             * @example 2026-12-23
+             */
+            dueDate: string;
+            /** @description 금액. 마친 정산이면 그때의 금액이다 */
+            amounts: components["schemas"]["SettlementAmountsResponse"];
+            /** @description 받는 계좌. 마친 정산이면 그때의 계좌이고, 정산 계좌가 없는 주최자면 없다 */
+            account?: components["schemas"]["PayoutAccountResponse"];
+            /** @description 불가항력 확인이 끝나지 않아 아직 완료할 수 없는지 */
+            compensationUndecided: boolean;
+            /**
+             * Format: date-time
+             * @description 정산을 마친 시각. 마치기 전이면 없다
+             */
+            completedAt?: string;
+        };
+        /** @description 미수금 납부 확인 화면 */
+        ReceivableReviewResponse: {
+            /**
+             * Format: int64
+             * @description 미수금 id
+             * @example 4
+             */
+            receivableId: number;
+            /**
+             * Format: int64
+             * @description 주최자 id
+             * @example 3
+             */
+            organizerId: number;
+            /**
+             * @description 주최자명
+             * @example 별빛기획
+             */
+            organizerName: string;
+            /**
+             * Format: int64
+             * @description 미수금이 생긴 행사 id
+             * @example 12
+             */
+            eventId: number;
+            /**
+             * @description 미수금이 생긴 행사
+             * @example 겨울밤 콘서트
+             */
+            eventTitle: string;
+            /**
+             * Format: date
+             * @description 그 행사가 끝난 날. 모두 취소된 행사는 취소한 날
+             * @example 2026-11-20
+             */
+            eventEndedOn: string;
+            /** @description 그 행사의 모든 회차가 취소됐는지 */
+            eventCancelled: boolean;
+            /** @description 그 행사의 정산 금액 */
+            amounts: components["schemas"]["SettlementAmountsResponse"];
+            /**
+             * Format: int64
+             * @description 받을 미수금(원)
+             * @example 480000
+             */
+            amount: number;
+            /**
+             * Format: date
+             * @description 미수금이 생긴 날. 입금일은 이날부터 오늘까지다
+             * @example 2026-11-30
+             */
+            arisenOn: string;
+            /**
+             * @description 상태
+             * @enum {string}
+             */
+            status: "OPEN" | "DEDUCTED" | "PAID";
+            /**
+             * Format: date
+             * @description 확인한 입금일. 확인하기 전이면 없다
+             * @example 2026-12-05
+             */
+            paidOn?: string;
         };
         /** @description QR 재발행 처리 화면 */
         QrReissueRequestResponse: {
@@ -21949,6 +22454,162 @@ export interface operations {
             };
         };
     };
+    complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteSettlementRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                receivableId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmReceivablePaymentRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     reject: {
         parameters: {
             query?: never;
@@ -22257,7 +22918,7 @@ export interface operations {
             };
         };
     };
-    confirm: {
+    confirm_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -22331,7 +22992,7 @@ export interface operations {
             };
         };
     };
-    confirm_1: {
+    confirm_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -24035,7 +24696,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventScheduleResponse"];
+                    "application/json": components["schemas"]["EventSettlementResponse"];
                 };
             };
             /** @description Bad Request */
@@ -24113,7 +24774,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EventSalesResponse"];
+                    "application/json": components["schemas"]["EventScheduleResponse"];
                 };
             };
             /** @description Bad Request */
@@ -24173,6 +24834,84 @@ export interface operations {
         };
     };
     get_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventSalesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -24412,7 +25151,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -24490,7 +25229,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: {
                 sessionId?: number;
@@ -24726,7 +25465,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -25845,7 +26584,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -26601,7 +27340,233 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    list_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementListResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettlementReviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_16: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                receivableId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReceivableReviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -26905,7 +27870,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -26981,7 +27946,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;

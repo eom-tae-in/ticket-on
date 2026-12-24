@@ -38,6 +38,11 @@ export function checkinSetupPage(organizerId: number | string, eventId: number |
   return `${eventsPage(organizerId)}/${eventId}/checkin`;
 }
 
+/** 그 행사의 정산 */
+export function settlementPage(organizerId: number | string, eventId: number | string): string {
+  return `${bookingStatusPage(organizerId, eventId)}/settlement`;
+}
+
 type EventIds = { organizerId: number; eventId: number };
 type SessionIds = EventIds & { sessionId: number };
 
