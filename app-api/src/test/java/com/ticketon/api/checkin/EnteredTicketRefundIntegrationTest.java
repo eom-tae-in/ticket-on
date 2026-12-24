@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 
+import com.ticketon.application.event.port.out.PerformerChangeRepository;
+import com.ticketon.domain.event.PerformerChange;
 import com.ticketon.domain.payment.GatewayPayment;
 import com.ticketon.domain.payment.GatewayPaymentStatus;
 import com.ticketon.domain.payment.PaymentCancelRequest;
@@ -13,6 +15,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -25,6 +28,9 @@ class EnteredTicketRefundIntegrationTest extends CheckinTestSupport {
     @Container
     @ServiceConnection
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
+
+    @Autowired
+    private PerformerChangeRepository performerChangeRepository;
 
     @Test
     @DisplayName("입장한 티켓은 공연이 시작하기 전이라도 취소할 수 없고, 함께 산 티켓은 취소할 수 있다")
@@ -78,20 +84,51 @@ class EnteredTicketRefundIntegrationTest extends CheckinTestSupport {
         JsonNode preview = seoyeon.send("GET", change, null, 200);
         JsonNode payment = seoyeon.send("POST", change, Map.of("agreedConsents", List.of("CANCELLATION_POLICY"), "expectedRefundAmount",
                 preview.get("refundAmount").asLong(), "expectedPaymentAmount", preview.get("paymentAmount").asLong()), 201);
-        given(paymentGatewayPort.cancel(any())).willAnswer(call -> {
-            PaymentCancelRequest request = call.getArgument(0);
-            return new PaymentGatewayResult.Success(new GatewayPayment(request.paymentKey(), "주문", GatewayPaymentStatus.CANCELLED,
-                    request.amount(), Money.ZERO));
-        });
+        gatewayRefunds();
         enter(qrsOf(booking).getFirst());
 
         assertThat(approve(seoyeon, payment, 200).get("refundedForError").asBoolean()).isTrue();
         assertThat(count("SELECT count(*) FROM ticket WHERE event_id = ? AND cancelled_at IS NULL")).isEqualTo(1);
     }
 
+    @Test
+    @DisplayName("첫날 입장한 묶음권은 첫날을 포기할 수 없고, 출연자가 바뀐 둘째 날은 포기할 수 있다")
+    void bundleDay() throws Exception {
+        List<Long> dates = jdbcTemplate.queryForList("SELECT id FROM event_date WHERE event_id = ? ORDER BY calendar_date", Long.class, eventId);
+        junghoon.send("POST", eventPath + "/bundle-products",
+                Map.of("name", "2일권", "dateIds", dates, "zoneIds", List.of(standing), "discountRate", 10), 201);
+        openSales();
+        Browser dohyun = audience();
+        long hold = dohyun.send("POST", holdsPath(), Map.of("sessionIds", List.of(saturday, sunday), "bundleProductId",
+                count("SELECT id FROM bundle_product WHERE event_id = ?")), 200).get("holdId").asLong();
+        chooseStanding(dohyun, hold, 1, 200);
+        String qr = qrsOf(buy(dohyun, hold)).getFirst();
+        CLOCK.moveTo(SATURDAY_DOORS);
+        for (long session : List.of(saturday, sunday)) {
+            performerChangeRepository.add(eventId, new PerformerChange(session, "밴드 파도 → 밴드 물결", CLOCK.instant()));
+        }
+        enter(qr);
+        String path = "/api/audience/tickets/" + count("SELECT id FROM ticket WHERE event_id = ?") + "/day-forfeit";
+
+        JsonNode days = dohyun.send("GET", path, null, 200).get("days");
+
+        assertThat(days).extracting(day -> day.get("sessionId").asLong()).containsExactly(sunday);
+        assertThat(dohyun.send("POST", path, Map.of("sessionId", saturday), 409).get("code").asString()).isEqualTo("FORFEIT_AFTER_ENTRY");
+        gatewayRefunds();
+        dohyun.send("POST", path, Map.of("sessionId", sunday), 204);
+    }
+
     /** 검표가 열린 뒤에도 예매와 변경을 받는 행사로 만든다. */
     private void bookableUntilStart() {
         jdbcTemplate.update("UPDATE event SET booking_close_lead_minutes = 0 WHERE id = ?", eventId);
+    }
+
+    private void gatewayRefunds() {
+        given(paymentGatewayPort.cancel(any())).willAnswer(call -> {
+            PaymentCancelRequest request = call.getArgument(0);
+            return new PaymentGatewayResult.Success(new GatewayPayment(request.paymentKey(), "주문", GatewayPaymentStatus.CANCELLED,
+                    request.amount(), Money.ZERO));
+        });
     }
 
     private void enter(String qr) throws Exception {
