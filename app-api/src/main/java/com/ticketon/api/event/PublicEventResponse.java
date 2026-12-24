@@ -101,6 +101,9 @@ public record PublicEventResponse(
         @Schema(description = "주최자명", example = "극단 열두달", requiredMode = REQUIRED)
         String organizerName,
 
+        @Schema(description = "주최자가 활동을 끝냈는지 — 닫힌 주최자면 true", requiredMode = REQUIRED)
+        boolean organizerClosed,
+
         @Schema(description = "사업자 주최자의 판매자 정보. 비사업자면 null — 화면은 비사업자 안내 문구를 보인다", requiredMode = NOT_REQUIRED, nullable = true)
         PublicBusiness business) {
 
@@ -117,7 +120,7 @@ public record PublicEventResponse(
                 hoursOf(result.defaultOperatingHours()), result.sessions().stream().map(PublicSession::from).toList(),
                 result.zones().stream().map(PublicZonePrice::from).toList(), result.bundles().stream().map(PublicBundle::from).toList(),
                 result.cancellationFeeTiers().stream().map(PublicCancellationFeeTier::from).toList(), result.organizerName(),
-                result.business() == null ? null : PublicBusiness.from(result.business()));
+                result.organizerClosed(), result.business() == null ? null : PublicBusiness.from(result.business()));
     }
 
     private static OffsetDateTime koreanTimeOf(Instant instant) {

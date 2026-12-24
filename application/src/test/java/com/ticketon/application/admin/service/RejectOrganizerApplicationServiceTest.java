@@ -56,7 +56,7 @@ class RejectOrganizerApplicationServiceTest {
     private final MutableClock clock = MutableClock.at(NOW);
 
     private final RejectOrganizerApplicationService service = new RejectOrganizerApplicationService(
-            adminAccountRepository, applicationRepository, new AdminOperationRecorder(recordRepository),
+            adminAccountRepository, applicationRepository, organizerRepository, new AdminOperationRecorder(recordRepository),
             sendNotificationUseCase, clock);
 
     private long dohyun;

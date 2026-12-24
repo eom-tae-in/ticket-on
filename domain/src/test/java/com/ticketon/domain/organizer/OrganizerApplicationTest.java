@@ -228,7 +228,7 @@ class OrganizerApplicationTest {
         @Test
         @DisplayName("상태에 맞는 처리 일시·반려 사유로 되살린다")
         void restoresMatchingValues() {
-            OrganizerApplication rejected = OrganizerApplication.restore(7, TWELVE_MONTHS_ORGANIZER, JUNGHOON, twelveMonthsForm(), SUBMITTED_AT,
+            OrganizerApplication rejected = OrganizerApplication.restore(7, OrganizerApplicationKind.NEW, TWELVE_MONTHS_ORGANIZER, JUNGHOON, twelveMonthsForm(), SUBMITTED_AT,
                     OrganizerApplicationStatus.REJECTED, REVIEWED_AT, UNREACHABLE);
 
             assertThat(rejected.id()).hasValue(7);
@@ -239,13 +239,13 @@ class OrganizerApplicationTest {
         @Test
         @DisplayName("상태와 처리 일시·반려 사유가 어긋나면 되살리지 않는다")
         void rejectsMismatch() {
-            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
+            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, OrganizerApplicationKind.NEW, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
                     twelveMonthsForm(), SUBMITTED_AT, OrganizerApplicationStatus.REJECTED, REVIEWED_AT, null));
-            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
+            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, OrganizerApplicationKind.NEW, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
                     twelveMonthsForm(), SUBMITTED_AT, OrganizerApplicationStatus.UNDER_REVIEW, REVIEWED_AT, null));
-            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
+            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, OrganizerApplicationKind.NEW, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
                     twelveMonthsForm(), SUBMITTED_AT, OrganizerApplicationStatus.APPROVED, REVIEWED_AT, UNREACHABLE));
-            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
+            assertThatIllegalArgumentException().isThrownBy(() -> OrganizerApplication.restore(7, OrganizerApplicationKind.NEW, TWELVE_MONTHS_ORGANIZER, JUNGHOON,
                     twelveMonthsForm(), SUBMITTED_AT, OrganizerApplicationStatus.APPROVED, null, null));
         }
     }

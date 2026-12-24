@@ -48,6 +48,7 @@ const event = (changes: Partial<PublicEvent> = {}): PublicEvent => ({
   bundles: [],
   cancellationFeeTiers: [{ fromDaysBefore: 0, deductionRate: 0 }],
   organizerName: "극단 새벽",
+  organizerClosed: false,
   ...changes,
 });
 
@@ -74,6 +75,12 @@ describe("행사 상세", () => {
 
     expect(screen.queryByRole("link", { name: "예매하기" })).toBeNull();
     expect(screen.getByRole("button", { name: label })).toBeDisabled();
+  });
+
+  it("주최자가 닫혔으면 활동 종료 배지를 붙인다", () => {
+    show({ status: "ENDED", organizerClosed: true });
+
+    expect(screen.getByText("활동 종료")).toBeVisible();
   });
 
   it("회차마다 잔여와 매진, 마감, 취소를 가른다", () => {

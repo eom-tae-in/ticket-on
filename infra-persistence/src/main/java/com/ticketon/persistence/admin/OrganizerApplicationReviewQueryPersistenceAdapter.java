@@ -1,12 +1,17 @@
 package com.ticketon.persistence.admin;
 
+import static com.ticketon.persistence.jooq.Tables.EVENT;
+import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.STAFF_MEMBERSHIP;
 
 import com.ticketon.application.admin.port.out.OrganizerApplicationReviewQueryPort;
 import com.ticketon.application.admin.query.OrganizerApplicant;
+import com.ticketon.application.admin.query.ReopeningHistory;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
+import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.StaffRole;
@@ -46,6 +51,31 @@ public class OrganizerApplicationReviewQueryPersistenceAdapter implements Organi
                 .and(ownedByApplicant.or(sameName))
                 .orderBy(ORGANIZER.ID)
                 .fetch(row -> new SimilarClosedOrganizer(row.value1(), row.value2(), row.value3(), row.value4()));
+    }
+
+    @Override
+    public ReopeningHistory reopeningHistory(long organizerId, long applicantStaffAccountId) {
+        Condition startedEvent = EVENT.ORGANIZER_ID.eq(ORGANIZER.ID)
+                .and(EVENT.STATUS.ne(EventStatus.DRAFT.name()))
+                .and(EVENT.DELETED_AT.isNull())
+                .and(EVENT.PLAN_DRAFT_OF.isNull());
+        Condition lastOwner = DSL.exists(DSL.selectOne()
+                .from(STAFF_MEMBERSHIP)
+                .where(STAFF_MEMBERSHIP.ORGANIZER_ID.eq(ORGANIZER.ID))
+                .and(STAFF_MEMBERSHIP.STAFF_ACCOUNT_ID.eq(applicantStaffAccountId))
+                .and(STAFF_MEMBERSHIP.ROLE.eq(StaffRole.OWNER.name()))
+                .and(STAFF_MEMBERSHIP.ENDED_AT.eq(ORGANIZER.CLOSED_AT)));
+        return dsl.select(ORGANIZER.NAME, ORGANIZER.CLOSED_AT, DSL.field(lastOwner),
+                        DSL.field(DSL.selectCount().from(EVENT).where(startedEvent)),
+                        DSL.field(DSL.select(DSL.max(EVENT_DATE.CALENDAR_DATE)).from(EVENT)
+                                .join(EVENT_DATE).on(EVENT_DATE.EVENT_ID.eq(EVENT.ID)).where(startedEvent)),
+                        DSL.field(DSL.selectCount().from(ORGANIZER_CANCELLATION)
+                                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_CANCELLATION.EVENT_ID)).where(startedEvent)))
+                .from(ORGANIZER)
+                .where(ORGANIZER.ID.eq(organizerId))
+                .fetchSingle(row -> new ReopeningHistory(row.value1(),
+                        row.value2() == null ? null : row.value2().toInstant(), row.value3(), row.value4(), row.value5(),
+                        row.value6()));
     }
 
     @Override

@@ -532,11 +532,11 @@ class OwnershipClaimIntegrationTest {
     /** 승인된 주최자 신청서 한 줄과 SNS 링크 — 관리자가 소유자 이전 신청을 확인할 때 보는 연락처다. */
     private long storeApprovedApplication(long organizerId, long applicant, String name) {
         Long id = jdbcTemplate.queryForObject("""
-                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, status, organizer_type, name,
+                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, kind, status, organizer_type, name,
                                                    contact_phone_number, email, event_history_or_plan, business_status,
                                                    settlement_bank_name, settlement_account_number,
                                                    settlement_account_holder, submitted_at, reviewed_at)
-                VALUES (?, ?, 'APPROVED', 'GROUP', ?, '010-2345-6789', 'twelve-months@example.com',
+                VALUES (?, ?, 'NEW', 'APPROVED', 'GROUP', ?, '010-2345-6789', 'twelve-months@example.com',
                         '2019년부터 소극장 정기공연을 해마다 두 번 올립니다.', 'NON_BUSINESS', '국민은행', '123456-78-901234',
                         '박정훈', now() - interval '40 days', now() - interval '38 days')
                 RETURNING id""", Long.class, organizerId, applicant, name);

@@ -43,6 +43,7 @@ import com.ticketon.domain.event.EventReportStatus;
 import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
@@ -82,9 +83,9 @@ import org.springframework.stereotype.Component;
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
  *   <li>연기 · 장소 변경 승인 — 변경 신청 표(event_change_request — V50)의 기다리는 줄. 제목은 "행사 이름 · 연기"이고 접수 일시는 신청 일시다. 연기는 그
  *       회차, 장소 변경은 취소하지 않은 회차의 지금 날짜를 함께 읽는다.</li>
- *   <li>신고 — 신고 표(event_report — V53)의 기다리는 줄을 행사마다 묶는다. 제목은 "행사 이름 · 신고 2건"이고 접수 일시는 먼저 받은 것이다. 취소하지 않은
+ *   <li>신고 — 신고 표(event_report — V54)의 기다리는 줄을 행사마다 묶는다. 제목은 "행사 이름 · 신고 2건"이고 접수 일시는 먼저 받은 것이다. 취소하지 않은
  *       회차의 날짜를 함께 읽는다.</li>
- *   <li>수정 요청 — 수정 요청 표(event_correction_request — V53)의 끝나지 않은 줄. 제목은 "행사 이름 · 소개 수정 완료"다. 아직 고치지 않은 요청은 기한을
+ *   <li>수정 요청 — 수정 요청 표(event_correction_request — V54)의 끝나지 않은 줄. 제목은 "행사 이름 · 소개 수정 완료"다. 아직 고치지 않은 요청은 기한을
  *       함께 읽고 접수 일시는 요청한 일시다. 페이지를 내린 행사면 담지 않는다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
@@ -115,11 +116,17 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     }
 
     private List<PendingAdminWork> pendingOrganizerApplications() {
-        return dsl.select(ORGANIZER_APPLICATION.ID, ORGANIZER_APPLICATION.NAME, ORGANIZER_APPLICATION.SUBMITTED_AT)
+        return dsl.select(ORGANIZER_APPLICATION.ID, ORGANIZER_APPLICATION.KIND, ORGANIZER_APPLICATION.NAME, ORGANIZER.NAME,
+                        ORGANIZER_APPLICATION.SUBMITTED_AT)
                 .from(ORGANIZER_APPLICATION)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_APPLICATION.ORGANIZER_ID))
                 .where(ORGANIZER_APPLICATION.STATUS.eq(OrganizerApplicationStatus.UNDER_REVIEW.name()))
-                .fetch(row -> new PendingAdminWork(AdminWorkKind.ORGANIZER_APPLICATION, row.value1(), row.value2(),
-                        row.value3().toInstant()));
+                .fetch(row -> switch (OrganizerApplicationKind.valueOf(row.value2())) {
+                    case NEW -> new PendingAdminWork(AdminWorkKind.ORGANIZER_APPLICATION, row.value1(), row.value3(),
+                            row.value5().toInstant());
+                    case REOPENING -> new PendingAdminWork(AdminWorkKind.ORGANIZER_REOPENING, row.value1(), row.value4(),
+                            row.value5().toInstant());
+                });
     }
 
     private List<PendingAdminWork> pendingOwnershipClaims() {

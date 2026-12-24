@@ -18,10 +18,10 @@ import com.ticketon.domain.organizer.StaffMembership;
 public interface OrganizerStaffRepository {
 
     /**
-     * 승인으로 막 연 명단을 저장한다 — 신청한 사람의 소유자 소속 한 줄.
+     * 승인으로 막 연 명단을 저장한다 — 신청한 사람의 소유자 소속 한 줄. 다시 연 주최자의 지난 소속은 그대로 남는다.
      *
      * @param openedStaff {@link OrganizerStaff#startWithOwner}로 연, 지금 소유자 한 명뿐인 명단
-     * @throws IllegalArgumentException 이미 소속 줄이 있는 주최자면 — 명단은 승인 때 한 번만 연다
+     * @throws IllegalArgumentException 지금 운영진이 있는 주최자면
      */
     void addOpened(OrganizerStaff openedStaff);
 

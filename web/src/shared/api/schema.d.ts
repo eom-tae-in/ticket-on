@@ -1520,6 +1520,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 닫을 수 있는지 보기
+         * @description 정산이 끝나지 않은 행사와 미수금을 돌려준다. 운영자면 403 OWNER_ONLY_ACTION, 지금 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE.
+         */
+        get: operations["closing"];
+        put?: never;
+        /**
+         * 닫기
+         * @description 주최자를 닫는다. 운영진 전원의 소속이 끝나고 운영자에게 메일이 간다. 주최자 페이지와 지난 행사 페이지는 남는다. 다시 열려면 신청해 심사를 받는다. 정산이 끝나지 않은 행사가 있으면 409 ORGANIZER_HAS_UNSETTLED_EVENT, 미수금이 있으면 409 ORGANIZER_HAS_RECEIVABLE. 403은 조회와 같다.
+         */
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/business-information-change-requests": {
         parameters: {
             query?: never;
@@ -1551,7 +1575,7 @@ export interface paths {
         put?: never;
         /**
          * 새 주최자 신청서 제출
-         * @description 로그인한 운영진이 새 주최자 신청서를 낸다. 주최자가 '심사 중'으로 생기고 신청은 플랫폼 관리자의 심사를 기다린다. 승인되면 신청한 사람이 소유자가 된다. 반려된 뒤에는 횟수 제한 없이 다시 낼 수 있다. 사업자인데 사업자 정보가 빠지면 409 BUSINESS_INFORMATION_MISSING, 비사업자인데 사업자 정보를 보내면 409 BUSINESS_INFORMATION_FOR_NON_BUSINESS, 심사 중인 신청이 있으면 409 APPLICATION_ALREADY_UNDER_REVIEW. 로그인하지 않았거나 세션이 끝났으면 401, 운영진이 아닌 계정이면 403이다.
+         * @description 로그인한 운영진이 새 주최자 신청서를 낸다. 주최자가 '심사 중'으로 생기고 신청은 플랫폼 관리자의 심사를 기다린다. 승인되면 신청한 사람이 소유자가 된다. 반려된 뒤에는 횟수 제한 없이 다시 낼 수 있다. 사업자인데 사업자 정보가 빠지면 409 BUSINESS_INFORMATION_MISSING, 비사업자인데 사업자 정보를 보내면 409 BUSINESS_INFORMATION_FOR_NON_BUSINESS, 심사 중인 신청이 있으면 409 APPLICATION_ALREADY_UNDER_REVIEW. reopeningOrganizerId를 보내면 새 주최자를 만들지 않고 그 닫힌 주최자를 다시 여는 신청이 된다. 닫을 때 소유자가 아니었으면 403 REOPENING_BY_LAST_OWNER_ONLY. 로그인하지 않았거나 세션이 끝났으면 401, 운영진이 아닌 계정이면 403이다.
          */
         post: operations["submit"];
         delete?: never;
@@ -2524,6 +2548,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/organizer-applications/{applicationId}/reopening": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 다시 열기로 돌리기
+         * @description 새 주최자 신청을 고른 닫힌 주최자의 다시 열기 신청으로 바꾼다. 처리 목록에서 ORGANIZER_REOPENING이 되고 심사는 이어서 한다. 이미 심사를 마쳤으면 409 APPLICATION_ALREADY_REVIEWED, 이미 다시 열기 신청이면 409 APPLICATION_ALREADY_REOPENING, 닫힌 주최자가 아니면 409 ORGANIZER_NOT_CLOSED, 없는 신청서나 주최자면 404. 관리자 조작 기록에 남는다.
+         */
+        post: operations["turnIntoReopening"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/organizer-applications/{applicationId}/rejection": {
         parameters: {
             query?: never;
@@ -2555,7 +2599,7 @@ export interface paths {
         put?: never;
         /**
          * 승인
-         * @description 신청서를 승인한다. 주최자가 활동이 되고 신청한 사람이 소유자가 되며, 신청서의 이메일로 승인 메일이 간다. 이미 승인·반려한 신청이거나 다른 관리자가 먼저 처리했으면 409 APPLICATION_ALREADY_REVIEWED, 신청한 운영진 로그인이 탈퇴했으면 409 APPLICANT_WITHDRAWN(반려는 할 수 있다), 없는 신청서면 404 APPLICATION_NOT_FOUND. 승인은 관리자 조작 기록에 남는다.
+         * @description 신청서를 승인한다. 다시 열기 신청이면 닫힌 주최자가 같은 이력으로 다시 활동이 되고 다시 열기 승인 메일이 간다. 주최자가 활동이 되고 신청한 사람이 소유자가 되며, 신청서의 이메일로 승인 메일이 간다. 이미 승인·반려한 신청이거나 다른 관리자가 먼저 처리했으면 409 APPLICATION_ALREADY_REVIEWED, 신청한 운영진 로그인이 탈퇴했으면 409 APPLICANT_WITHDRAWN(반려는 할 수 있다), 없는 신청서면 404 APPLICATION_NOT_FOUND. 승인은 관리자 조작 기록에 남는다.
          */
         post: operations["approve_3"];
         delete?: never;
@@ -6164,6 +6208,12 @@ export interface components {
             businessInformation?: components["schemas"]["BusinessInformationRequest"];
             /** @description 정산 계좌 — 테스트 결제라 송금은 없지만 받고 저장한다. 승인 후 바꾸면 관리자 확인 뒤 적용된다 */
             settlementAccount: components["schemas"]["SettlementAccountRequest"];
+            /**
+             * Format: int64
+             * @description 다시 열 닫힌 주최자 id — 닫을 때 소유자였던 사람만. 이때 계획은 다시 여는 계획이고, 승인해도 주최자명은 닫힐 때 그대로다. 새 주최자 신청이면 생략하거나 null
+             * @example 8
+             */
+            reopeningOrganizerId?: number | null;
         };
         /** @description 심사 중인 주최자 신청 */
         OrganizerApplicationUnderReviewResponse: {
@@ -6173,6 +6223,11 @@ export interface components {
              * @example 3
              */
             applicationId: number;
+            /**
+             * @description 새 신청인지 닫힌 주최자를 다시 여는 신청인지
+             * @enum {string}
+             */
+            kind: "NEW" | "REOPENING";
             /**
              * @description 신청한 이름 또는 단체명
              * @example 극단 열두달
@@ -6905,6 +6960,15 @@ export interface components {
              */
             reason: string;
         };
+        /** @description 다시 열기로 돌리기 요청 */
+        TurnApplicationIntoReopeningRequest: {
+            /**
+             * Format: int64
+             * @description 다시 열 닫힌 주최자 id — 심사 화면의 similarClosedOrganizers에서 고른다
+             * @example 8
+             */
+            closedOrganizerId: number;
+        };
         /** @description 주최자 신청 반려 요청 */
         RejectOrganizerApplicationRequest: {
             /**
@@ -7445,6 +7509,8 @@ export interface components {
              * @example 극단 열두달
              */
             organizerName: string;
+            /** @description 주최자가 활동을 끝냈는지 — 닫힌 주최자면 true */
+            organizerClosed: boolean;
             /** @description 사업자 주최자의 판매자 정보. 비사업자면 null — 화면은 비사업자 안내 문구를 보인다 */
             business?: components["schemas"]["PublicBusiness"];
         };
@@ -9272,6 +9338,38 @@ export interface components {
             /** @description 자리 수 */
             seats: components["schemas"]["SalesSeatsResponse"];
         };
+        /** @description 주최자 닫기 조건 */
+        OrganizerClosingResponse: {
+            /** @description 지금 닫을 수 있는지 — 정산이 끝나지 않은 행사도 미수금도 없다 */
+            closable: boolean;
+            /** @description 정산이 끝나지 않은 행사 — 작성 중인 행사는 세지 않는다. 없으면 빈 목록 */
+            unsettledEvents: components["schemas"]["UnsettledOrganizerEvent"][];
+            /**
+             * Format: int64
+             * @description 내지 않은 미수금(원). 없으면 0
+             * @example 0
+             */
+            openReceivable: number;
+        };
+        /** @description 정산이 끝나지 않은 행사 하나 */
+        UnsettledOrganizerEvent: {
+            /**
+             * Format: int64
+             * @description 행사 id
+             * @example 31
+             */
+            eventId: number;
+            /**
+             * @description 행사명
+             * @example 여름의 끝
+             */
+            title: string;
+            /**
+             * @description 행사 상태
+             * @enum {string}
+             */
+            status: "DRAFT" | "AWAITING_OPEN" | "ON_SALE" | "SALES_PAUSED" | "SALES_CLOSED" | "ENDED" | "SETTLED" | "CANCELLED";
+        };
         /** @description 정산 계좌 — 계좌번호는 마지막 숫자 네 개만 보이고 나머지 숫자는 *로 가렸다 */
         MaskedSettlementAccount: {
             /**
@@ -9409,7 +9507,7 @@ export interface components {
             rejectedApplication?: components["schemas"]["RejectedOrganizerApplication"];
             /** @description 받은 운영자 초대 — 운영진 로그인 이메일로 와서 답을 기다리고 유효 기간이 남은 것, 보낸 순서. 소속이 없으면 "새 주최자 신청"과 함께 보인다. 없으면 빈 목록 */
             receivedInvitations: components["schemas"]["ReceivedOrganizerInvitation"][];
-            /** @description 다시 열기를 신청할 수 있는 닫힌 주최자 — 닫힌 주최자의 소유자였던 경우. 없으면 빈 목록 (주최자 닫기 기능이 생기기 전까지 늘 빈 목록) */
+            /** @description 다시 열기를 신청할 수 있는 닫힌 주최자 — 닫을 때 소유자였던 곳, 나중에 닫은 순서. 없으면 빈 목록 */
             reopenableOrganizers: components["schemas"]["ReopenableOrganizer"][];
         };
         /** @description 받은 운영자 초대 하나 — 수락하면 그 주최자의 운영자가 된다 */
@@ -9458,6 +9556,11 @@ export interface components {
              */
             applicationId: number;
             /**
+             * @description 새 신청인지 닫힌 주최자를 다시 여는 신청인지
+             * @enum {string}
+             */
+            kind: "NEW" | "REOPENING";
+            /**
              * @description 신청한 이름 또는 단체명
              * @example 극단 열두달
              */
@@ -9493,6 +9596,12 @@ export interface components {
              * @example 극단 봄날
              */
             organizerName: string;
+            /**
+             * Format: date-time
+             * @description 닫은 일시 — 한국 시각(+09:00)
+             * @example 2025-09-30T15:00:00+09:00
+             */
+            closedAt: string;
         };
         /** @description 지금 소속된 주최자 하나 */
         MyAffiliation: {
@@ -10524,7 +10633,7 @@ export interface components {
              * @description 종류 — 누르면 종류에 맞는 처리 화면으로 간다(주최자 신청 → 주최자 심사, 소유자 변경 → 사후 확인, 소유자 이전 신청 → 소유자 이전 신청 심사, 주최자명 변경 → 사후 확인, 정산 계좌 · 사업자 정보 변경 확인 → 변경 확인)
              * @enum {string}
              */
-            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST" | "RECEIVABLE_PAYMENT";
+            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST" | "RECEIVABLE_PAYMENT" | "ORGANIZER_REOPENING";
             /**
              * Format: int64
              * @description 대상 id — 종류마다 가리키는 것이 다르다. 주최자 신청이면 신청서 id, 소유자 변경이면 소유자 변경 이력 id, 소유자 이전 신청이면 신청 id, 주최자명 변경이면 주최자명 변경 이력 id, 정산 계좌 · 사업자 정보 변경 확인이면 변경 요청 id
@@ -11093,6 +11202,47 @@ export interface components {
             rejectionReasonTemplates: string[];
             /** @description 같은 소유자 또는 같은 단체명의 닫힌 주최자 — 이력 세탁 방지. 같은 단체로 보이면 "다시 열기"로 돌린다. 없으면 빈 목록 */
             similarClosedOrganizers: components["schemas"]["SimilarClosedOrganizer"][];
+            /**
+             * @description 새 신청인지 닫힌 주최자를 다시 여는 신청인지
+             * @enum {string}
+             */
+            kind: "NEW" | "REOPENING";
+            /** @description 승인하면 이어지는 이력 — 다시 열기 신청일 때만. 새 신청이면 null */
+            reopeningHistory?: components["schemas"]["OrganizerReopeningHistory"];
+        };
+        /** @description 다시 열 주최자의 이력 */
+        OrganizerReopeningHistory: {
+            /**
+             * @description 닫을 때의 주최자명 — 다시 열어도 이 이름이다
+             * @example 소극단 모퉁이
+             */
+            organizerName: string;
+            /**
+             * Format: date-time
+             * @description 닫은 일시 — 한국 시각(+09:00). 이미 다시 열렸으면 null
+             * @example 2025-09-30T15:00:00+09:00
+             */
+            closedAt?: string | null;
+            /** @description 신청한 사람이 닫을 때의 소유자였는지. 이미 다시 열렸으면 false */
+            applicantWasLastOwner: boolean;
+            /**
+             * Format: int32
+             * @description 판매를 시작했던 행사 수
+             * @example 6
+             */
+            pastEventCount: number;
+            /**
+             * Format: date
+             * @description 그 행사들의 마지막 관람일. 없으면 null
+             * @example 2025-08-24
+             */
+            lastEventDate?: string | null;
+            /**
+             * Format: int32
+             * @description 주최자가 회차 · 행사를 취소하거나 공연을 중단한 횟수
+             * @example 0
+             */
+            organizerCancellationCount: number;
         };
         /** @description 심사 체크리스트 항목 하나 */
         ReviewChecklistItem: {
@@ -18997,6 +19147,158 @@ export interface operations {
             };
         };
     };
+    closing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerClosingResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     requestBusinessInformationChange: {
         parameters: {
             query?: never;
@@ -23154,6 +23456,84 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    turnIntoReopening: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                applicationId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnApplicationIntoReopeningRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

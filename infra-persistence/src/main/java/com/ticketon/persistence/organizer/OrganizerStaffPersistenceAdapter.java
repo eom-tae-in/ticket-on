@@ -53,8 +53,9 @@ public class OrganizerStaffPersistenceAdapter implements OrganizerStaffRepositor
     @Override
     public void addOpened(OrganizerStaff openedStaff) {
         long organizerId = openedStaff.organizerId();
-        if (dsl.fetchExists(STAFF_MEMBERSHIP, STAFF_MEMBERSHIP.ORGANIZER_ID.eq(organizerId))) {
-            throw new IllegalArgumentException("이미 소속 줄이 있는 주최자입니다 — 명단은 승인 때 한 번만 엽니다: 주최자 " + organizerId);
+        if (dsl.fetchExists(STAFF_MEMBERSHIP, STAFF_MEMBERSHIP.ORGANIZER_ID.eq(organizerId)
+                .and(STAFF_MEMBERSHIP.ENDED_AT.isNull()))) {
+            throw new IllegalArgumentException("운영진이 있는 주최자입니다 — 명단은 승인 때만 엽니다: 주최자 " + organizerId);
         }
         for (StaffMembership membership : openedStaff.memberships()) {
             dsl.insertInto(STAFF_MEMBERSHIP)

@@ -1,6 +1,7 @@
 package com.ticketon.application.admin.port.out;
 
 import com.ticketon.application.admin.query.OrganizerApplicant;
+import com.ticketon.application.admin.query.ReopeningHistory;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.domain.organizer.OrganizerName;
 import java.util.List;
@@ -24,6 +25,9 @@ public interface OrganizerApplicationReviewQueryPort {
      * @param name                    신청한 이름 또는 단체명
      */
     List<SimilarClosedOrganizer> similarClosedOrganizers(long applicantStaffAccountId, OrganizerName name);
+
+    /** 다시 열기 신청이 가리키는 주최자의 이력. */
+    ReopeningHistory reopeningHistory(long organizerId, long applicantStaffAccountId);
 
     /**
      * 신청한 사람. 탈퇴해도 계정 줄이 남아 있어 늘 찾는다.

@@ -81,7 +81,14 @@ public enum AdminOperationKind {
     COMPLETE_SETTLEMENT(AdminOperationTargetKind.EVENT),
 
     /** 미수금 납부 확인(docs/11 "정산액이 마이너스인 경우"). */
-    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE);
+    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE),
+
+    /** 닫힌 주최자 다시 열기 승인 · 반려(docs/01 "닫힌 주최자를 다시 열 때"). */
+    APPROVE_ORGANIZER_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
+    REJECT_ORGANIZER_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
+
+    /** 새 주최자 신청을 다시 열기 신청으로 돌림. */
+    TURN_APPLICATION_INTO_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION);
 
     private final AdminOperationTargetKind targetKind;
 

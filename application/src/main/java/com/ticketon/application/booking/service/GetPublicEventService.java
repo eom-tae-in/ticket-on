@@ -14,6 +14,7 @@ import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerBusinessDetails;
+import com.ticketon.domain.organizer.OrganizerStatus;
 import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -60,6 +61,7 @@ public class GetPublicEventService implements GetPublicEventUseCase {
                 event.poster().map(posterStorage::publicUrlOf).orElse(null), event.bookingSettings().ageRestriction().minimumAge(),
                 event.bookingSettings().seatsPerSelection().maxSeats(), offer.sessionMode(), offer.defaultOperatingHours(), offer.sessions(),
                 offer.zones(), offer.bundles(), event.cancellationPolicy().tiers(), organizer.name().value(),
+                organizer.status() == OrganizerStatus.CLOSED,
                 organizerRepository.findBusinessDetails(event.organizerId()).flatMap(OrganizerBusinessDetails::businessInformation).orElse(null));
     }
 
