@@ -5993,6 +5993,8 @@ export interface components {
             forfeited: boolean;
             /** @description 주최자가 취소한 회차인지 */
             cancelled: boolean;
+            /** @description 이 회차에 입장했는지. 입장 기록은 행사가 끝나고 30일 뒤 지워진다 */
+            entered: boolean;
         };
         /** @description 초대권 링크 페이지. 열 수 있으면 invitation이, 열 수 없으면 invalid가 있다 */
         InvitationPageResponse: {
