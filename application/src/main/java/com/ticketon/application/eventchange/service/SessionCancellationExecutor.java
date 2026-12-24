@@ -6,6 +6,7 @@ import com.ticketon.application.booking.service.RefundWriter.TicketRefundAmount;
 import com.ticketon.application.booking.service.TicketPayments;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.application.event.port.out.EventScheduleRepository;
+import com.ticketon.application.eventchange.port.out.EventChangeRequestRepository;
 import com.ticketon.application.eventchange.port.out.OrganizerCancellationRepository;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
 import com.ticketon.application.pricing.port.out.CouponRepository;
@@ -57,10 +58,12 @@ class SessionCancellationExecutor {
     private final CouponRepository couponRepository;
     private final RefundWriter refundWriter;
     private final OrganizerCancellationRepository cancellationRepository;
+    private final EventChangeRequestRepository changeRequestRepository;
 
     SessionCancellationExecutor(EventRepository eventRepository, EventScheduleRepository scheduleRepository, BookingRepository bookingRepository,
             TicketRepository ticketRepository, PaymentHistoryRepository paymentHistoryRepository, CouponRepository couponRepository,
-            RefundWriter refundWriter, OrganizerCancellationRepository cancellationRepository) {
+            RefundWriter refundWriter, OrganizerCancellationRepository cancellationRepository,
+            EventChangeRequestRepository changeRequestRepository) {
         this.eventRepository = eventRepository;
         this.scheduleRepository = scheduleRepository;
         this.bookingRepository = bookingRepository;
@@ -69,6 +72,7 @@ class SessionCancellationExecutor {
         this.couponRepository = couponRepository;
         this.refundWriter = refundWriter;
         this.cancellationRepository = cancellationRepository;
+        this.changeRequestRepository = changeRequestRepository;
     }
 
     /**
@@ -129,6 +133,7 @@ class SessionCancellationExecutor {
         SessionCancellation cancellation = new SessionCancellation(schedule, request.sessionIds(), request.reason(), request.cause());
         scheduleRepository.lockForChange(request.sessionIds());
         EventSchedule saved = mark(event, schedule, request, now);
+        withdrawPointlessRequests(saved, now);
 
         List<SettledBooking> bookings = new ArrayList<>();
         for (long bookingId : ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.BOOKING, request.sessionIds())) {
@@ -158,6 +163,14 @@ class SessionCancellationExecutor {
         event.reflectSessionCancellation(saved, now);
         eventRepository.save(event);
         return saved;
+    }
+
+    /** 승인을 기다리던 연기 · 장소 변경 가운데 회차가 취소돼 의미가 없어진 것을 거둔다. */
+    private void withdrawPointlessRequests(EventSchedule schedule, Instant now) {
+        changeRequestRepository.findPending(schedule.eventId()).stream().filter(pending -> pending.isPointlessIn(schedule, now)).forEach(pending -> {
+            pending.withdraw(now);
+            changeRequestRepository.updateStatus(pending);
+        });
     }
 
     private Optional<SettledBooking> settle(SessionCancellation cancellation, long bookingId, Instant now) {

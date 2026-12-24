@@ -1,14 +1,20 @@
 package com.ticketon.application.eventchange.service;
 
+import com.ticketon.application.eventchange.service.AffectedTickets.Affected;
 import com.ticketon.application.eventchange.service.AffectedTickets.Booker;
 import com.ticketon.application.eventchange.service.ChangeNoticeSender.ChangeNotice;
+import com.ticketon.application.notification.port.in.SendNotificationCommand;
 import com.ticketon.common.WebAddress;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.eventchange.ChangeReason;
+import com.ticketon.domain.eventchange.EventChangeRequest;
+import com.ticketon.domain.eventchange.VenueMove;
 import com.ticketon.domain.notification.NotificationContent;
 import com.ticketon.domain.notification.NotificationKind;
+import com.ticketon.domain.notification.NotificationRecipient;
+import com.ticketon.domain.organizer.RejectionReason;
 import com.ticketon.domain.ticket.TicketSession;
 import java.util.Comparator;
 import java.util.Map;
@@ -46,6 +52,60 @@ class ScheduleChangeNotices {
                         + "\n좌석과 QR은 그대로입니다. 바뀐 일정에 오실 수 있으면 하실 일이 없습니다.\n" + cancelLine(event, "바뀐 일정에 오시기 어려우면")),
                 new NotificationContent(subject, opening + movesOf(schedule, before, before.keySet()) + because + FOR_GUEST),
                 postponed ? "회차 연기" : "회차 시간 변경");
+    }
+
+    /** 관리자가 승인한 연기 · 장소 변경. 장소와 일시가 함께 바뀌어도 한 번에 알린다. */
+    ChangeNotice approved(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, EventChangeRequest request) {
+        return request.venueMove()
+                .map(venue -> venueChanged(event, schedule, before, venue, request.reason()))
+                .orElseGet(() -> timesChanged(NotificationKind.SESSION_POSTPONED, event, schedule, before, request.reason()));
+    }
+
+    private ChangeNotice venueChanged(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, VenueMove move, ChangeReason reason) {
+        String title = event.basicInformation().title().value();
+        String subject = "'%s' 장소가 바뀌었습니다".formatted(title);
+        String opening = "'%s' 장소가 바뀌었습니다.\n바뀌기 전: %s\n바뀐 장소: %s\n주소: %s\n%s".formatted(title, move.before().name(),
+                move.after().name(), move.after().address(), move.venueDetails() == null ? "" : "안내: " + move.venueDetails() + '\n');
+        String because = reasonLine(reason);
+        return new ChangeNotice(NotificationKind.VENUE_CHANGED,
+                booker -> new NotificationContent(subject, opening + timesToo(schedule, before, sessionIdsOf(booker)) + because
+                        + "\n좌석과 QR은 그대로입니다. 새 장소로 오실 수 있으면 하실 일이 없습니다.\n" + cancelLine(event, "새 장소로 오시기 어려우면")),
+                new NotificationContent(subject, opening + timesToo(schedule, before, before.keySet()) + because + FOR_GUEST), "장소 변경");
+    }
+
+    private static String timesToo(EventSchedule schedule, Map<Long, SessionTimes> before, Set<Long> sessionIds) {
+        String moves = movesOf(schedule, before, sessionIds);
+        return moves.isEmpty() ? "" : "\n일시도 함께 바뀌었습니다.\n" + moves;
+    }
+
+    SendNotificationCommand approvedToOrganizer(Event event, EventChangeRequest request, Affected affected) {
+        String title = event.basicInformation().title().value();
+        return toOrganizer(event, NotificationKind.VENUE_SCHEDULE_CHANGE_APPROVED, "'%s' %s이 승인되었습니다".formatted(title, changeWord(request)), """
+                '%s'에 신청하신 변경을 관리자가 승인했습니다.
+                %s
+                예매자 %d명에게 메일과 문자를 보냅니다. 이미 산 표는 공제 없이 취소할 수 있습니다.
+                """.formatted(title, changeOf(request), affected.bookers().size()));
+    }
+
+    SendNotificationCommand rejectedToOrganizer(Event event, EventChangeRequest request, RejectionReason reason) {
+        String title = event.basicInformation().title().value();
+        return toOrganizer(event, NotificationKind.VENUE_SCHEDULE_CHANGE_REJECTED, "'%s' %s이 반려되었습니다".formatted(title, changeWord(request)), """
+                '%s'에 신청하신 변경이 반려되었습니다. 일정과 장소는 그대로입니다.
+                %s
+                반려 사유: %s
+                """.formatted(title, changeOf(request), reason.text()));
+    }
+
+    private static SendNotificationCommand toOrganizer(Event event, NotificationKind kind, String subject, String body) {
+        return new SendNotificationCommand(NotificationRecipient.organizer(event.organizerId()), kind, new NotificationContent(subject, body));
+    }
+
+    private static String changeWord(EventChangeRequest request) {
+        return request.kind().label() + " 신청";
+    }
+
+    private static String changeOf(EventChangeRequest request) {
+        return EventChangeText.changeOf(request.venueMove().orElse(null), request.sessionMoves());
     }
 
     private String cancelLine(Event event, String when) {

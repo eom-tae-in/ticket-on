@@ -6,6 +6,7 @@ import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
 import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.common.KoreanTime;
+import com.ticketon.domain.eventchange.EventChangeDeadline;
 import com.ticketon.domain.eventchange.ForceMajeureReviewDeadline;
 import com.ticketon.domain.organizer.OrganizerReviewDeadline;
 import com.ticketon.domain.ticket.QrReissueDeadline;
@@ -24,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>정산 계좌 · 사업자 정보 변경 확인 — 강조하지 않는다. 문서에 정한 처리 기한이 없다(확인 중에는 기존 값이 그대로 쓰인다).</li>
  *   <li>QR 재발행 — 다음 관람일이 다가왔는지({@link QrReissueDeadline}).</li>
  *   <li>불가항력 확인 — 그 행사의 정산 목표일이 다가왔는지({@link ForceMajeureReviewDeadline}).</li>
+ *   <li>연기 · 장소 변경 승인 — 바뀌는 회차의 지금 날짜가 다가왔는지({@link EventChangeDeadline}).</li>
  * </ul>
  * 종류를 더하는 이슈는 강조 기준도 여기 함께 더한다. 오늘은 한국 날짜로 본다.
  */
@@ -65,6 +67,9 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
                 ForceMajeureReviewDeadline deadline = ForceMajeureReviewDeadline.of(work.relatedDates().getFirst(), businessDayCalculator);
                 yield item(work, deadline.dueDate(), deadline.isApproaching(today, businessDayCalculator));
             }
+            case EVENT_CHANGE_REQUEST -> EventChangeDeadline.of(work.relatedDates(), today)
+                    .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
+                    .orElseGet(() -> item(work, null, false));
         };
     }
 

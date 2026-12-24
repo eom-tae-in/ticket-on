@@ -98,7 +98,10 @@ public enum AdminAction {
      * 목록으로 받는다(docs/12 "관리자 대상 — 주최자명 변경 (사후 확인용)", docs/13 "처리 목록 — 주최자명 변경 (사후 확인)"). 소유자가 바로
      * 바꾼 일이라 승인이 아니라 확인이고, 확인하면 처리 목록에서 빠진다. 사칭이면 신고·정지로 처리한다.
      */
-    CONFIRM_ORGANIZER_NAME_CHANGE(false);
+    CONFIRM_ORGANIZER_NAME_CHANGE(false),
+
+    /** 연기 · 장소 변경 승인과 반려(docs/04 "회차 연기", "장소 변경"). */
+    DECIDE_EVENT_CHANGE_REQUEST(false);
 
     private final boolean superAdminOnly;
 

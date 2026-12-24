@@ -234,7 +234,7 @@ class AdminApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.AdminWorkItem.required",
                         containsInAnyOrder("kind", "targetId", "title", "receivedAt", "highlighted")))
                 .andExpect(jsonPath("$.components.schemas.AdminWorkItem.properties.kind.enum",
-                        containsInAnyOrder("ORGANIZER_APPLICATION", "OWNERSHIP_CHANGE", "OWNERSHIP_CLAIM", "QR_REISSUE", "FORCE_MAJEURE_REVIEW",
+                        containsInAnyOrder("ORGANIZER_APPLICATION", "OWNERSHIP_CHANGE", "OWNERSHIP_CLAIM", "QR_REISSUE", "FORCE_MAJEURE_REVIEW", "EVENT_CHANGE_REQUEST",
                                 "ORGANIZER_NAME_CHANGE", "ORGANIZER_CHANGE_REQUEST")));
     }
 

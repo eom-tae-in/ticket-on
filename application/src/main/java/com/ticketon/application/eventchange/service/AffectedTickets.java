@@ -111,7 +111,14 @@ class AffectedTickets {
         return bookingRepository.findById(bookingId).orElseThrow().audienceAccountId();
     }
 
-    private static boolean usableIn(Ticket ticket, Set<Long> sessionIds) {
+    /** 그 회차들에 쓸 수 있는 초대권 티켓 수. */
+    int countInvitationTickets(Set<Long> sessionIds) {
+        List<Long> invitationIds = ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.INVITATION, sessionIds);
+        return (int) ticketRepository.findByParents(TicketParentKind.INVITATION, invitationIds).stream()
+                .filter(ticket -> usableIn(ticket, sessionIds)).count();
+    }
+
+    static boolean usableIn(Ticket ticket, Set<Long> sessionIds) {
         return !ticket.isCancelled()
                 && ticket.sessions().stream().anyMatch(session -> sessionIds.contains(session.sessionId()) && !session.isForfeited());
     }

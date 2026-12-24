@@ -65,6 +65,7 @@ final class EventWizardScene {
     final FakeFloorPlanRepository floorPlanRepository = new FakeFloorPlanRepository();
     final FakeEventEntranceRepository entranceRepository = new FakeEventEntranceRepository();
     final FakeEventScheduleRepository scheduleRepository = new FakeEventScheduleRepository();
+    final FakeEventTicketHistory ticketHistory = new FakeEventTicketHistory();
     final FakeEventChangeHistoryRepository historyRepository = new FakeEventChangeHistoryRepository(rowLockLog);
     final RecordingSendNotificationUseCase sendNotificationUseCase = new RecordingSendNotificationUseCase();
     final RecordingEventPublisher eventPublisher = new RecordingEventPublisher();
@@ -141,7 +142,7 @@ final class EventWizardScene {
     SaveEventBasicInformationService saveEventBasicInformationService() {
         return new SaveEventBasicInformationService(checkStaffPermissionService, recordStaffOperationService,
                 staffAccountRepository, organizerRepository, eventRepository, scheduleRepository, categoryRepository,
-                posterStorage, historyRecorder(), changeNotices(), clock);
+                posterStorage, historyRecorder(), changeNotices(), ticketHistory, clock);
     }
 
     EventChangeNotices changeNotices() {
