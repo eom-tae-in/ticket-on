@@ -34,7 +34,7 @@ import java.util.List;
 public record PublicEventResult(Instant now, boolean preview, EventStatus status, Instant bookingOpensAt, String pauseReason, LocalDate endedOn,
         String publicAddress, EventBasicInformation information, String posterUrl, int minimumAge, int maxSeatsPerSelection,
         SessionMode sessionMode, OperatingHours defaultOperatingHours, List<Session> sessions, List<ZonePrice> zones, List<Bundle> bundles,
-        List<CancellationFeeTier> cancellationFeeTiers, String organizerName, boolean organizerClosed, BusinessInformation business) {
+        List<CancellationFeeTier> cancellationFeeTiers, long organizerId, String organizerName, boolean organizerClosed, int organizerPastEvents, BusinessInformation business) {
 
     public PublicEventResult {
         sessions = List.copyOf(sessions);

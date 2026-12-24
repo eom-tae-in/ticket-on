@@ -48,7 +48,9 @@ const event = (changes: Partial<PublicEvent> = {}): PublicEvent => ({
   bundles: [],
   cancellationFeeTiers: [{ fromDaysBefore: 0, deductionRate: 0 }],
   organizerName: "극단 새벽",
+  organizerId: 12,
   organizerClosed: false,
+  organizerPastEventCount: 6,
   ...changes,
 });
 
