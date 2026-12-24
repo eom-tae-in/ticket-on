@@ -3,14 +3,15 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
-import { ApplicationForm } from "./ApplicationForm";
-import { submitApplication } from "./organizerApi";
+import { ApplicationForm, ReopeningForm } from "./ApplicationForm";
+import { getOrganizerHome, submitApplication } from "./organizerApi";
 
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("./organizerApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./organizerApi")>()),
-  getMyNickname: vi.fn().mockResolvedValue("느린오후"),
+  getMyProfile: vi.fn().mockResolvedValue({ nickname: "느린오후" }),
+  getOrganizerHome: vi.fn(),
   submitApplication: vi.fn(),
 }));
 
@@ -82,5 +83,22 @@ describe("주최자 신청서", () => {
     expect(await screen.findByText("주소를 확인해 주세요.")).toBeVisible();
     expect(screen.getByRole("textbox", { name: "홈페이지·SNS 링크 2" })).toBeInvalid();
     expect(screen.getByRole("textbox", { name: "홈페이지·SNS 링크 (선택)" })).toBeValid();
+  });
+
+  it("닫은 주최자를 다시 열면 이름을 채워 두고 어느 주최자인지 함께 보낸다", async () => {
+    vi.mocked(getOrganizerHome).mockResolvedValue({
+      affiliations: [],
+      receivedInvitations: [],
+      reopenableOrganizers: [{ organizerId: 12, organizerName: "극단 열두달", closedAt: "2025-09-30T10:00:00+09:00" }],
+    });
+    renderWithQuery(<ReopeningForm organizerId="12" />);
+
+    expect(await screen.findByRole("heading", { name: "극단 열두달 다시 열기" })).toBeVisible();
+    expect(screen.getByRole("textbox", { name: "단체명" })).toHaveValue("극단 열두달");
+    await userEvent.clear(screen.getByRole("textbox", { name: "단체명" }));
+    await fillRequiredFields();
+    await userEvent.click(screen.getByRole("button", { name: "신청하기" }));
+
+    expect(submitApplication).toHaveBeenCalledWith(expect.objectContaining({ reopeningOrganizerId: 12 }));
   });
 });

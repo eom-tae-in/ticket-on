@@ -3,10 +3,8 @@
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
-import { cropArea, keepCovered, MAX_ZOOM, POSTER_RATIO, scaledSize, WHOLE_VIEW, type CropView } from "./posterCrop";
+import { cropArea, keepCovered, MAX_ZOOM, scaledSize, WHOLE_VIEW, type CropView } from "./crop";
 
-/** 잘라 낸 포스터의 최대 너비. 관객 화면에서 가장 크게 보일 때의 두 배쯤이다 */
-const MAX_WIDTH = 1200;
 const JPEG_QUALITY = 0.9;
 const KEY_STEP = 0.02;
 const ARROWS: Record<string, [number, number]> = {
@@ -16,24 +14,43 @@ const ARROWS: Record<string, [number, number]> = {
   ArrowDown: [0, KEY_STEP],
 };
 
-type PosterCropDialogProps = {
+type ImageCropDialogProps = {
+  title: string;
+  /** 어디에 어떤 모양으로 보이는지 */
+  description: string;
+  /** 자르는 창의 이름 — "포스터에 담을 자리" */
+  frameLabel: string;
   imageUrl: string;
-  onCrop: (poster: Blob) => void;
+  /** 잘라 낼 모양의 너비 ÷ 높이 */
+  ratio: number;
+  /** 잘라 낸 그림의 최대 너비(px). 화면에서 가장 크게 보일 때의 두 배쯤이면 된다 */
+  maxWidth: number;
+  onCrop: (image: Blob) => void;
   onUnreadable: () => void;
   onClose: () => void;
 };
 
-/** 고른 그림을 옮기고 키워 3:4로 자르는 창 */
-export function PosterCropDialog({ imageUrl, onCrop, onUnreadable, onClose }: PosterCropDialogProps) {
+/** 고른 그림을 옮기고 키워 정해진 모양으로 자르는 창 */
+export function ImageCropDialog({
+  title,
+  description,
+  frameLabel,
+  imageUrl,
+  ratio,
+  maxWidth,
+  onCrop,
+  onUnreadable,
+  onClose,
+}: ImageCropDialogProps) {
   const imageRef = useRef<HTMLImageElement>(null);
   const [image, setImage] = useState<{ width: number; height: number }>();
   const [view, setView] = useState<CropView>(WHOLE_VIEW);
   const [cropping, setCropping] = useState(false);
-  const size = image && scaledSize(image, view.zoom);
+  const size = image && scaledSize(image, view.zoom, ratio);
 
   function change(next: CropView) {
     if (image) {
-      setView(keepCovered(next, image));
+      setView(keepCovered(next, image, ratio));
     }
   }
 
@@ -58,10 +75,10 @@ export function PosterCropDialog({ imageUrl, onCrop, onUnreadable, onClose }: Po
       return;
     }
     setCropping(true);
-    const poster = await drawPoster(imageRef.current, cropArea(view, image));
+    const cropped = await draw(imageRef.current, cropArea(view, image, ratio), ratio, maxWidth);
     setCropping(false);
-    if (poster) {
-      onCrop(poster);
+    if (cropped) {
+      onCrop(cropped);
     } else {
       onUnreadable();
     }
@@ -70,7 +87,7 @@ export function PosterCropDialog({ imageUrl, onCrop, onUnreadable, onClose }: Po
   return (
     <Dialog
       open
-      title="포스터 자르기"
+      title={title}
       onClose={onClose}
       actions={
         <>
@@ -84,15 +101,16 @@ export function PosterCropDialog({ imageUrl, onCrop, onUnreadable, onClose }: Po
       }
     >
       <div className="flex flex-col items-center gap-md">
-        <p>목록과 행사 화면에 이 모양으로 보입니다. 끌어서 옮기고 아래 막대로 키웁니다.</p>
+        <p>{description} 끌어서 옮기고 아래 막대로 키웁니다.</p>
         <div
           role="group"
-          aria-label="포스터에 담을 자리. 화살표 키로 옮깁니다"
+          aria-label={`${frameLabel}. 화살표 키로 옮깁니다`}
           tabIndex={0}
           onPointerDown={(event) => event.currentTarget.setPointerCapture(event.pointerId)}
           onPointerMove={drag}
           onKeyDown={moveByKey}
-          className="relative h-[320px] w-[240px] cursor-grab touch-none overflow-hidden rounded-md bg-bg-muted active:cursor-grabbing"
+          className="relative w-[240px] cursor-grab touch-none overflow-hidden rounded-md bg-bg-muted active:cursor-grabbing"
+          style={{ aspectRatio: ratio }}
         >
           {/* 토큰의 none이 0이라 max-w-none은 너비를 없앤다 */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -133,11 +151,11 @@ export function PosterCropDialog({ imageUrl, onCrop, onUnreadable, onClose }: Po
   );
 }
 
-function drawPoster(image: HTMLImageElement, area: ReturnType<typeof cropArea>): Promise<Blob | null> {
+function draw(image: HTMLImageElement, area: ReturnType<typeof cropArea>, ratio: number, maxWidth: number): Promise<Blob | null> {
   const canvas = document.createElement("canvas");
-  // 원래 그림보다 크게 늘리지 않는다. 세로가 정수가 되게 가로를 3의 배수로 맞춘다
-  canvas.width = Math.max(3, Math.floor(Math.min(area.width, MAX_WIDTH) / 3) * 3);
-  canvas.height = canvas.width / POSTER_RATIO;
+  // 원래 그림보다 크게 늘리지 않는다. 3:4도 세로가 정수가 되게 가로를 3의 배수로 맞춘다
+  canvas.width = Math.max(3, Math.floor(Math.min(area.width, maxWidth) / 3) * 3);
+  canvas.height = canvas.width / ratio;
   const context = canvas.getContext("2d");
   if (!context) {
     return Promise.resolve(null);

@@ -1,17 +1,24 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Building2, CalendarDays, ChevronDown, LogOut } from "lucide-react";
+import { Building2, CalendarDays, ChevronDown, CircleUser, Landmark, LogOut, Megaphone, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { ConsolePage } from "@/shared/layout/ConsolePage";
 import { QueryView } from "@/shared/layout/QueryView";
-import { eventsPage } from "@/shared/navigation/organizerPages";
+import {
+  eventsPage,
+  MY_PROFILE_PAGE,
+  myProfilePage,
+  organizerSettingsPage,
+  publicProfilePage,
+  staffPage,
+} from "@/shared/navigation/organizerPages";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Menu, type MenuItem } from "@/shared/ui/Menu";
 import { Sidebar, SidebarButton, SidebarItem } from "@/shared/ui/Sidebar";
-import { getMyNickname, getOrganizerHome, MY_PROFILE_KEY, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome } from "./organizerApi";
-import { NEW_APPLICATION_PAGE, ORGANIZER_HOME_PAGE } from "./organizerPages";
+import { getMyProfile, getOrganizerHome, MY_PROFILE_KEY, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome } from "./organizerApi";
+import { NEW_APPLICATION_PAGE, ORGANIZER_HOME_PAGE, reopeningPage } from "./organizerPages";
 import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
 import { useLogOut } from "./useLogOut";
 
@@ -49,13 +56,31 @@ function OrganizerSidebar({ home, affiliation }: { home: OrganizerHome; affiliat
       <SidebarItem href={eventsPage(affiliation.organizerId)} icon={CalendarDays}>
         내 행사
       </SidebarItem>
+      <SidebarItem href={staffPage(affiliation.organizerId)} icon={Users}>
+        운영진
+      </SidebarItem>
+      <SidebarItem href={publicProfilePage(affiliation.organizerId)} icon={Megaphone}>
+        주최자 공개 정보
+      </SidebarItem>
+      {affiliation.role === "OWNER" && (
+        <SidebarItem href={organizerSettingsPage(affiliation.organizerId)} icon={Landmark}>
+          주최자 정보 · 정산 계좌
+        </SidebarItem>
+      )}
+      <SidebarItem
+        href={myProfilePage(affiliation.organizerId)}
+        icon={CircleUser}
+        isSelected={(pathname) => pathname === MY_PROFILE_PAGE}
+      >
+        내 프로필
+      </SidebarItem>
     </Sidebar>
   );
 }
 
 function OrganizerSwitcher({ home, current }: { home: OrganizerHome; current: Affiliation }) {
-  const nickname = useQuery({ queryKey: MY_PROFILE_KEY, queryFn: getMyNickname });
-  const identity = [STAFF_ROLE_NAMES[current.role], nickname.data].filter(Boolean).join(" · ");
+  const profile = useQuery({ queryKey: MY_PROFILE_KEY, queryFn: getMyProfile });
+  const identity = [STAFF_ROLE_NAMES[current.role], profile.data?.nickname].filter(Boolean).join(" · ");
 
   return (
     <Menu
@@ -95,7 +120,16 @@ function switcherItems(home: OrganizerHome, current: Affiliation): MenuItem[] {
     ...organizers,
     ...(waiting.length > 0 ? [{ label: waiting.join(" · "), href: ORGANIZER_HOME_PAGE }] : []),
     // 심사 중인 신청이 있으면 새로 신청할 수 없다
-    ...(home.applicationUnderReview ? [] : [{ label: "새 주최자 신청", href: NEW_APPLICATION_PAGE }]),
+    ...(home.applicationUnderReview
+      ? []
+      : [
+          ...home.reopenableOrganizers.map((closed) => ({
+            label: `${closed.organizerName} 다시 열기`,
+            description: "닫은 주최자",
+            href: reopeningPage(closed.organizerId),
+          })),
+          { label: "새 주최자 신청", href: NEW_APPLICATION_PAGE },
+        ]),
   ];
 }
 

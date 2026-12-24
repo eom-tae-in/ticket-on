@@ -30,10 +30,6 @@ export async function signUpStaff(body: Schemas["SignUpStaffRequest"]): Promise<
   await call(api.POST("/api/auth/staff/signup", { body }));
 }
 
-export async function getRandomNickname(): Promise<string> {
-  return (await call(api.GET("/api/auth/staff/random-nickname"))).nickname;
-}
-
 /** 인증 메일을 다시 보낸다. 가입한 이메일이 아니어도 성공이다. 돌아갈 화면은 메일의 링크에 실린다 */
 export async function resendVerificationMail(kind: EmailAccountKind, body: Schemas["ResendVerificationMailRequest"]): Promise<void> {
   await call(

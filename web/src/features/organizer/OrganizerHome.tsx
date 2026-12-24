@@ -5,7 +5,7 @@ import { Hourglass } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { formatMonthDayWeekday } from "@/shared/lib/koreanTime";
+import { formatFullDate, formatMonthDayWeekday } from "@/shared/lib/koreanTime";
 import { Card } from "@/shared/layout/Card";
 import { Loading, QueryView } from "@/shared/layout/QueryView";
 import { eventsPage } from "@/shared/navigation/organizerPages";
@@ -14,7 +14,7 @@ import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { EntryPage, EntryTitle } from "./EntryPage";
 import { getOrganizerHome, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome as Home } from "./organizerApi";
-import { NEW_APPLICATION_PAGE } from "./organizerPages";
+import { NEW_APPLICATION_PAGE, reopeningPage } from "./organizerPages";
 import { ReceivedInvitations } from "./ReceivedInvitations";
 import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
 
@@ -26,7 +26,7 @@ export function OrganizerHome() {
 }
 
 function HomeView({ home }: { home: Home }) {
-  const { affiliations, applicationUnderReview, rejectedApplication, receivedInvitations } = home;
+  const { affiliations, applicationUnderReview, rejectedApplication, receivedInvitations, reopenableOrganizers } = home;
 
   if (affiliations.length > 0 && !applicationUnderReview && !rejectedApplication && receivedInvitations.length === 0) {
     return <MoveToEvents organizerId={affiliations[0].organizerId} />;
@@ -68,8 +68,35 @@ function HomeView({ home }: { home: Home }) {
           </ButtonLink>
         </div>
       </Card>
+      <ClosedOrganizers organizers={reopenableOrganizers} />
       <ReceivedInvitations invitations={receivedInvitations} />
     </EntryPage>
+  );
+}
+
+/** 닫을 때 소유자였던 주최자. 새로 신청하지 않고 다시 열면 지난 행사와 이력이 이어진다 */
+function ClosedOrganizers({ organizers }: { organizers: Home["reopenableOrganizers"] }) {
+  if (organizers.length === 0) {
+    return null;
+  }
+  return (
+    <Card title="닫은 주최자">
+      <ul className="flex flex-col gap-md">
+        {organizers.map(({ organizerId, organizerName, closedAt }) => (
+          <li key={organizerId} className="flex flex-wrap items-center justify-between gap-md">
+            <div className="flex min-w-0 flex-1 flex-col gap-2xs">
+              <p className="text-heading-small text-text-primary">{organizerName}</p>
+              <p className="text-body-small text-text-secondary">
+                {formatFullDate(closedAt)}에 닫음 · 다시 열면 지난 행사와 이력이 이어집니다
+              </p>
+            </div>
+            <ButtonLink href={reopeningPage(organizerId)} variant="secondary" size="medium">
+              다시 열기 신청
+            </ButtonLink>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 

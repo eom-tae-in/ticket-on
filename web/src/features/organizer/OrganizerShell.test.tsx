@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ useRouter: vi.fn(), usePathname: () => "/org
 vi.mock("./organizerApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./organizerApi")>()),
   getOrganizerHome: vi.fn(),
-  getMyNickname: vi.fn().mockResolvedValue("조용한고래"),
+  getMyProfile: vi.fn().mockResolvedValue({ nickname: "조용한고래" }),
 }));
 
 const SINCE = "2026-03-01T10:00:00+09:00";
@@ -34,6 +34,14 @@ describe("주최자 화면 틀", () => {
 
     expect(screen.getByRole("link", { name: /^늦여름\s*운영자$/ })).toHaveAttribute("href", "/organizer/30/events");
     expect(screen.getByRole("link", { name: "내 행사" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("소유자 전용 메뉴는 운영자에게 보이지 않는다", async () => {
+    renderShell("30");
+
+    expect(await screen.findByRole("link", { name: "운영진" })).toHaveAttribute("href", "/organizer/30/staff");
+    expect(screen.getByRole("link", { name: "내 프로필" })).toHaveAttribute("href", "/organizer/me?organizer=30");
+    expect(screen.queryByRole("link", { name: "주최자 정보 · 정산 계좌" })).toBeNull();
   });
 
   it("소속되지 않은 주최자의 주소로 들어오면 본문을 보이지 않는다", async () => {
