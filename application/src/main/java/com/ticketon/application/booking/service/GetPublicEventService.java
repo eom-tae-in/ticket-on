@@ -53,7 +53,8 @@ public class GetPublicEventService implements GetPublicEventUseCase {
         Event event = eventRepository.findByPublicAddress(query.publicAddress()).orElseThrow(() -> new NotFoundException(
                 eventRepository.isDeleted(query.publicAddress()) ? EventErrorCode.EVENT_DELETED : EventErrorCode.EVENT_NOT_FOUND, "공개 주소"));
         long eventId = event.id().orElseThrow();
-        boolean preview = query.previewToken() != null && previewTokenRepository.matches(eventId, query.previewToken());
+        boolean preview = query.byAdmin()
+                || query.previewToken() != null && previewTokenRepository.matches(eventId, query.previewToken());
         if (!preview) {
             requireViewable(event, query);
             requireNotTakenDown(eventId);

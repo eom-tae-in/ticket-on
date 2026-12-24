@@ -250,7 +250,19 @@ public enum OrganizerErrorCode implements ErrorCode {
     /** 차단된 사람이 새 주최자를 신청하거나 초대를 수락하려 했다(docs/01 "4단계는 주최자와 그 소유자 개인 둘 다에 겁니다"). */
     STAFF_BLOCKED("이용이 제한된 계정이라 주최자를 신청하거나 초대를 수락할 수 없습니다."),
 
-    STAFF_BLOCK_NOT_FOUND("차단 기록을 찾을 수 없습니다.");
+    STAFF_BLOCK_NOT_FOUND("차단 기록을 찾을 수 없습니다."),
+
+    /** 사업자 주최자의 정보는 행사 페이지에 이미 있어 따로 제공하지 않는다. */
+    ORGANIZER_INFORMATION_ALREADY_PUBLIC("사업자 주최자의 정보는 행사 페이지에 공개되어 있습니다."),
+
+    /** 정보를 받을 관객이 탈퇴해 메일을 보낼 수 없다. */
+    INFORMATION_RECIPIENT_WITHDRAWN("탈퇴한 관객이라 정보를 보낼 수 없습니다."),
+
+    /** 없는 주최자 정보 제공 요청. */
+    INFORMATION_REQUEST_NOT_FOUND("주최자 정보 제공 요청을 찾을 수 없습니다."),
+
+    /** 이미 제공하거나 거절한 요청. */
+    INFORMATION_REQUEST_ALREADY_CLOSED("이미 처리한 요청입니다.");
 
     private final String message;
 

@@ -20,4 +20,10 @@ final class FakeEventCategoryRepository implements EventCategoryRepository {
     public EventCategoryCatalog loadCatalog() {
         return new EventCategoryCatalog(categories);
     }
+
+    @Override
+    public long add(EventCategory category) {
+        categories.add(category);
+        return categories.size();
+    }
 }

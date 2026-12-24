@@ -69,7 +69,8 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
                 OrganizerReviewDeadline deadline = OrganizerReviewDeadline.of(work.receivedAt(), businessDayCalculator);
                 yield item(work, deadline.dueDate(), deadline.isApproaching(today, businessDayCalculator));
             }
-            case OWNERSHIP_CHANGE, OWNERSHIP_CLAIM, ORGANIZER_NAME_CHANGE, ORGANIZER_CHANGE_REQUEST, RECEIVABLE_PAYMENT ->
+            case OWNERSHIP_CHANGE, OWNERSHIP_CLAIM, ORGANIZER_NAME_CHANGE, ORGANIZER_CHANGE_REQUEST, RECEIVABLE_PAYMENT,
+                    ORGANIZER_INFORMATION_REQUEST ->
                     item(work, null, false);
             case QR_REISSUE, CANCELLATION_INQUIRY -> QrReissueDeadline.of(work.relatedDates(), today)
                     .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))

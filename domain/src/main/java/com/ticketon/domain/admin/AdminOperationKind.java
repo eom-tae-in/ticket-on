@@ -118,7 +118,28 @@ public enum AdminOperationKind {
     CANCEL_BOOKING_ON_BEHALF(AdminOperationTargetKind.BOOKING),
 
     /** 대신 취소 문의 반려. */
-    REJECT_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING);
+    REJECT_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING),
+
+    /** 주최자 로고 초기화(docs/01 "공개 페이지"). */
+    RESET_ORGANIZER_LOGO(AdminOperationTargetKind.ORGANIZER),
+
+    /** 운영진 닉네임 초기화(docs/01 "수집 정보"). */
+    RESET_STAFF_NICKNAME(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** 운영진 소개 초기화. */
+    RESET_STAFF_INTRODUCTION(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** "기타" 장르를 정식 카테고리로 승격(docs/03 "카테고리"). */
+    PROMOTE_EVENT_CATEGORY(AdminOperationTargetKind.EVENT_CATEGORY),
+
+    /** 비사업자 주최자 정보 제공 요청 등록(docs/01 "판매자 정보"). */
+    REGISTER_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER),
+
+    /** 비사업자 주최자 정보 제공. */
+    PROVIDE_ORGANIZER_INFORMATION(AdminOperationTargetKind.ORGANIZER),
+
+    /** 비사업자 주최자 정보 제공 거절. */
+    REJECT_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER);
 
     private final AdminOperationTargetKind targetKind;
 

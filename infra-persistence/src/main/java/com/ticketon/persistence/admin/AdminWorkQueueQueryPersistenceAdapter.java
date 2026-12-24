@@ -14,6 +14,7 @@ import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_INFORMATION_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_RECEIVABLE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
@@ -46,6 +47,7 @@ import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationKind;
+import com.ticketon.domain.organizer.InformationRequestStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
@@ -112,7 +114,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     @Override
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
-                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(), waitingCancellationInquiries(),
+                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(), waitingCancellationInquiries(), waitingInformationRequests(),
                         pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections(),
                         openReceivables())
                 .flatMap(List::stream)
@@ -182,6 +184,15 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .where(QR_REISSUE_REQUEST.STATUS.eq(QrReissueStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.QR_REISSUE, row.value1(),
                         row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> waitingInformationRequests() {
+        return dsl.select(ORGANIZER_INFORMATION_REQUEST.ID, ORGANIZER.NAME, ORGANIZER_INFORMATION_REQUEST.REGISTERED_AT)
+                .from(ORGANIZER_INFORMATION_REQUEST)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_INFORMATION_REQUEST.ORGANIZER_ID))
+                .where(ORGANIZER_INFORMATION_REQUEST.STATUS.eq(InformationRequestStatus.WAITING.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.ORGANIZER_INFORMATION_REQUEST, row.value1(), row.value2(),
+                        row.value3().toInstant(), List.of()));
     }
 
     private List<PendingAdminWork> waitingCancellationInquiries() {

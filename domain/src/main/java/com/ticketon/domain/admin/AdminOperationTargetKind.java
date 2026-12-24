@@ -53,5 +53,8 @@ public enum AdminOperationTargetKind {
     AUDIENCE_ACCOUNT,
 
     /** 예매 건. */
-    BOOKING
+    BOOKING,
+
+    /** 정식 카테고리. */
+    EVENT_CATEGORY
 }

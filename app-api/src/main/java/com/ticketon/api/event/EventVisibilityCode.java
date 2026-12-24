@@ -24,7 +24,7 @@ public enum EventVisibilityCode {
         this.visibility = visibility;
     }
 
-    static EventVisibilityCode from(EventVisibility visibility) {
+    public static EventVisibilityCode from(EventVisibility visibility) {
         for (EventVisibilityCode code : values()) {
             if (code.visibility == visibility) {
                 return code;

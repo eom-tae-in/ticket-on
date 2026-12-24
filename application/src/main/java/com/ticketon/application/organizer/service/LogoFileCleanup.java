@@ -14,13 +14,13 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * 트랜잭션이 끝난 뒤(afterCompletion)에 지운다. 지우다 실패해도 이미 끝난 요청의 결과는 바뀌지 않는다 — Spring이 실패를 오류 로그로 남기고,
  * 아무도 가리키지 않는 파일 하나가 저장소에 남는다. 트랜잭션 안에서만 부른다(밖에서 부르면 IllegalStateException).
  */
-final class LogoFileCleanup {
+public final class LogoFileCleanup {
 
     private LogoFileCleanup() {
     }
 
     /** 이 트랜잭션이 커밋되면 그 로고 파일을 지운다. */
-    static void deleteAfterCommit(OrganizerLogoStoragePort logoStorage, OrganizerLogo logo) {
+    public static void deleteAfterCommit(OrganizerLogoStoragePort logoStorage, OrganizerLogo logo) {
         deleteWhen(TransactionSynchronization.STATUS_COMMITTED, logoStorage, logo);
     }
 
