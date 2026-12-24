@@ -11,9 +11,9 @@ type TextFieldProps = FieldText &
   };
 
 /** Figma Text Field */
-export function TextField({ label, helper, error, size = "large", beside, disabled, ...rest }: TextFieldProps) {
+export function TextField({ label, labelHidden, helper, error, size = "large", beside, disabled, ...rest }: TextFieldProps) {
   return (
-    <FieldFrame label={label} helper={helper} error={error} disabled={disabled}>
+    <FieldFrame label={label} labelHidden={labelHidden} helper={helper} error={error} disabled={disabled}>
       {(control) => (
         <div className="flex items-center gap-sm">
           <input

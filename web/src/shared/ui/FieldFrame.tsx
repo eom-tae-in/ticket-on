@@ -4,6 +4,8 @@ import { classNames } from "@/shared/lib/classNames";
 
 export type FieldText = {
   label: string;
+  /** 바로 위 제목이 이름을 대신할 때. 이름표를 그리지 않고 읽어 주는 도구에만 알린다 */
+  labelHidden?: boolean;
   /** 칸 아래 도움말. 오류가 있으면 오류 문구가 대신한다 */
   helper?: string;
   /** 이 칸의 오류 문구. 있으면 칸이 오류 모양이 된다 */
@@ -16,14 +18,14 @@ type FieldFrameProps = FieldText & {
 };
 
 /** Text Field · Select · Text Area가 함께 쓰는 이름표, 도움말, 오류 문구 */
-export function FieldFrame({ label, helper, error, disabled = false, children }: FieldFrameProps) {
+export function FieldFrame({ label, labelHidden = false, helper, error, disabled = false, children }: FieldFrameProps) {
   const id = useId();
   const messageId = `${id}-message`;
   const message = error ?? helper;
 
   return (
     <div className="flex w-full flex-col gap-2xs">
-      <label htmlFor={id} className={classNames("self-start text-label-medium", disabled ? "text-text-disabled" : "text-text-primary")}>
+      <label htmlFor={id} className={labelHidden ? "sr-only" : classNames("self-start text-label-medium", disabled ? "text-text-disabled" : "text-text-primary")}>
         {label}
       </label>
       {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": message ? messageId : undefined })}
