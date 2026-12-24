@@ -27,7 +27,7 @@ public record AdminWorkQueueResult(List<Item> items) {
      *                    이전 신청이면 "주최자명 · 신청한 사람" 닉네임, 주최자명 변경이면 "바꾸기 전 이름 → 바꾼 이름", 정산 계좌 · 사업자 정보
  *                    변경 확인이면 "주최자명 · 정산 계좌 변경"(또는 "주최자명 · 사업자 정보 변경")
      * @param receivedAt  접수 일시
-     * @param dueDate     처리 기한(한국 날짜) — 주최자 신청이면 심사 목표일. 문서에 기한이 없는 종류면 null.
+     * @param dueDate     처리 기한(한국 날짜) — 주최자 신청이면 심사 목표일, QR 재발행이면 다음 관람일. 문서에 기한이 없는 종류면 null.
      * @param highlighted 강조할지 — 기한이 다가왔다(주최자 신청이면 심사 목표일)
      */
     public record Item(AdminWorkKind kind, long targetId, String title, Instant receivedAt, LocalDate dueDate,

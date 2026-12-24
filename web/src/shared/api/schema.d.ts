@@ -1976,6 +1976,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/bookings/{bookingId}/qr-reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 신청 화면
+         * @description 이 예매 건에서 QR이 있는 티켓. 내 예매 건이 아니면 404 BOOKING_NOT_FOUND.
+         */
+        get: operations["form_1"];
+        put?: never;
+        /**
+         * 신청
+         * @description 관리자 처리 목록에 올린다. QR은 관리자가 처리해야 바뀐다. 이미 신청한 티켓이면 409 QR_REISSUE_ALREADY_REQUESTED, 취소됐으면 409 TICKET_QR_CANCELLED, 공연이 끝났으면 409 TICKET_QR_ENDED, 이 예매 건의 티켓이 아니면 409 QR_REISSUE_CHOICE_OUTDATED.
+         */
+        post: operations["request_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/bookings/{bookingId}/change": {
         parameters: {
             query?: never;
@@ -1987,7 +2011,7 @@ export interface paths {
          * 변경할 티켓과 회차
          * @description 이 예매 건의 취소되지 않은 티켓과 옮길 수 있는 회차. 바꿀 수 없는 티켓은 까닭을 함께 준다. 내 예매 건이 아니면 404 BOOKING_NOT_FOUND.
          */
-        get: operations["form_1"];
+        get: operations["form_2"];
         put?: never;
         /**
          * 변경할 자리 고르기 시작
@@ -2084,6 +2108,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/qr-reissue-requests/{requestId}/rejection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 반려
+         * @description QR은 그대로 두고 사유를 관객에게 메일로 알린다. 이미 처리했으면 409 QR_REISSUE_ALREADY_REVIEWED.
+         */
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/qr-reissue-requests/{requestId}/approval": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 재발행
+         * @description 고른 티켓의 QR을 새로 발급한다. 지금 QR과 공유 링크는 바로 무효가 되고 관객에게 메일과 문자가 간다. 이미 처리했으면 409 QR_REISSUE_ALREADY_REVIEWED, 그 사이 취소된 티켓이면 409 TICKET_ALREADY_CANCELLED.
+         */
+        post: operations["reissue_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/ownership-claims/{ownershipClaimId}/rejection": {
         parameters: {
             query?: never;
@@ -2097,7 +2161,7 @@ export interface paths {
          * 반려
          * @description 사유를 붙여 신청을 반려한다. 사유가 비면 400. 사유를 담은 반려 메일([주최])이 운영진 전원(신청한 운영자 포함)에게 가고, 소유자는 그대로다. 이미 승인·반려했거나 다른 관리자가 먼저 처리했으면 409 OWNERSHIP_CLAIM_ALREADY_REVIEWED, 없는 신청이면 404 OWNERSHIP_CLAIM_NOT_FOUND. 사유와 함께 관리자 조작 기록에 남는다.
          */
-        post: operations["reject"];
+        post: operations["reject_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2177,7 +2241,7 @@ export interface paths {
          * 반려
          * @description 사유를 붙여 요청을 반려한다. 사유가 비면 400. 사유를 담은 결과 메일([주최])이 소유자에게 가고, 지금 값은 그대로다. 이미 승인·반려했거나 다른 관리자가 먼저 처리했으면 409 ORGANIZER_CHANGE_REQUEST_ALREADY_REVIEWED, 없는 요청이면 404 ORGANIZER_CHANGE_REQUEST_NOT_FOUND. 사유와 함께 관리자 조작 기록에 남는다.
          */
-        post: operations["reject_1"];
+        post: operations["reject_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2217,7 +2281,7 @@ export interface paths {
          * 반려
          * @description 사유를 붙여 신청서를 반려한다. 사유가 비면 400. 신청서의 이메일로 사유를 담은 반려 메일이 가고, 주최자는 심사 중으로 남는다(신청한 사람은 소속 없음 그대로, 다시 신청할 수 있다). 이미 승인·반려한 신청이거나 다른 관리자가 먼저 처리했으면 409 APPLICATION_ALREADY_REVIEWED, 없는 신청서면 404 APPLICATION_NOT_FOUND. 반려는 사유와 함께 관리자 조작 기록에 남는다.
          */
-        post: operations["reject_2"];
+        post: operations["reject_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3116,6 +3180,26 @@ export interface paths {
          * @description 아직 처리하지 않은 요청을 접수 순서로 돌려준다. 지금 쌓이는 종류는 주최자 신청(심사 중)뿐이고, 심사 목표일이 다가온 신청은 highlighted가 true다. 승인·반려한 신청은 목록에서 빠진다. 로그인하지 않았으면 401, 관리자가 아닌 계정이면 403이다.
          */
         get: operations["workQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/qr-reissue-requests/{requestId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 처리 화면
+         * @description 처리 목록의 QR_REISSUE 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 QR_REISSUE_REQUEST_NOT_FOUND.
+         */
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5814,6 +5898,21 @@ export interface components {
              */
             refundAmount: number;
         };
+        /** @description QR 재발행 신청 */
+        RequestQrReissueRequest: {
+            /** @description 재발행할 티켓 id, 하나 이상 */
+            ticketIds: number[];
+            /**
+             * @description 사유
+             * @enum {string}
+             */
+            reason: "LEAKED" | "ACCOUNT_STOLEN" | "OTHER";
+            /**
+             * @description 기타일 때 직접 적은 사유. 다른 사유면 보지 않는다
+             * @example QR을 다른 사람이 찍어 갔어요
+             */
+            reasonText?: string | null;
+        };
         /** @description 변경할 자리 고르기 시작 */
         StartBookingChangeRequest: {
             /** @description 바꿀 티켓 id — 고른 차례대로 새 자리와 짝을 짓는다 */
@@ -5947,6 +6046,19 @@ export interface components {
              * @enum {string}
              */
             grade: "ADMIN" | "SUPER_ADMIN";
+        };
+        /** @description QR 재발행 반려 */
+        RejectQrReissueRequest: {
+            /**
+             * @description 반려 사유 — 관객에게 메일로 그대로 전달된다
+             * @example 유출된 정황을 확인할 수 없습니다.
+             */
+            reason: string;
+        };
+        /** @description QR 재발행 */
+        ReissueTicketQrRequest: {
+            /** @description 재발행할 티켓 id — 신청한 것 가운데 하나 이상 */
+            ticketIds: number[];
         };
         /** @description 소유자 이전 신청 반려 요청 */
         RejectOwnershipClaimRequest: {
@@ -8314,6 +8426,45 @@ export interface components {
             /** @description 자리를 확정하지 못해 전액 환불했는지 */
             refundedForError: boolean;
         };
+        /** @description QR 재발행 신청 화면 */
+        QrReissueFormResponse: {
+            /**
+             * Format: int64
+             * @description 예매 건 id
+             * @example 77
+             */
+            bookingId: number;
+            /**
+             * @description 보이는 예매번호
+             * @example ...0091
+             */
+            bookingNumber: string;
+            /**
+             * @description 행사 이름
+             * @example 새벽의 끝
+             */
+            eventTitle: string;
+            /** @description QR이 있는 티켓. 취소됐거나 공연이 끝난 티켓은 없다 */
+            tickets: components["schemas"]["QrReissueTicketResponse"][];
+        };
+        /** @description 재발행을 신청할 티켓 하나 */
+        QrReissueTicketResponse: {
+            /**
+             * Format: int64
+             * @description 티켓 id
+             * @example 501
+             */
+            ticketId: number;
+            /**
+             * @description 자리 표기
+             * @example R석 4열 5번
+             */
+            label: string;
+            /** @description 가리키는 회차 */
+            sessions: components["schemas"]["TicketSessionResponse"][];
+            /** @description 이미 신청해 처리를 기다리는지 — 다시 신청할 수 없다 */
+            requested: boolean;
+        };
         /** @description 내역 한 줄 */
         EntryResponse: {
             /**
@@ -8452,7 +8603,7 @@ export interface components {
              * @description 종류 — 누르면 종류에 맞는 처리 화면으로 간다(주최자 신청 → 주최자 심사, 소유자 변경 → 사후 확인, 소유자 이전 신청 → 소유자 이전 신청 심사, 주최자명 변경 → 사후 확인, 정산 계좌 · 사업자 정보 변경 확인 → 변경 확인)
              * @enum {string}
              */
-            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST";
+            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE";
             /**
              * Format: int64
              * @description 대상 id — 종류마다 가리키는 것이 다르다. 주최자 신청이면 신청서 id, 소유자 변경이면 소유자 변경 이력 id, 소유자 이전 신청이면 신청 id, 주최자명 변경이면 주최자명 변경 이력 id, 정산 계좌 · 사업자 정보 변경 확인이면 변경 요청 id
@@ -8472,17 +8623,97 @@ export interface components {
             receivedAt: string;
             /**
              * Format: date
-             * @description 처리 기한 — 한국 날짜. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)이고, 기한이 없는 종류면 null
+             * @description 처리 기한 — 한국 날짜. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일), QR 재발행이면 다음 관람일이고, 기한이 없는 종류면 null
              * @example 2026-10-20
              */
             dueDate?: string | null;
-            /** @description 강조할지 — 기한이 다가왔다. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)까지 남은 영업일이 1일 이하이거나 지났다. 소유자 변경 · 소유자 이전 신청 · 주최자명 변경 · 정산 계좌 · 사업자 정보 변경 확인은 기한이 없어 강조하지 않는다 */
+            /** @description 강조할지 — 기한이 다가왔다. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)까지 남은 영업일이 1일 이하이거나 지났다. QR 재발행이면 다음 관람일까지 3일 이하다. 소유자 변경 · 소유자 이전 신청 · 주최자명 변경 · 정산 계좌 · 사업자 정보 변경 확인은 기한이 없어 강조하지 않는다 */
             highlighted: boolean;
         };
         /** @description 관리자 처리 목록 */
         AdminWorkQueueResponse: {
             /** @description 아직 처리하지 않은 요청 — 접수 일시 순(먼저 들어온 것부터). 없으면 빈 목록 */
             items: components["schemas"]["AdminWorkItem"][];
+        };
+        /** @description QR 재발행 처리 화면 */
+        QrReissueRequestResponse: {
+            /**
+             * Format: int64
+             * @description 신청 id
+             * @example 12
+             */
+            requestId: number;
+            /**
+             * @description 상태
+             * @enum {string}
+             */
+            status: "REQUESTED" | "REISSUED" | "REJECTED";
+            /**
+             * @description 보이는 예매번호
+             * @example ...0091
+             */
+            bookingNumber: string;
+            /**
+             * @description 행사 이름
+             * @example 여름의 끝
+             */
+            eventTitle: string;
+            /**
+             * @description 신청 사유 — 기타면 관객이 직접 적은 글
+             * @example 티켓이 외부에 유출됨
+             */
+            reason: string;
+            /**
+             * Format: date-time
+             * @description 신청한 시각
+             * @example 2027-03-12T21:10:00+09:00
+             */
+            requestedAt: string;
+            /** @description 신청한 티켓 */
+            tickets: components["schemas"]["RequestedTicketResponse"][];
+            /**
+             * Format: date-time
+             * @description 처리한 시각. 기다리는 중이면 없다
+             * @example 2027-03-13T10:00:00+09:00
+             */
+            reviewedAt?: string | null;
+            /** @description 반려 사유. 반려가 아니면 없다 */
+            rejectionReason?: string | null;
+        };
+        /** @description 신청한 티켓 하나 */
+        RequestedTicketResponse: {
+            /**
+             * Format: int64
+             * @description 티켓 id
+             * @example 501
+             */
+            ticketId: number;
+            /**
+             * @description 자리 표기
+             * @example R석 4열 5번
+             */
+            label: string;
+            /** @description 가리키는 회차 */
+            sessions: components["schemas"]["RequestedTicketSessionResponse"][];
+            /** @description 신청한 뒤 취소됐는지 — QR이 이미 무효라 재발행할 수 없다 */
+            cancelled: boolean;
+            /** @description 재발행했는지 */
+            reissued: boolean;
+        };
+        /** @description 신청한 티켓이 가리키는 회차 */
+        RequestedTicketSessionResponse: {
+            /**
+             * Format: date
+             * @description 관람일
+             * @example 2027-03-15
+             */
+            date: string;
+            /**
+             * Format: time-local
+             * @description 시작 시각. 종일형이면 없다
+             * @example 19:30
+             */
+            startTime?: string | null;
         };
         /** @description 주최자 신청 때 받은 연락처 · SNS */
         ClaimApplicationContact: {
@@ -17850,6 +18081,160 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/json": components["schemas"]["QrReissueFormResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestQrReissueRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    form_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
                     "application/json": components["schemas"]["BookingChangeFormResponse"];
                 };
             };
@@ -18382,6 +18767,162 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectQrReissueRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reissue_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReissueTicketQrRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
                 ownershipClaimId: number;
             };
             cookie?: never;
@@ -18677,7 +19218,7 @@ export interface operations {
             };
         };
     };
-    reject_1: {
+    reject_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -18829,7 +19370,7 @@ export interface operations {
             };
         };
     };
-    reject_2: {
+    reject_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -22283,6 +22824,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminWorkQueueResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_13: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                requestId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QrReissueRequestResponse"];
                 };
             };
             /** @description Bad Request */

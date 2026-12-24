@@ -42,7 +42,13 @@ public enum AdminOperationKind {
     APPROVE_ORGANIZER_CHANGE_REQUEST(AdminOperationTargetKind.ORGANIZER_CHANGE_REQUEST),
 
     /** 정산 계좌 · 사업자 정보 변경 반려 — 사유를 남긴다. 기존 값이 그대로다. 대상은 반려한 변경 요청이다. */
-    REJECT_ORGANIZER_CHANGE_REQUEST(AdminOperationTargetKind.ORGANIZER_CHANGE_REQUEST);
+    REJECT_ORGANIZER_CHANGE_REQUEST(AdminOperationTargetKind.ORGANIZER_CHANGE_REQUEST),
+
+    /** QR 재발행 — 열쇠를 바꾼다(docs/07 "QR 재발행"). 대상은 관객의 신청이다. */
+    REISSUE_TICKET_QR(AdminOperationTargetKind.QR_REISSUE_REQUEST),
+
+    /** QR 재발행 반려 — 사유를 남긴다. QR은 그대로다. 대상은 반려한 신청이다. */
+    REJECT_QR_REISSUE(AdminOperationTargetKind.QR_REISSUE_REQUEST);
 
     private final AdminOperationTargetKind targetKind;
 

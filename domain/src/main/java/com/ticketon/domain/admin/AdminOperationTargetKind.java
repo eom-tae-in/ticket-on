@@ -23,5 +23,8 @@ public enum AdminOperationTargetKind {
     ORGANIZER_NAME_CHANGE,
 
     /** 정산 계좌 · 사업자 정보 변경 요청 — 소유자가 낸 요청 한 건. */
-    ORGANIZER_CHANGE_REQUEST
+    ORGANIZER_CHANGE_REQUEST,
+
+    /** QR 재발행 신청 — 관객이 낸 신청 한 건. */
+    QR_REISSUE_REQUEST
 }
