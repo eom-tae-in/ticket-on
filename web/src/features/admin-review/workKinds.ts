@@ -12,6 +12,7 @@ export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group
   ORGANIZER_CHANGE_REQUEST: { name: "계좌·사업자 변경", tone: "neutral", group: "계좌·사업자 변경" },
   QR_REISSUE: { name: "QR 재발행", tone: "warning", group: "QR 재발행" },
   FORCE_MAJEURE_REVIEW: { name: "불가항력 확인", tone: "warning", group: "취소·변경" },
+  EVENT_CHANGE_REQUEST: { name: "연기·장소 변경", tone: "info", group: "취소·변경" },
 };
 
 export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경", "취소·변경", "QR 재발행"];
@@ -21,11 +22,13 @@ export const TASK_PAGE_PREFIX = "/admin/tasks/";
 export const ORGANIZER_APPLICATION_TASK = "organizer-application";
 export const QR_REISSUE_TASK = "qr-reissue";
 export const FORCE_MAJEURE_TASK = "force-majeure";
+export const EVENT_CHANGE_TASK = "event-change";
 
 const TASKS: Partial<Record<WorkKind, string>> = {
   ORGANIZER_APPLICATION: ORGANIZER_APPLICATION_TASK,
   QR_REISSUE: QR_REISSUE_TASK,
   FORCE_MAJEURE_REVIEW: FORCE_MAJEURE_TASK,
+  EVENT_CHANGE_REQUEST: EVENT_CHANGE_TASK,
 };
 
 /** 처리 화면의 주소. 아직 처리 화면이 없는 종류는 없다 */
