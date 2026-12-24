@@ -41,6 +41,8 @@ public interface TicketRepository {
      */
     void replaceQrKey(Ticket reissued, PreviousQrKey previous);
 
+    Optional<Ticket> findById(long ticketId);
+
     Optional<Ticket> findByIdForUpdate(long ticketId);
 
     /** 지금 열쇠로 찾는다 — 취소된 티켓도 찾는다. 검표가 "취소된 티켓"이라고 알려 주어야 한다. */
