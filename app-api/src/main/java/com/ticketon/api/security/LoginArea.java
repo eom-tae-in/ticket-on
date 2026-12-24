@@ -66,6 +66,14 @@ public enum LoginArea {
         return authPath + CSRF_TOKEN_PATH;
     }
 
+    /**
+     * 그 주소의 요청에 실을 CSRF 토큰을 받는 주소. 검표 화면({@code /api/checkin})은 검표 로그인과 운영진 로그인을 함께 받으므로, 토큰도 같은 로그인을
+     * 찾는 주소에서 받는다.
+     */
+    public static String csrfTokenPathOf(String path) {
+        return isUnder(path, CHECKIN.apiPath) ? CHECKIN.apiPath + CSRF_TOKEN_PATH : ofPath(path).csrfTokenPath();
+    }
+
     private static boolean isUnder(String path, String prefix) {
         return path.equals(prefix) || path.startsWith(prefix + "/");
     }

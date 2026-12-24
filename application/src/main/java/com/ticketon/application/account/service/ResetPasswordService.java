@@ -86,7 +86,7 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         token.resetPassword(account, newPasswordHash, now);
         tokenRepository.saveUse(token);
         audienceAccountRepository.savePassword(account);
-        loginAttemptRepository.deleteAllOf(AccountKind.AUDIENCE, account.personalInformation().email());
+        loginAttemptRepository.deleteAllOf(AccountKind.AUDIENCE, account.personalInformation().email().value());
     }
 
     private void resetStaffPassword(PasswordResetToken token, PasswordHash newPasswordHash, Instant now) {
@@ -96,6 +96,6 @@ public class ResetPasswordService implements ResetPasswordUseCase {
         token.resetPassword(account, newPasswordHash, now);
         tokenRepository.saveUse(token);
         staffAccountRepository.savePassword(account);
-        loginAttemptRepository.deleteAllOf(AccountKind.STAFF, account.personalInformation().email());
+        loginAttemptRepository.deleteAllOf(AccountKind.STAFF, account.personalInformation().email().value());
     }
 }

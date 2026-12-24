@@ -12,7 +12,7 @@ import java.util.Optional;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
-/** 직접 알려야 할 초대권 저장소(invitation_direct_notice — V39) 어댑터. */
+/** 직접 알려야 할 초대권 저장소(invitation_direct_notice — V40) 어댑터. */
 @Component
 public class DirectInvitationNoticePersistenceAdapter implements DirectInvitationNoticeRepository {
 

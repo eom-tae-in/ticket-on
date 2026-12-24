@@ -1,4 +1,4 @@
--- V39 직접 알려야 할 초대권 (#88) — 도메인 DirectInvitationNotice. 링크만 복사해 보낸 초대권에 알릴 일(회차 취소 · 연기 등)이 생기면 한 줄을 남겨
+-- V40 직접 알려야 할 초대권 (#88) — 도메인 DirectInvitationNotice. 링크만 복사해 보낸 초대권에 알릴 일(회차 취소 · 연기 등)이 생기면 한 줄을 남겨
 -- 주최자 화면에 띄운다(docs/09 "회차가 취소되거나 바뀌면"). 주최자가 알렸다고 하면 confirmed_at이 생긴다. 지우지 않는다.
 CREATE TABLE invitation_direct_notice (
     id            BIGINT       GENERATED ALWAYS AS IDENTITY,
