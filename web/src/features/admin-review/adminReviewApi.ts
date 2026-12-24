@@ -6,6 +6,7 @@ type Schemas = components["schemas"];
 export type WorkItem = Schemas["AdminWorkItem"];
 export type WorkKind = WorkItem["kind"];
 export type ApplicationReview = Schemas["OrganizerApplicationReviewResponse"];
+export type QrReissueReview = Schemas["QrReissueRequestResponse"];
 
 export const WORK_QUEUE_KEY = ["admin", "work-queue"];
 
@@ -32,6 +33,22 @@ export async function rejectApplication(applicationId: number, reason: string): 
       body: { reason },
     }),
   );
+}
+
+export function qrReissueKey(requestId: number) {
+  return ["admin", "qr-reissue", requestId];
+}
+
+export function getQrReissueReview(requestId: number): Promise<QrReissueReview> {
+  return call(api.GET("/api/admin/qr-reissue-requests/{requestId}", { params: { path: { requestId } } }));
+}
+
+export async function reissueQr(requestId: number, ticketIds: number[]): Promise<void> {
+  await call(api.POST("/api/admin/qr-reissue-requests/{requestId}/approval", { params: { path: { requestId } }, body: { ticketIds } }));
+}
+
+export async function rejectQrReissue(requestId: number, reason: string): Promise<void> {
+  await call(api.POST("/api/admin/qr-reissue-requests/{requestId}/rejection", { params: { path: { requestId } }, body: { reason } }));
 }
 
 export async function logOutAdmin(): Promise<void> {

@@ -2,17 +2,25 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ApplicationReview } from "@/features/admin-review/ApplicationReview";
-import { ORGANIZER_APPLICATION_TASK } from "@/features/admin-review/workKinds";
+import { QrReissueReview } from "@/features/admin-review/QrReissueReview";
+import { ORGANIZER_APPLICATION_TASK, QR_REISSUE_TASK } from "@/features/admin-review/workKinds";
 import { Loading } from "@/shared/layout/QueryView";
 
-export const metadata: Metadata = { title: "주최자 신청 심사" };
+export const metadata: Metadata = { title: "처리" };
 
 export default function TaskPage({ params }: PageProps<"/admin/tasks/[kind]/[targetId]">) {
   return (
     <Suspense fallback={<Loading />}>
-      {params.then(({ kind, targetId }) =>
-        kind === ORGANIZER_APPLICATION_TASK ? <ApplicationReview applicationId={Number(targetId)} /> : notFound(),
-      )}
+      {params.then(({ kind, targetId }) => {
+        switch (kind) {
+          case ORGANIZER_APPLICATION_TASK:
+            return <ApplicationReview applicationId={Number(targetId)} />;
+          case QR_REISSUE_TASK:
+            return <QrReissueReview requestId={Number(targetId)} />;
+          default:
+            notFound();
+        }
+      })}
     </Suspense>
   );
 }
