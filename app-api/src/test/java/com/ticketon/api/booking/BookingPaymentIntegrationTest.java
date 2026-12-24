@@ -7,10 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
-import com.ticketon.application.payment.port.out.PaymentGatewayPort;
 import com.ticketon.domain.payment.GatewayPayment;
 import com.ticketon.domain.payment.GatewayPaymentStatus;
-import com.ticketon.domain.payment.PaymentApprovalRequest;
 import com.ticketon.domain.payment.PaymentGatewayResult;
 import com.ticketon.domain.payment.PaymentLookupResult;
 import com.ticketon.domain.pricing.Money;
@@ -22,23 +20,17 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 /** 결제 업체만 가짜로 두고 승인과 실패를 실제 HTTP 요청으로 돌린다(#74 · #75 완료 조건). Docker가 없는 환경에서는 건너뛴다. */
 @DisplayName("결제 승인과 실패 (진짜 PostgreSQL · 실제 서버)")
-class BookingPaymentIntegrationTest extends SeatHoldTestSupport {
-
-    private static final String APPROVAL = "/api/audience/bookings/payment-approval";
+class BookingPaymentIntegrationTest extends BoughtTicketsTestSupport {
 
     @Container
     @ServiceConnection
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
-
-    @MockitoBean
-    private PaymentGatewayPort paymentGatewayPort;
 
     @Test
     @DisplayName("4매를 승인하면 티켓 4장이 나오고 자리가 팔리고 내역 한 줄과 완료 메일 · 문자가 남는다")
@@ -300,25 +292,6 @@ class BookingPaymentIntegrationTest extends SeatHoldTestSupport {
             return toss.send(HttpRequest.newBuilder(uri("/api/webhooks/toss")).header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
         }
-    }
-
-    /** 요청한 금액 그대로 승인한다. */
-    private void gatewayApproves() {
-        given(paymentGatewayPort.approve(any())).willAnswer(call -> {
-            PaymentApprovalRequest request = call.getArgument(0);
-            Money amount = request.amount();
-            return new PaymentGatewayResult.Success(
-                    new GatewayPayment(request.paymentKey(), request.orderId(), GatewayPaymentStatus.APPROVED, amount, amount));
-        });
-    }
-
-    private static Map<String, Object> approval(JsonNode payment) {
-        String bookingNumber = payment.get("bookingNumber").asString();
-        return Map.of("paymentKey", "toss-" + bookingNumber, "bookingNumber", bookingNumber, "amount", payment.get("amount").asLong());
-    }
-
-    private static JsonNode approve(Browser audience, JsonNode payment, int expectedStatus) throws Exception {
-        return audience.send("POST", APPROVAL, approval(payment), expectedStatus);
     }
 
     private static JsonNode reportFailure(Browser audience, JsonNode payment, String code) throws Exception {
