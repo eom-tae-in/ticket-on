@@ -26,7 +26,10 @@ public enum AdminWorkKindCode {
     ORGANIZER_CHANGE_REQUEST(AdminWorkKind.ORGANIZER_CHANGE_REQUEST),
 
     /** QR 재발행 — 대상 id는 신청 id다. 처리 화면에서 재발행 · 반려하면 목록에서 빠진다. */
-    QR_REISSUE(AdminWorkKind.QR_REISSUE);
+    QR_REISSUE(AdminWorkKind.QR_REISSUE),
+
+    /** 불가항력 확인 — 대상 id는 주최자 취소 이력 id다. 확인 화면에서 배상을 면제 · 지급하면 목록에서 빠진다. */
+    FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW);
 
     private final AdminWorkKind kind;
 
