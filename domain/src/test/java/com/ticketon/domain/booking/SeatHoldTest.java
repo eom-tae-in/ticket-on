@@ -13,6 +13,7 @@ import static com.ticketon.domain.booking.BookingFixtures.SESSION_MAY_5;
 import static com.ticketon.domain.booking.BookingFixtures.STANDING_A;
 import static com.ticketon.domain.booking.BookingFixtures.THREE_DAY_PASS_ID;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ticketon.domain.error.DomainException;
@@ -80,6 +81,18 @@ class SeatHoldTest {
             hold.requireActiveAt(opened.plusSeconds(419));
             assertRejected(() -> hold.requireActiveAt(opened.plusSeconds(420)), BookingErrorCode.SEAT_HOLD_EXPIRED);
             assertThat(hold.isDueToExpireAt(opened.plusSeconds(420))).isFalse();
+        }
+
+        @Test
+        @DisplayName("결제창을 연 채 7분이 끝나면 자리를 풀 수 있다 — 6분 59초에는 풀 수 없다")
+        void abandonedPaymentReleasesSeats() {
+            SeatHold hold = holdWithSeat(NO_EARLY_BIRDS);
+            hold.openPayment(NOW);
+
+            assertThat(hold.isPaymentOverdueAt(NOW.plusSeconds(419))).isFalse();
+            assertThatIllegalStateException().isThrownBy(() -> hold.expireUnpaid(NOW.plusSeconds(419)));
+            assertThat(hold.expireUnpaid(NOW.plusSeconds(420))).hasSize(1);
+            assertRejected(() -> hold.requireActiveAt(NOW.plusSeconds(421)), BookingErrorCode.SEAT_HOLD_EXPIRED);
         }
 
         @Test

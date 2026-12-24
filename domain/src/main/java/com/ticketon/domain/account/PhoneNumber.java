@@ -46,6 +46,11 @@ public record PhoneNumber(String digits) {
         return digits.substring(digits.length() - LAST_DIGITS_LENGTH);
     }
 
+    /** 가운데를 가린 번호 — "010-****-5678". 본인 화면에서 어느 번호인지 알아볼 만큼만 보인다. */
+    public String masked() {
+        return "010-****-" + lastFourDigits();
+    }
+
     private static String digitsOf(String input) {
         Objects.requireNonNull(input, "input");
         return NON_DIGIT.matcher(input).replaceAll("");

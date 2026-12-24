@@ -89,7 +89,13 @@ public enum BookingErrorCode implements ErrorCode {
     REGULAR_PRICE_NOT_CONFIRMED("조기예매가 마감된 티켓이 있습니다. 정가로 진행할지 먼저 선택해 주세요."),
 
     /** 아무것도 고르지 않고 결제로 가려 했다. */
-    SEAT_HOLD_EMPTY("좌석이나 매수를 먼저 선택해 주세요.");
+    SEAT_HOLD_EMPTY("좌석이나 매수를 먼저 선택해 주세요."),
+
+    /** 받아야 하는 확인(취소·환불 규정, 연령 제한, 시야제한석, 휠체어석)이 빠졌다({@link BookingConsents#requireAllIn}). */
+    BOOKING_CONSENT_MISSING("동의 항목을 모두 확인해 주세요."),
+
+    /** 승인을 요청한 결제의 결과를 아직 모르는데 다시 결제하려 했다 — 두 번 결제되지 않게 막는다(docs/06 "응답이 안 오는 결제"). */
+    PAYMENT_BEING_CONFIRMED("결제를 확인하고 있습니다. 다시 결제하지 마세요. 결과를 이메일로 알려 드립니다.");
 
     private final String message;
 

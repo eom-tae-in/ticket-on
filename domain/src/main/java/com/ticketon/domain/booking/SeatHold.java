@@ -292,6 +292,16 @@ public final class SeatHold {
      *                                ({@link BookingErrorCode#REGULAR_PRICE_NOT_CONFIRMED}), 시간이 끝났으면
      */
     public void openPayment(Instant now) {
+        requireReadyToPayAt(now);
+        timer = timer.openPayment(now);
+    }
+
+    /**
+     * 결제로 갈 수 있는 상태인지 — 결제 화면에 들어올 때와 결제창을 열 때 본다.
+     *
+     * @throws RuleViolationException {@link #openPayment}와 같다
+     */
+    public void requireReadyToPayAt(Instant now) {
         requireActiveAt(now);
         if (tickets.isEmpty()) {
             throw new RuleViolationException(BookingErrorCode.SEAT_HOLD_EMPTY, describe());
@@ -299,7 +309,6 @@ public final class SeatHold {
         if (awaitsRegularPriceConfirmation()) {
             throw new RuleViolationException(BookingErrorCode.REGULAR_PRICE_NOT_CONFIRMED, describe());
         }
-        timer = timer.openPayment(now);
     }
 
     /** 결제에 실패했다 — 자리를 지키고 결제창을 열기 직전 남은 시간을 되살린다({@link SeatHoldTimer#failPayment}). */
@@ -331,6 +340,25 @@ public final class SeatHold {
     public List<HeldTicket> expire(Instant now) {
         if (!isDueToExpireAt(now)) {
             throw new IllegalStateException("정리할 선점이 아닙니다: " + describe());
+        }
+        return end(SeatHoldStatus.EXPIRED);
+    }
+
+    /** 결제창을 연 채 시간이 끝났는지 — 정리하기 전에 결제가 승인되고 있지 않은지 예매 건을 먼저 본다({@link #isDueToExpireAt}). */
+    public boolean isPaymentOverdueAt(Instant now) {
+        return status == SeatHoldStatus.ACTIVE && timer.stage() == SeatHoldTimerStage.PAYMENT && timer.isExpiredAt(now);
+    }
+
+    /**
+     * 관객이 결제창을 열고 돌아오지 않았다 — 담긴 자리는 풀리고 잡은 몫은 돌아가지 않는다(docs/06 "브라우저를 닫고 사라짐"). 승인을 요청한 예매 건이
+     * 있으면 부르지 않는다.
+     *
+     * @return 담겨 있던 티켓 — 유스케이스가 그 자리를 푼다
+     * @throws IllegalStateException 결제 시간이 남았거나 결제 단계가 아니면({@link #isPaymentOverdueAt})
+     */
+    public List<HeldTicket> expireUnpaid(Instant now) {
+        if (!isPaymentOverdueAt(now)) {
+            throw new IllegalStateException("결제 시간이 끝난 선점이 아닙니다: " + describe());
         }
         return end(SeatHoldStatus.EXPIRED);
     }
