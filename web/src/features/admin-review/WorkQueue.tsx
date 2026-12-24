@@ -76,7 +76,6 @@ function WorkQueueView({ items, today }: { items: readonly WorkItem[]; today: st
 
 function WorkRow({ item, today }: { item: WorkItem; today: string }) {
   const { name, tone } = WORK_KINDS[item.kind];
-  const page = taskPageOf(item);
 
   return (
     <TableRow>
@@ -84,21 +83,15 @@ function WorkRow({ item, today }: { item: WorkItem; today: string }) {
         <Badge tone={tone}>{name}</Badge>
       </TableCell>
       <TableCell primary>
-        {page ? (
-          <Link href={page} className="flex min-h-control-sm items-center hover:underline">
-            {item.title}
-          </Link>
-        ) : (
-          item.title
-        )}
+        <Link href={taskPageOf(item)} className="flex min-h-control-sm items-center hover:underline">
+          {item.title}
+        </Link>
       </TableCell>
       <TableCell>
         {formatMonthDayWeekday(item.receivedAt)} {formatTime(item.receivedAt)}
       </TableCell>
       <TableCell>{item.dueDate ? <DueDate dueDate={item.dueDate} today={today} highlighted={item.highlighted} /> : "—"}</TableCell>
-      <TableCell>
-        {item.kind === "ORGANIZER_APPLICATION" ? <Badge tone="info">심사 중</Badge> : <Badge>대기</Badge>}
-      </TableCell>
+      <TableCell>{item.kind === "ORGANIZER_APPLICATION" ? <Badge tone="info">심사 중</Badge> : <Badge>대기</Badge>}</TableCell>
     </TableRow>
   );
 }
@@ -108,7 +101,12 @@ function DueDate({ dueDate, today, highlighted }: { dueDate: string; today: stri
   const note = dueDate < today ? " · 기한 지남" : dueDate === today ? " · 오늘까지" : dueDate === addDays(today, 1) ? " · 내일까지" : "";
 
   return (
-    <span className={classNames((urgent || highlighted) && "text-label-medium", urgent ? "text-text-danger" : highlighted && "text-text-warning")}>
+    <span
+      className={classNames(
+        (urgent || highlighted) && "text-label-medium",
+        urgent ? "text-text-danger" : highlighted && "text-text-warning",
+      )}
+    >
       {formatMonthDayWeekday(dueDate)}
       {note}
     </span>

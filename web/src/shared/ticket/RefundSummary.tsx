@@ -1,5 +1,5 @@
 import { formatWon } from "@/shared/lib/money";
-import { deductionBasisOf, type TicketRefund } from "@/shared/ticket/refundBasis";
+import { deductionBasisOf, type TicketRefund } from "./refundBasis";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
 
 /** 돌려받을 돈 — 환불과 배상 */

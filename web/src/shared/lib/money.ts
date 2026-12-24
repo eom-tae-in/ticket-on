@@ -8,6 +8,16 @@ export function formatWon(amount: number): string {
   return `${formatNumber(amount)}원`;
 }
 
+/** 정산에서 빼는 금액 — 0원이면 부호가 없다 */
+export function formatDeduction(amount: number): string {
+  return amount === 0 ? formatWon(0) : `−${formatWon(amount)}`;
+}
+
+/** 마이너스가 될 수 있는 정산액 */
+export function formatBalance(amount: number): string {
+  return amount < 0 ? formatDeduction(-amount) : formatWon(amount);
+}
+
 /** 44,000원 ~ 66,000원. 같으면 하나만 */
 export function formatWonRange(lowest: number, highest: number): string {
   return lowest === highest ? formatWon(lowest) : `${formatWon(lowest)} ~ ${formatWon(highest)}`;
