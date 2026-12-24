@@ -29,7 +29,6 @@ export type Coupon = Pricing["coupons"][number];
 export type NewCoupon = Schemas["IssueCouponRequest"];
 export type BundleProduct = Pricing["bundleProducts"][number];
 export type NewBundleProduct = Schemas["BundleProductRequest"];
-export type Entrance = Schemas["EntranceResponse"];
 export type SalesStartGap = Schemas["SalesStartGapResponse"];
 
 /** 배치도 위의 자리 */
@@ -266,24 +265,6 @@ export async function changeBundleProduct(path: EventPath & { bundleProductId: n
 
 export async function removeBundleProduct(path: EventPath & { bundleProductId: number }): Promise<void> {
   await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/bundle-products/{bundleProductId}", { params: { path } }));
-}
-
-export async function getEntrances(path: EventPath): Promise<Entrance[]> {
-  return (await call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/entrances", { params: { path } }))).entrances;
-}
-
-export async function addEntrance(path: EventPath, name: string): Promise<void> {
-  await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/entrances", { params: { path }, body: { name } }));
-}
-
-export async function renameEntrance(path: EventPath & { entranceId: number }, name: string): Promise<void> {
-  await call(
-    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/entrances/{entranceId}", { params: { path }, body: { name } }),
-  );
-}
-
-export async function removeEntrance(path: EventPath & { entranceId: number }): Promise<void> {
-  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/entrances/{entranceId}", { params: { path } }));
 }
 
 export async function getSalesStartGaps(path: EventPath): Promise<SalesStartGap[]> {

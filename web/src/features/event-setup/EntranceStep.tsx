@@ -3,18 +3,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { CheckinAccountPanel } from "@/shared/checkin/CheckinAccountPanel";
+import { getEntrances, removeEntrance, type Entrance } from "@/shared/checkin/checkinSetupApi";
+import { EntranceDialog } from "@/shared/checkin/EntranceDialog";
+import { eventKey, eventPartKey } from "@/shared/event/organizerEventApi";
 import { QueryView } from "@/shared/layout/QueryView";
-import { textOf } from "@/shared/lib/fieldValues";
 import { useAction } from "@/shared/lib/useAction";
 import { Button } from "@/shared/ui/Button";
 import { IconButton } from "@/shared/ui/IconButton";
-import { TextField } from "@/shared/ui/TextField";
 import type { StepProps } from "./EventSetup";
-import { addEntrance, eventKey, eventPartKey, getEntrances, removeEntrance, renameEntrance, type Entrance } from "./eventSetupApi";
-import { FormDialog } from "@/shared/ui/FormDialog";
 import { SectionNote, SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 
-/** 6단계 입구 */
+/** 6단계 입구와 검표 계정 */
 export function EntranceStep({ path, wizard }: StepProps) {
   const queryClient = useQueryClient();
   const entrances = useQuery({ queryKey: eventPartKey(path, "entrances"), queryFn: () => getEntrances(path) });
@@ -26,16 +26,6 @@ export function EntranceStep({ path, wizard }: StepProps) {
     await reload();
   });
 
-  async function save(values: FormData) {
-    const name = textOf(values, "name");
-    if (editing === "new") {
-      await addEntrance(path, name);
-    } else if (editing) {
-      await renameEntrance({ ...path, entranceId: editing.entranceId }, name);
-    }
-    await reload();
-  }
-
   return (
     <SetupFrame
       organizerId={path.organizerId}
@@ -45,7 +35,7 @@ export function EntranceStep({ path, wizard }: StepProps) {
       footnote="판매 시작 뒤에도 바꿀 수 있습니다"
     >
       <div className="flex flex-col gap-3xl">
-        <StepTitle title="입구">판매를 시작한 뒤에도, 공연 당일에도 고칠 수 있습니다.</StepTitle>
+        <StepTitle title="입구 · 검표 계정">판매를 시작한 뒤에도, 공연 당일에도 고칠 수 있습니다.</StepTitle>
         <StepSection title="입구 목록" description="검표하는 사람이 기기마다 고르고, 입장 현황에서 입구별로 셉니다.">
           <QueryView query={entrances}>
             {(list) =>
@@ -89,28 +79,19 @@ export function EntranceStep({ path, wizard }: StepProps) {
             </Button>
           </div>
         </StepSection>
+        <StepSection title="검표 계정" description="행사마다 하나. 여러 기기에서 동시에 로그인할 수 있고, 마지막 회차가 끝나면 잠깁니다.">
+          <div className="rounded-lg border border-border-default p-md">
+            <CheckinAccountPanel event={path} />
+          </div>
+        </StepSection>
       </div>
       {editing && (
-        <FormDialog
-          title={editing === "new" ? "입구 추가" : "입구 이름 바꾸기"}
-          submitLabel={editing === "new" ? "추가하기" : "바꾸기"}
-          onSubmit={save}
+        <EntranceDialog
+          event={path}
+          entrance={editing === "new" ? undefined : editing}
+          onSaved={reload}
           onClose={() => setEditing(undefined)}
-          fieldOfCode={{ ENTRANCE_NAME_ALREADY_TAKEN: "name" }}
-        >
-          {(fieldErrors) => (
-            <TextField
-              size="medium"
-              label="입구 이름"
-              name="name"
-              maxLength={20}
-              autoFocus
-              placeholder="정문"
-              defaultValue={editing === "new" ? "" : editing.name}
-              error={fieldErrors.name}
-            />
-          )}
-        </FormDialog>
+        />
       )}
     </SetupFrame>
   );

@@ -17,3 +17,13 @@ export function issueInvitationsPage(organizerId: number | string, eventId: numb
 export function staffSeatsPage(organizerId: number | string, eventId: number | string): string {
   return `${invitationsPage(organizerId, eventId)}/staff-seats`;
 }
+
+/** 그 행사의 입장 현황 */
+export function entryStatusPage(organizerId: number | string, eventId: number | string): string {
+  return `${eventsPage(organizerId)}/${eventId}/entries`;
+}
+
+/** 그 행사의 검표 계정과 입구 */
+export function checkinSetupPage(organizerId: number | string, eventId: number | string): string {
+  return `${eventsPage(organizerId)}/${eventId}/checkin`;
+}
