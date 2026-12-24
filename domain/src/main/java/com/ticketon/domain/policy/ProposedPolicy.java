@@ -1,5 +1,7 @@
 package com.ticketon.domain.policy;
 
+import java.time.Duration;
+
 /**
  * '확인 필요' 구역 — 문서에 없어 제안값으로 둔 기본값·기술값을 정해질 때까지 두는 곳.
  * <p>
@@ -21,6 +23,18 @@ public final class ProposedPolicy {
      * 그 사이에도 관객의 요청은 시각으로 판정하고, 자리가 모자라면 시간이 끝난 선점부터 풀어 다시 잡으므로 예매가 막히지는 않는다.
      */
     public static final int SEAT_HOLD_EXPIRY_INTERVAL_MINUTES = 1;
+
+    /** 확인 필요 (#135) — 승인 결과를 모르는 결제를 맞추는 작업의 주기(분). 결과를 알 때까지 되풀이한다 — 돈이 걸려 있어 횟수를 정해 포기하지 않는다. */
+    public static final int PAYMENT_RECONCILIATION_INTERVAL_MINUTES = 1;
+
+    /** 확인 필요 (#135) — 승인을 요청하고 이만큼 지난 결제부터 맞춘다. 결제 업체의 답을 기다리는 시간(30초)보다 길어야 도는 중인 승인과 겹치지 않는다. */
+    public static final Duration PAYMENT_RECONCILIATION_DELAY = Duration.ofMinutes(1);
+
+    /**
+     * 확인 필요 (#135) — 결제 업체가 "아직 승인되지 않음"이나 "없는 결제"라고 답할 때, 승인을 요청하고 이만큼 지났으면 실패로 끝낸다. 토스의 인증은 10분
+     * 동안만 승인할 수 있어 그 뒤에는 승인되지 않는다.
+     */
+    public static final Duration PAYMENT_APPROVAL_WINDOW = Duration.ofMinutes(10);
 
     private ProposedPolicy() {
     }

@@ -16,6 +16,9 @@ public record BookingPaymentFailure(String code, String message) {
     /** 결제창을 연 뒤 돌아오지 않아 시간이 끝났다. */
     public static final BookingPaymentFailure ABANDONED = new BookingPaymentFailure("PAYMENT_ABANDONED", "결제 시간이 끝났습니다.");
 
+    /** 답이 없던 승인을 결제 업체에 물어보니 승인되지 않았다. */
+    public static final BookingPaymentFailure NOT_APPROVED = new BookingPaymentFailure("PAYMENT_NOT_APPROVED", "결제가 승인되지 않았습니다.");
+
     private static final int CODE_MAXIMUM_LENGTH = 100;
     private static final int MESSAGE_MAXIMUM_LENGTH = 500;
 
