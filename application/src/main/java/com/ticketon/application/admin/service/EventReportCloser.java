@@ -49,6 +49,6 @@ class EventReportCloser {
 
     private static SendNotificationCommand noticeOf(long audienceAccountId, String eventTitle, EventReportStatus result) {
         return new SendNotificationCommand(NotificationRecipient.audience(audienceAccountId), NotificationKind.REPORT_RESOLVED,
-                new NotificationContent("'%s' 신고 처리 결과".formatted(eventTitle), "신고하신 '%s'을(를) 확인하고 %s.\n".formatted(eventTitle, result.label())));
+                new NotificationContent("'%s' 신고 처리 결과".formatted(eventTitle), "신고하신 '%s' 행사를 확인했습니다. 처리 결과: %s.\n".formatted(eventTitle, result.label())));
     }
 }
