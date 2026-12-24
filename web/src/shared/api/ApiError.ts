@@ -34,6 +34,11 @@ export class ApiError extends Error {
     return new ApiError(body.message, status, body.code, fieldErrors);
   }
 
+  /** 서버에 보낼 수 없는 칸 — 보낼 대상을 고르지 않은 것처럼 요청이 되지 않을 때 */
+  static ofField(field: string, message: string): ApiError {
+    return new ApiError(message, 0, "", { [field]: message });
+  }
+
   static connectionFailed(): ApiError {
     return new ApiError(CONNECTION_FAILED_MESSAGE, 0, "", {});
   }

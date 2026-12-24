@@ -177,6 +177,11 @@ export function StepTitle({ title, children }: { title: string; children: ReactN
   );
 }
 
+/** 아직 넣을 수 없는 까닭이나 비어 있음을 알리는 한 줄 */
+export function SectionNote({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg border border-border-default bg-bg-subtle p-md text-body-small text-text-secondary">{children}</p>;
+}
+
 /** 단계 안의 한 묶음 */
 export function StepSection({ title, description, action, children }: { title: string; description?: string; action?: ReactNode; children: ReactNode }) {
   return (
