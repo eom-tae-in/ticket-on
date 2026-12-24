@@ -29,6 +29,7 @@ class AdminGradeTest {
             Map.entry(AdminAction.CONFIRM_BUSINESS_INFORMATION_CHANGE, true),
             Map.entry(AdminAction.PROVIDE_NON_BUSINESS_ORGANIZER_INFORMATION, true),
             Map.entry(AdminAction.TRANSFER_ORGANIZER_OWNERSHIP, true),
+            Map.entry(AdminAction.HANDLE_EVENT_REPORT, true),
             Map.entry(AdminAction.TAKE_DOWN_EVENT_PAGE, true),
             Map.entry(AdminAction.RESTORE_EVENT_PAGE, true),
             Map.entry(AdminAction.REISSUE_TICKET_QR, true),

@@ -60,7 +60,22 @@ public enum AdminOperationKind {
     APPROVE_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST),
 
     /** 연기 · 장소 변경 반려 — 사유를 남긴다. 일정과 장소는 그대로다. 대상은 반려한 신청이다. */
-    REJECT_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST);
+    REJECT_EVENT_CHANGE(AdminOperationTargetKind.EVENT_CHANGE_REQUEST),
+
+    /** 신고 닫기 — 신고자에게 결과 한 줄이 간다(docs/01 "신고"). 대상은 신고된 행사다. */
+    CLOSE_EVENT_REPORTS(AdminOperationTargetKind.EVENT),
+
+    /** 수정 요청 — 덜 고쳐져 다시 요청한 것도 같다(docs/01 "수정 요청"). 대상은 새 요청이다. */
+    REQUEST_EVENT_CORRECTION(AdminOperationTargetKind.EVENT_CORRECTION_REQUEST),
+
+    /** 수정 완료 확인. 대상은 확인한 요청이다. */
+    CONFIRM_EVENT_CORRECTION(AdminOperationTargetKind.EVENT_CORRECTION_REQUEST),
+
+    /** 행사 페이지 내리기(docs/01 "행사 페이지 내리기"). */
+    TAKE_DOWN_EVENT_PAGE(AdminOperationTargetKind.EVENT),
+
+    /** 행사 페이지 다시 올리기. */
+    RESTORE_EVENT_PAGE(AdminOperationTargetKind.EVENT);
 
     private final AdminOperationTargetKind targetKind;
 

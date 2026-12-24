@@ -4,6 +4,9 @@ import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AdminGrade;
 import com.ticketon.domain.account.EmailAddress;
+import com.ticketon.domain.event.EventCorrectionRequest;
+import com.ticketon.domain.event.EventPageTakedown;
+import com.ticketon.domain.event.EventReportStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerNameChange;
@@ -265,6 +268,40 @@ public final class AdminOperationRecord {
     public static AdminOperationRecord eventChangeRejected(AccountRef admin, long requestId, String target, RejectionReason reason,
             Instant rejectedAt) {
         return of(admin, AdminOperationKind.REJECT_EVENT_CHANGE, requestId, "변경 반려 — " + target, reason.text(), rejectedAt);
+    }
+
+    /**
+     * 신고 닫기 기록.
+     *
+     * @param target 행사 이름과 신고 수 — "새벽의 끝 · 2건"
+     */
+    public static AdminOperationRecord eventReportsClosed(AccountRef admin, long eventId, String target, EventReportStatus result, Instant closedAt) {
+        return of(admin, AdminOperationKind.CLOSE_EVENT_REPORTS, eventId, "신고 처리 — " + target + " · " + result.label(), null, closedAt);
+    }
+
+    /** 수정 요청 기록 — 사유는 주최자에게 보낸 요청 내용이다. */
+    public static AdminOperationRecord eventCorrectionRequested(AccountRef admin, String eventTitle, EventCorrectionRequest request) {
+        return of(admin, AdminOperationKind.REQUEST_EVENT_CORRECTION, request.id().orElseThrow(),
+                "수정 요청 — %s · %s (기한 %s)".formatted(eventTitle, request.target().label(), request.dueDate()), request.content(),
+                request.requestedAt());
+    }
+
+    /** 수정 완료 확인 기록. */
+    public static AdminOperationRecord eventCorrectionConfirmed(AccountRef admin, String eventTitle, EventCorrectionRequest request,
+            Instant confirmedAt) {
+        return of(admin, AdminOperationKind.CONFIRM_EVENT_CORRECTION, request.id().orElseThrow(),
+                "수정 완료 확인 — %s · %s".formatted(eventTitle, request.target().label()), null, confirmedAt);
+    }
+
+    /** 행사 페이지 내리기 기록 — 사유는 주최자에게 전한 것이다. */
+    public static AdminOperationRecord eventPageTakenDown(AccountRef admin, String eventTitle, EventPageTakedown takedown) {
+        return of(admin, AdminOperationKind.TAKE_DOWN_EVENT_PAGE, takedown.eventId(), "행사 페이지 내리기 — " + eventTitle, takedown.reason(),
+                takedown.takenDownAt());
+    }
+
+    /** 행사 페이지 다시 올리기 기록. */
+    public static AdminOperationRecord eventPageRestored(AccountRef admin, long eventId, String eventTitle, Instant restoredAt) {
+        return of(admin, AdminOperationKind.RESTORE_EVENT_PAGE, eventId, "행사 페이지 다시 올리기 — " + eventTitle, null, restoredAt);
     }
 
     /** 조작한 관리자. */

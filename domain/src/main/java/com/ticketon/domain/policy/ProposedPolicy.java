@@ -60,6 +60,18 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — QR 재발행 사유를 직접 적을 때의 최대 글자 수. */
     public static final int QR_REISSUE_REASON_MAXIMUM_LENGTH = 200;
 
+    /** 확인 필요 (#135) — 신고는 다음 관람일이 이만큼 남았을 때부터 처리 목록에서 강조한다. QR 재발행과 같다. */
+    public static final int EVENT_REPORT_URGENT_DAYS = 3;
+
+    /** 확인 필요 (#135) — 신고 내용의 최대 글자 수. */
+    public static final int EVENT_REPORT_CONTENT_MAXIMUM_LENGTH = 1000;
+
+    /** 확인 필요 (#135) — 관리자가 수정 요청에 적는 내용의 최대 글자 수. */
+    public static final int EVENT_CORRECTION_CONTENT_MAXIMUM_LENGTH = 1000;
+
+    /** 확인 필요 (#135) — 관리자가 조치하며 적는 사유(페이지 내리기 · 정지 등)의 최대 글자 수. 받는 사람에게 그대로 전한다. */
+    public static final int ADMIN_ACTION_REASON_MAXIMUM_LENGTH = 500;
+
     private ProposedPolicy() {
     }
 }

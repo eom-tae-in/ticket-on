@@ -19,35 +19,42 @@ package com.ticketon.domain.event;
 public enum EventChangeHistoryTarget {
 
     /** 제목. */
-    TITLE(false, false),
+    TITLE("제목", false, false),
 
     /** 소개. */
-    INTRODUCTION(false, false),
+    INTRODUCTION("소개", false, false),
 
     /** 포스터 — 내용은 포스터 파일 열쇠({@link EventPoster#fileKey})다. */
-    POSTER(false, false),
+    POSTER("포스터", false, false),
 
     /** 상세 안내 — "지하 1층", "주차 불가" 등. 선택 칸이라 비어 있을 수 있다. */
-    VENUE_DETAILS(false, true),
+    VENUE_DETAILS("상세 안내", false, true),
 
     /** 지도 링크 — 내용은 외부 지도 주소({@link com.ticketon.domain.organizer.ExternalLink#value})다. 선택 칸이라 비어 있을 수 있다. */
-    MAP_LINK(false, true),
+    MAP_LINK("지도 링크", false, true),
 
     /**
      * 공개용 연락처 — 내용은 적은 연락처 그대로({@link EventPublicContact#value})다. 선택 칸이라 비어 있을 수 있다. 연락처라 버전을 글로 보일 때
      * 내용을 가린다({@link #masksContent}).
      */
-    PUBLIC_CONTACT(false, true),
+    PUBLIC_CONTACT("공개용 연락처", false, true),
 
     /** 회차 출연 — 회차마다 따로 쌓는다. 출연은 선택이라 비어 있을 수 있다. */
-    SESSION_PERFORMERS(true, true);
+    SESSION_PERFORMERS("출연", true, true);
 
+    private final String label;
     private final boolean perSession;
     private final boolean optional;
 
-    EventChangeHistoryTarget(boolean perSession, boolean optional) {
+    EventChangeHistoryTarget(String label, boolean perSession, boolean optional) {
+        this.label = label;
         this.perSession = perSession;
         this.optional = optional;
+    }
+
+    /** 화면과 메일에 쓰는 칸 이름. */
+    public String label() {
+        return label;
     }
 
     /** 회차마다 따로 쌓는 칸인지 — 회차 출연. 나머지는 행사에 하나다. */

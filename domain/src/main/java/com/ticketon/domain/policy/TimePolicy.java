@@ -127,6 +127,9 @@ public final class TimePolicy {
      */
     public static final Duration EARLY_BIRD_ENDING_SOON = Duration.ofHours(72);
 
+    /** 관리자 수정 요청의 기본 기한 — 관리자가 다르게 정할 수 있다. docs/01 "수정 요청", docs/99 C "신고 수정 요청 기한" */
+    public static final Period EVENT_CORRECTION_DUE = Period.ofDays(3);
+
     private TimePolicy() {
     }
 }
