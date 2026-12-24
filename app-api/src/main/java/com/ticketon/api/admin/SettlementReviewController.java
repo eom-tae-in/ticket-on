@@ -49,7 +49,7 @@ public class SettlementReviewController {
 
     @Operation(summary = "정산 완료", description = "행사가 '정산 완료'가 되고 운영진에게 메일이 간다. 마이너스면 미수금이 생긴다. 이미 마쳤으면 409 "
             + "SETTLEMENT_ALREADY_COMPLETED, 끝나지 않은 행사면 409 SETTLEMENT_NOT_AVAILABLE, 불가항력 확인이 남았으면 409 COMPENSATION_UNDECIDED, "
-            + "본 뒤에 금액이나 계좌가 바뀌었으면 409 SETTLEMENT_CHANGED, 정산 계좌가 없으면 409 SETTLEMENT_ACCOUNT_MISSING.")
+            + "본 뒤에 금액이나 계좌가 바뀌었으면 409 SETTLEMENT_CHANGED, 정산 계좌가 없으면 409 SETTLEMENT_ACCOUNT_MISSING, 영구 정지된 주최자면 409 SETTLEMENT_HELD.")
     @PostMapping("/{eventId}/completion")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void complete(@CurrentAccount AccountRef account, @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,

@@ -36,12 +36,14 @@ public record SettlementListResponse(
             @Schema(description = "정산액(원). 이전 미수금까지 뺐다. 마이너스면 받을 돈이다", example = "26524000", requiredMode = REQUIRED)
             long balance,
             @Schema(description = "불가항력 확인이 끝나지 않아 아직 완료할 수 없는지", requiredMode = REQUIRED)
-            boolean compensationUndecided) {
+            boolean compensationUndecided,
+            @Schema(description = "영구 정지된 주최자라 정산을 보류하는지", requiredMode = REQUIRED)
+            boolean held) {
 
         static SettlementListItemResponse from(SettlementToCompleteResult result) {
             return new SettlementListItemResponse(result.event().eventId(), result.event().title(), result.event().organizerName(),
                     result.event().endedOn(), result.event().cancelled(), result.dueDate(), result.deadlineApproaching(),
-                    result.balance().won(), result.event().compensationUndecided());
+                    result.balance().won(), result.event().compensationUndecided(), result.event().held());
         }
     }
 }

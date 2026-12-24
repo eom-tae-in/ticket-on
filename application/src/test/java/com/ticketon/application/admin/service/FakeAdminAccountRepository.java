@@ -65,6 +65,11 @@ final class FakeAdminAccountRepository implements AdminAccountRepository {
     }
 
     @Override
+    public List<AdminAccount> findAll() {
+        return List.copyOf(accounts.values());
+    }
+
+    @Override
     public Optional<AdminAccount> findById(long id) {
         return Optional.ofNullable(accounts.get(id));
     }

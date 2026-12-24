@@ -13,7 +13,9 @@ import com.ticketon.application.admin.port.in.ApproveOrganizerChangeRequestUseCa
 import com.ticketon.application.admin.port.in.ApproveOwnershipClaimUseCase;
 import com.ticketon.application.admin.port.in.ConfirmOrganizerNameChangeUseCase;
 import com.ticketon.application.admin.port.in.ConfirmOwnershipChangeUseCase;
+import com.ticketon.application.admin.port.in.GetAdminAccountsUseCase;
 import com.ticketon.application.admin.port.in.GetAdminWorkQueueUseCase;
+import com.ticketon.application.admin.port.in.GetChangeToConfirmUseCase;
 import com.ticketon.application.admin.port.in.GetOrganizerApplicationReviewUseCase;
 import com.ticketon.application.admin.port.in.GetOrganizerChangeRequestReviewUseCase;
 import com.ticketon.application.admin.port.in.GetOwnershipClaimReviewUseCase;
@@ -55,6 +57,12 @@ class AdminApiDocsTest {
 
     @MockitoBean
     private IssueAdminAccountUseCase issueAdminAccountUseCase;
+
+    @MockitoBean
+    private GetAdminAccountsUseCase getAdminAccountsUseCase;
+
+    @MockitoBean
+    private GetChangeToConfirmUseCase getChangeToConfirmUseCase;
 
     @MockitoBean
     private GetAdminWorkQueueUseCase getAdminWorkQueueUseCase;

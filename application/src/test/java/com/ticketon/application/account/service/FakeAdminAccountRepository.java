@@ -8,6 +8,7 @@ import com.ticketon.domain.account.EmailAvailability;
 import com.ticketon.domain.account.PasswordHash;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -48,6 +49,11 @@ final class FakeAdminAccountRepository implements AdminAccountRepository {
     @Override
     public boolean existsSuperAdmin() {
         return accounts.values().stream().anyMatch(account -> account.grade() == AdminGrade.SUPER_ADMIN);
+    }
+
+    @Override
+    public List<AdminAccount> findAll() {
+        return List.copyOf(accounts.values());
     }
 
     @Override

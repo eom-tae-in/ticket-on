@@ -49,6 +49,10 @@ class SettlementIntegrationTest extends EventChangeTestSupport {
     }
 
     /** 마지막 회차가 어제 끝난 행사로 만든다. */
+    private void organizerStatus(String status) {
+        jdbcTemplate.update("UPDATE organizer SET status = ? WHERE id = (SELECT organizer_id FROM event WHERE id = ?)", status, eventId);
+    }
+
     private void endEvent() {
         jdbcTemplate.update("UPDATE event SET status = 'ENDED', ended_at = now() - interval '1 day' WHERE id = ?", eventId);
     }
@@ -108,6 +112,10 @@ class SettlementIntegrationTest extends EventChangeTestSupport {
         assertThat(codeOf(admin.send("POST", completion(eventId) + "/completion",
                 Map.of("balance", 44_300, "accountNumber", "999"), 409))).isEqualTo("SETTLEMENT_CHANGED");
         assertThat(eventStatus()).isEqualTo("ENDED");
+        organizerStatus("PERMANENTLY_SUSPENDED");
+        assertThat(admin.send("GET", completion(eventId), null, 200).get("held").asBoolean()).isTrue();
+        assertThat(codeOf(admin.send("POST", completion(eventId) + "/completion", seen(44_300), 409))).isEqualTo("SETTLEMENT_HELD");
+        organizerStatus("ACTIVE");
         List<HttpResponse<String>> together = atOnce(
                 () -> admin.exchange("POST", completion(eventId) + "/completion", seen(44_300)),
                 () -> admin.exchange("POST", completion(eventId) + "/completion", seen(44_300)));

@@ -42,6 +42,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -177,6 +178,11 @@ class OrganizerRenameIntegrationTest {
                         assertThat(item.title()).isEqualTo(twelveMonthsName + " → " + projectName);
                         assertThat(item.highlighted()).isFalse();
                     });
+
+            JsonNode changeToConfirm = jsonMapper.readTree(admin.get(confirmationPath(changeId).replace("/confirmation", "")).body());
+            assertThat(changeToConfirm.get("before").asString()).isEqualTo(twelveMonthsName);
+            assertThat(changeToConfirm.get("after").asString()).isEqualTo(projectName);
+            assertThat(changeToConfirm.get("confirmedAt").isNull()).isTrue();
 
             assertThat(admin.post(confirmationPath(changeId), null).statusCode()).isEqualTo(204);
 

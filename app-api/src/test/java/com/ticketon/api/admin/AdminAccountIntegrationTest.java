@@ -122,12 +122,17 @@ class AdminAccountIntegrationTest {
                         .isEqualTo(new LogInAdminResponse("/admin", AdminGradeCode.ADMIN));
                 assertThat(sessionCountOf("ADMIN:" + newAdminId)).isEqualTo(1);
 
+                assertThat(jsonMapper.readTree(admin.get("/api/admin/me").body()).get("grade").asString()).isEqualTo("ADMIN");
+                expectError(admin.get(ISSUE_PATH), 403, "ACCESS_DENIED");
                 expectError(admin.post(ISSUE_PATH, issueBody("by-admin@ticket-on.example", "ADMIN"), admin.csrfToken(ISSUE_PATH)),
                         403, "ACCESS_DENIED");
                 assertThat(adminCountWithEmail("by-admin@ticket-on.example")).isZero();
                 assertThat(operationRecordsBy(newAdminId)).isEmpty();
             }
 
+            assertThat(jsonMapper.readTree(superAdmin.get(ISSUE_PATH).body()).get("accounts").valueStream()
+                    .map(account -> account.get("email").asString() + " " + account.get("grade").asString()))
+                    .contains("dohyun@ticket-on.example SUPER_ADMIN", newAdminEmail + " ADMIN");
             assertThat(superAdmin.post(ADMIN_LOGOUT_PATH, null, superAdmin.csrfToken(ADMIN_LOGOUT_PATH)).statusCode()).isEqualTo(204);
             expectError(superAdmin.post(ISSUE_PATH, issueBody("after-logout@ticket-on.example", "ADMIN"),
                     superAdmin.csrfToken(ISSUE_PATH)), 401, "UNAUTHENTICATED");

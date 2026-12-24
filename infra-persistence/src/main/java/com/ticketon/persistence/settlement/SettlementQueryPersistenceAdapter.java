@@ -33,6 +33,7 @@ import com.ticketon.application.settlement.query.ZoneSales;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.eventchange.CompensationDecision;
+import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.payment.PaymentHistoryEntryKind;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketParentKind;
@@ -189,13 +190,14 @@ public class SettlementQueryPersistenceAdapter implements SettlementQueryPort {
         Field<Boolean> undecided = field(exists(selectOne().from(ORGANIZER_CANCELLATION)
                 .where(ORGANIZER_CANCELLATION.EVENT_ID.eq(EVENT.ID))
                 .and(ORGANIZER_CANCELLATION.COMPENSATION_DECISION.eq(CompensationDecision.AWAITING.name()))));
-        return dsl.select(EVENT.ID, EVENT.TITLE, ORGANIZER.ID, ORGANIZER.NAME, endedAt, EVENT.ENDED_AT, undecided)
+        return dsl.select(EVENT.ID, EVENT.TITLE, ORGANIZER.ID, ORGANIZER.NAME, endedAt, EVENT.ENDED_AT, undecided, ORGANIZER.STATUS)
                 .from(EVENT)
                 .join(ORGANIZER).on(ORGANIZER.ID.eq(EVENT.ORGANIZER_ID))
                 .where(closed)
                 .and(EVENT.DELETED_AT.isNull())
                 .orderBy(endedAt, EVENT.ID)
                 .fetch(row -> new ClosedEvent(row.value1(), row.value2(), row.value3(), row.value4(),
-                        KoreanTime.toDate(row.value5().toInstant()), row.value6() == null, row.value7(), totalsOf(row.value1())));
+                        KoreanTime.toDate(row.value5().toInstant()), row.value6() == null, row.value7(),
+                        OrganizerStatus.PERMANENTLY_SUSPENDED.name().equals(row.value8()), totalsOf(row.value1())));
     }
 }
