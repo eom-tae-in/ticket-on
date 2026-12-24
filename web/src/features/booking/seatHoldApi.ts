@@ -7,8 +7,16 @@ export type SeatSelection = components["schemas"]["SeatSelectionResponse"];
 export type SeatChoice = components["schemas"]["SeatChoiceResponse"];
 export type ZoneChoice = components["schemas"]["ZoneChoiceResponse"];
 
-/** 선택을 시작한다. 같은 회차로 다시 부르면 고른 것과 남은 시간이 이어진다 */
-export function startSeatHold({ publicAddress, sessionIds, bundleProductId }: BookingTarget): Promise<SeatHold> {
+/** 선택을 시작한다. 같은 회차로 다시 부르면 고른 것과 남은 시간이 이어진다. 변경이면 가진 자리를 그대로 두고 새 자리를 잡는다 */
+export function startSeatHold({ publicAddress, sessionIds, bundleProductId, change }: BookingTarget): Promise<SeatHold> {
+  if (change) {
+    return call(
+      api.POST("/api/audience/bookings/{bookingId}/change", {
+        params: { path: { bookingId: change.bookingId } },
+        body: { ticketIds: change.ticketIds, sessionId: sessionIds[0] },
+      }),
+    );
+  }
   return call(
     api.POST("/api/audience/events/{publicAddress}/seat-holds", { params: { path: { publicAddress } }, body: { sessionIds, bundleProductId } }),
   );

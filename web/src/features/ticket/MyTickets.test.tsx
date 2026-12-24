@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
@@ -81,6 +81,35 @@ describe("내 티켓", () => {
     expect(screen.getByText("5/5 취소됨")).toBeVisible();
     expect(screen.getByText("5/3 (일) – 5/5 (화) · 새벽 소극장")).toBeVisible();
     expect(screen.queryByText("0091-1")).toBeNull();
+  });
+
+  it("예매 건이 하나면 변경과 취소를 나란히 두고, 지난 예매에는 두지 않는다", async () => {
+    vi.mocked(getBookingHistory).mockResolvedValue({ upcoming: [card([line()])], past: [card([line()])] });
+    renderWithQuery(<MyTicketsScreen tab="upcoming" />);
+
+    expect(await screen.findByRole("link", { name: "좌석·회차 변경" })).toHaveAttribute("href", "/bookings/31/change");
+    expect(screen.getByRole("link", { name: "취소" })).toHaveAttribute("href", "/tickets/events/abc/cancel");
+    expect(screen.getByRole("link", { name: "QR 재발행 신청" })).toHaveAttribute("href", "/bookings/31/reissue");
+
+    cleanup();
+    renderWithQuery(<MyTicketsScreen tab="past" />);
+    expect(await screen.findByRole("link", { name: "결제·환불 내역" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "취소" })).toBeNull();
+  });
+
+  it("묶음권은 변경 대신 출연자가 바뀐 날의 포기를 두고, 포기한 날의 금액을 적는다", async () => {
+    const days = [
+      { date: "2026-08-28", forfeited: true, cancelled: false, entered: false },
+      { date: "2026-08-29", forfeited: false, cancelled: false, entered: false },
+    ];
+    const bundle = line({ sessions: days, forfeitedDays: [{ date: "2026-08-28", refundAmount: 29833, compensation: 2983 }], forfeitableDates: ["2026-08-29"] });
+    const booking = { ...card([bundle]).bookings[0], bundleName: "3일권" };
+    vi.mocked(getBookingHistory).mockResolvedValue({ upcoming: [card([bundle], { bookings: [booking] })], past: [] });
+    renderWithQuery(<MyTicketsScreen tab="upcoming" />);
+
+    expect(await screen.findByText("8/28 포기 · 29,833원 환불 + 배상 2,983원")).toBeVisible();
+    expect(screen.getByRole("link", { name: "그날만 포기하고 환불받기" })).toHaveAttribute("href", "/tickets/77/forfeit");
+    expect(screen.queryByRole("link", { name: "좌석·회차 변경" })).toBeNull();
   });
 
   it("공유하기 전에 양도 고지를 보이고 그 표의 링크를 복사한다", async () => {

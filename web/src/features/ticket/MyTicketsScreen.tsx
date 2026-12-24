@@ -13,7 +13,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { EventBookingCard } from "./EventBookingCard";
 import { ShareTicketSheet } from "./ShareTicketSheet";
-import { getBookingHistory, getTicketQr, type QrTicket } from "./ticketApi";
+import { BOOKING_HISTORY_KEY, getBookingHistory, getTicketQr, type QrTicket } from "./ticketApi";
 
 export type HistoryTab = "upcoming" | "past";
 
@@ -24,7 +24,7 @@ const TABS: { tab: HistoryTab; label: string; href: string }[] = [
 
 /** 내 티켓 — 산 표를 행사로 묶고 예매 건으로 나눠 보인다 */
 export function MyTicketsScreen({ tab }: { tab: HistoryTab }) {
-  const query = useQuery({ queryKey: ["booking-history"], queryFn: getBookingHistory });
+  const query = useQuery({ queryKey: BOOKING_HISTORY_KEY, queryFn: getBookingHistory });
   const [sharing, setSharing] = useState<{ ticket: QrTicket; transferNotice: string }>();
   const { run: share, pending } = useAction(async (ticketId: number) => {
     const { tickets, transferNotice } = await getTicketQr(ticketId);
@@ -56,7 +56,7 @@ export function MyTicketsScreen({ tab }: { tab: HistoryTab }) {
           history[tab].length > 0 ? (
             <div className="flex flex-col gap-md p-md">
               {history[tab].map((card) => (
-                <EventBookingCard key={card.publicAddress} card={card} onShare={share} sharePending={pending} />
+                <EventBookingCard key={card.publicAddress} card={card} changeable={tab === "upcoming"} onShare={share} sharePending={pending} />
               ))}
             </div>
           ) : (

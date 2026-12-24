@@ -18,8 +18,12 @@ export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "�
 export const WORK_QUEUE_PAGE = "/admin";
 export const TASK_PAGE_PREFIX = "/admin/tasks/";
 export const ORGANIZER_APPLICATION_TASK = "organizer-application";
+export const QR_REISSUE_TASK = "qr-reissue";
+
+const TASKS: Partial<Record<WorkKind, string>> = { ORGANIZER_APPLICATION: ORGANIZER_APPLICATION_TASK, QR_REISSUE: QR_REISSUE_TASK };
 
 /** 처리 화면의 주소. 아직 처리 화면이 없는 종류는 없다 */
 export function taskPageOf({ kind, targetId }: WorkItem): string | undefined {
-  return kind === "ORGANIZER_APPLICATION" ? `${TASK_PAGE_PREFIX}${ORGANIZER_APPLICATION_TASK}/${targetId}` : undefined;
+  const task = TASKS[kind];
+  return task && `${TASK_PAGE_PREFIX}${task}/${targetId}`;
 }

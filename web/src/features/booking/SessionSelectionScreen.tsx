@@ -1,24 +1,21 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { eventPageHref } from "@/shared/event/eventPages";
 import type { PublicEvent } from "@/shared/event/loadEvent";
-import { formatDotPeriod, formatLongMonthDay, weekdayOf } from "@/shared/lib/koreanTime";
-import { formatNumber, formatWon } from "@/shared/lib/money";
-import { formatSessionTime } from "@/shared/lib/sessionTime";
+import { formatDotPeriod } from "@/shared/lib/koreanTime";
+import { formatWon } from "@/shared/lib/money";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
-import { DateChip } from "@/shared/ui/DateChip";
 import { FormError } from "@/shared/ui/FormError";
 import { RadioField } from "@/shared/ui/RadioField";
-import { SessionOption } from "@/shared/ui/SessionOption";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { bookingStepHref, firstStepOf } from "./bookingTarget";
 import { startSeatHold } from "./seatHoldApi";
-
-type Session = PublicEvent["sessions"][number];
+import { SessionDates, SessionOptions } from "./SessionChoice";
+import { daysOf, onlyChoice } from "./sessionStates";
 
 /** 회차 선택 — 날짜를 고르고 그날의 회차를 고른다. 묶음권이면 날짜마다 회차를 하나씩 고른다 */
 export function SessionSelectionScreen({ event }: { event: PublicEvent }) {
@@ -71,53 +68,16 @@ export function SessionSelectionScreen({ event }: { event: PublicEvent }) {
             ))}
           </fieldset>
         )}
-        {!bundle && date && (
-          <section aria-label="날짜" className="flex flex-col gap-sm">
-            <h2 className="px-lg text-heading-small text-text-primary">{monthOf(date)}</h2>
-            <div className="flex gap-xs overflow-x-auto px-lg py-2xs [scrollbar-width:none]">
-              {days.map((day, index) => (
-                <Fragment key={day.date}>
-                  {/* 달이 바뀌는 자리를 알린다 */}
-                  {index > 0 && monthOf(day.date) !== monthOf(days[index - 1].date) && (
-                    <span aria-hidden className="flex shrink-0 items-center px-2xs text-label-small text-text-secondary">
-                      {Number(day.date.slice(5, 7))}월
-                    </span>
-                  )}
-                  <DateChip
-                    weekday={weekdayOf(day.date)}
-                    day={Number(day.date.slice(8))}
-                    label={formatLongMonthDay(day.date)}
-                    selected={day.date === date}
-                    unavailable={day.unavailable}
-                    onClick={() => setDate(day.date)}
-                  />
-                </Fragment>
-              ))}
-            </div>
-          </section>
-        )}
+        {!bundle && date && <SessionDates days={days} date={date} onChange={setDate} />}
         {targetDates.map((day) => (
-          <fieldset key={day} className="flex flex-col gap-xs px-md">
-            <legend className="mb-xs px-2xs text-heading-small text-text-primary">{formatLongMonthDay(day)}</legend>
-            {event.sessions
-              .filter((session) => session.date === day)
-              .map((session) => {
-                const state = stateOf(session, unit);
-                return (
-                  <SessionOption
-                    key={session.sessionId}
-                    name={`session-${day}`}
-                    time={formatSessionTime(session)}
-                    performers={session.performers}
-                    status={state.label}
-                    urgent={session.badge === "ALMOST_SOLD_OUT"}
-                    disabled={!state.selectable}
-                    checked={chosenOn(day) === session.sessionId}
-                    onChange={() => setChosen((current) => ({ ...current, [day]: session.sessionId }))}
-                  />
-                );
-              })}
-          </fieldset>
+          <SessionOptions
+            key={day}
+            sessions={event.sessions}
+            date={day}
+            unit={unit}
+            chosenId={chosenOn(day)}
+            onChange={(sessionId) => setChosen((current) => ({ ...current, [day]: sessionId }))}
+          />
         ))}
         {event.minimumAge > 0 && (
           <div className="px-md">
@@ -138,36 +98,4 @@ export function SessionSelectionScreen({ event }: { event: PublicEvent }) {
       </div>
     </main>
   );
-}
-
-function stateOf({ status, badge, remaining }: Session, unit = "석"): { label: string; selectable: boolean } {
-  if (status === "CANCELLED") {
-    return { label: "취소된 회차", selectable: false };
-  }
-  if (status !== "ON_SALE") {
-    return { label: "예매 마감", selectable: false };
-  }
-  return badge === "SOLD_OUT" ? { label: "매진", selectable: false } : { label: `잔여 ${formatNumber(remaining ?? 0)}${unit}`, selectable: true };
-}
-
-/** 그날 고를 수 있는 회차가 하나뿐이면 그것 */
-function onlyChoice(sessions: Session[], date: string): number | undefined {
-  const selectable = sessions.filter((session) => session.date === date && stateOf(session).selectable);
-  return selectable.length === 1 ? selectable[0].sessionId : undefined;
-}
-
-/** 회차가 있는 날. 이미 끝난 날은 뺀다 */
-function daysOf(sessions: Session[]): { date: string; unavailable?: string }[] {
-  const upcoming = sessions.filter((session) => session.status !== "ENDED");
-  return [...new Set(upcoming.map((session) => session.date))].map((date) => {
-    const onDate = upcoming.filter((session) => session.date === date);
-    if (onDate.some((session) => stateOf(session).selectable)) {
-      return { date };
-    }
-    return { date, unavailable: onDate.some((session) => session.badge === "SOLD_OUT") ? "매진" : "마감" };
-  });
-}
-
-function monthOf(date: string): string {
-  return `${Number(date.slice(0, 4))}년 ${Number(date.slice(5, 7))}월`;
 }

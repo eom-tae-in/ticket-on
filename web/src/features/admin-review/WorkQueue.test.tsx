@@ -47,11 +47,16 @@ describe("처리 목록", () => {
   });
 
   it("처리 화면이 있는 것만 누를 수 있다", async () => {
-    vi.mocked(getWorkQueue).mockResolvedValue([NAME_CHANGE, application(3, "연극동아리 무대뒤", "2026-03-13")]);
+    vi.mocked(getWorkQueue).mockResolvedValue([
+      NAME_CHANGE,
+      application(3, "연극동아리 무대뒤", "2026-03-13"),
+      { ...NAME_CHANGE, kind: "QR_REISSUE", targetId: 12, title: "여름의 끝" },
+    ]);
     renderWithQuery(<WorkQueue />);
 
     expect(await screen.findByRole("link", { name: "연극동아리 무대뒤" })).toHaveAttribute("href", "/admin/tasks/organizer-application/3");
-    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "여름의 끝" })).toHaveAttribute("href", "/admin/tasks/qr-reissue/12");
+    expect(screen.getAllByRole("link")).toHaveLength(2);
   });
 
   it("종류로 거르고, 없으면 없다고 알린다", async () => {

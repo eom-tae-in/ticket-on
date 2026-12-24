@@ -5,11 +5,11 @@ import { CircleAlert, Hourglass } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ApiError } from "@/shared/api/ApiError";
-import { eventBookingHref } from "@/shared/event/eventPages";
 import { Loading } from "@/shared/layout/QueryView";
-import { bookingCompleteHref } from "@/shared/navigation/bookingPages";
+import { bookingCompleteHref, MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { useToast } from "@/shared/ui/Toast";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { settlePayment } from "./paymentApi";
 import { keepPaymentFailure } from "./paymentFailure";
@@ -19,15 +19,17 @@ import type { PaymentReturn } from "./paymentReturn";
 const RECHECK_MILLISECONDS = 5000;
 
 type PaymentReturnedProps = {
-  publicAddress: string;
+  /** 좌석을 다시 고르기 시작하는 주소 */
+  reselectHref: string;
   returned: PaymentReturn;
   /** 결과를 뺀 결제 화면 주소 */
   paymentHref: string;
 };
 
-/** 결제창에서 돌아온 화면 — 승인을 요청하고, 결과에 따라 완료 화면이나 결제 화면으로 보낸다 */
-export function PaymentReturned({ publicAddress, returned, paymentHref }: PaymentReturnedProps) {
+/** 결제창에서 돌아온 화면 — 승인을 요청하고, 결과에 따라 완료 화면(변경이면 내 티켓)이나 결제 화면으로 보낸다 */
+export function PaymentReturned({ reselectHref, returned, paymentHref }: PaymentReturnedProps) {
   const router = useRouter();
+  const showToast = useToast();
   const query = useQuery({
     queryKey: ["payment-outcome", returned.bookingNumber],
     queryFn: () => settlePayment(returned),
@@ -38,7 +40,13 @@ export function PaymentReturned({ publicAddress, returned, paymentHref }: Paymen
   const outcome = query.data;
 
   useEffect(() => {
-    if (outcome?.status === "PAID") {
+    if (outcome?.status === "PAID" && outcome.change) {
+      // 자리를 확정하지 못했으면 기존 티켓이 그대로라는 것을 이 화면에 남겨 알린다
+      if (!outcome.refundedForError) {
+        showToast("변경했습니다. 카드 내역에 환불과 결제가 각각 표시됩니다.", "success");
+        router.replace(MY_TICKETS_HREF);
+      }
+    } else if (outcome?.status === "PAID") {
       router.replace(bookingCompleteHref(outcome.bookingId));
     } else if (outcome?.status === "AWAITING_PAYMENT") {
       router.replace(paymentHref);
@@ -46,7 +54,7 @@ export function PaymentReturned({ publicAddress, returned, paymentHref }: Paymen
       keepPaymentFailure(outcome.failureMessage ?? "");
       router.replace(paymentHref);
     }
-  }, [outcome, router, paymentHref]);
+  }, [outcome, router, paymentHref, showToast]);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-bg-surface">
@@ -74,8 +82,19 @@ export function PaymentReturned({ publicAddress, returned, paymentHref }: Paymen
             title="결제가 되지 않았습니다"
             description={`${outcome.failureMessage ?? ""} 좌석을 잡아 두는 시간도 끝났습니다. 좌석을 다시 골라 주세요.`}
             action={
-              <ButtonLink href={eventBookingHref(publicAddress)} replace variant="secondary" size="medium">
+              <ButtonLink href={reselectHref} replace variant="secondary" size="medium">
                 좌석 다시 고르기
+              </ButtonLink>
+            }
+          />
+        ) : outcome?.change && outcome.refundedForError ? (
+          <EmptyState
+            icon={CircleAlert}
+            title="변경되지 않았습니다"
+            description="결제하는 사이 새 자리를 확정하지 못했습니다. 새로 결제한 금액은 전액 환불했고, 기존 티켓은 그대로 쓸 수 있습니다."
+            action={
+              <ButtonLink href={MY_TICKETS_HREF} replace variant="secondary" size="medium">
+                내 티켓으로
               </ButtonLink>
             }
           />

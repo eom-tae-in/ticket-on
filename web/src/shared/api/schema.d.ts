@@ -2546,7 +2546,11 @@ export interface paths {
         get: operations["get_5"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * 행사 삭제
+         * @description 행사를 지우고 204를 준다. 내 행사 목록, 공개 목록, 주최자 페이지에서 사라지고, 공유된 행사 링크는 404 EVENT_DELETED("삭제된 행사입니다")를 준다. 작성 중 행사는 운영진 누구나, 판매를 시작한 행사는 소유자만 지운다(아니면 403 OWNER_ONLY_ACTION). 결제된 예매나 초대권이 한 번이라도 있었으면 모두 취소 · 회수됐어도 409 EVENT_HAD_TICKETS, 지금 자리를 잡고 결제하는 관객이 있으면 409 EVENT_BEING_BOOKED. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE, 없거나 이미 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 운영진 조작 기록에 남는다.
+         */
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -20612,6 +20616,82 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EventWizardResponse"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

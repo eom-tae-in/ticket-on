@@ -10,7 +10,7 @@ import { Button, ButtonLink } from "@/shared/ui/Button";
 import { QuantityStepper } from "@/shared/ui/QuantityStepper";
 import { RadioField } from "@/shared/ui/RadioField";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
-import { bookingStepHref, type BookingTarget } from "./bookingTarget";
+import { bookingStepHref, choseEnough, maxTicketsOf, type BookingTarget } from "./bookingTarget";
 import { chooseQuantity, getSeatSelection, type SeatHold, type ZoneChoice } from "./seatHoldApi";
 import { SeatHoldFrame } from "./SeatHoldFrame";
 import { sessionLabelOf } from "./sessionLabel";
@@ -29,7 +29,7 @@ export function QuantityScreen({ event, target }: ScreenProps) {
   return (
     <SeatHoldFrame
       title="티켓 선택"
-      publicAddress={event.publicAddress}
+      target={target}
       seatHold={seatHold}
       caption={sessionLabelOf(event, target)}
       cancelLabel="담지 않기"
@@ -59,6 +59,8 @@ function QuantityContent({ event, hold, target, seatHold: { change, noticeLoss, 
 
   const heldCountOf = (zone: ZoneChoice) => hold.tickets.filter((ticket) => ticket.zoneId === zone.zoneId).length;
   const count = pending?.count ?? hold.tickets.length;
+  const maxTickets = maxTicketsOf(target, hold.maxTickets);
+  const enough = choseEnough(target, count);
 
   function choose(zone: ZoneChoice, nextCount: number) {
     const request = { zoneId: zone.zoneId, count: nextCount };
@@ -101,9 +103,9 @@ function QuantityContent({ event, hold, target, seatHold: { change, noticeLoss, 
                       available={available}
                       selected={zone.zoneId === selectedZoneId}
                       count={zone.zoneId === selectedZoneId ? count : 0}
-                      max={Math.min(hold.maxTickets, available)}
-                      maxTickets={hold.maxTickets}
-                      onSelect={() => choose(zone, Math.min(Math.max(1, count), available))}
+                      max={Math.min(maxTickets, available)}
+                      maxTickets={maxTickets}
+                      onSelect={() => choose(zone, Math.min(target.change ? maxTickets : Math.max(1, count), available))}
                       onCountChange={(next) => choose(zone, next)}
                     />
                   );
@@ -125,20 +127,22 @@ function QuantityContent({ event, hold, target, seatHold: { change, noticeLoss, 
                   </div>
                 </dl>
               )}
-              <p className="text-body-small text-text-secondary">
-                조기예매와 쿠폰은 함께 쓸 수 없고, 결제할 때 더 유리한 하나가 자동으로 적용됩니다.
-              </p>
+              {!target.change && (
+                <p className="text-body-small text-text-secondary">
+                  조기예매와 쿠폰은 함께 쓸 수 없고, 결제할 때 더 유리한 하나가 자동으로 적용됩니다.
+                </p>
+              )}
             </div>
             <div className="sticky bottom-0 z-10 flex flex-col gap-xs border-t border-border-subtle bg-bg-surface px-lg pt-sm pb-xl">
               <p className="text-caption text-text-secondary">
-                한 번에 최대 {hold.maxTickets}매{bundle && " · 묶음권은 장 수로 셉니다"}
+                {target.change ? `바꿀 티켓 ${maxTickets}장만큼 골라 주세요` : `한 번에 최대 ${maxTickets}매${bundle ? " · 묶음권은 장 수로 셉니다" : ""}`}
               </p>
-              {count > 0 && !pending && !hold.awaitsRegularPriceConfirmation ? (
+              {enough && !pending && !hold.awaitsRegularPriceConfirmation ? (
                 <ButtonLink href={bookingStepHref("payment", target)} fullWidth>
                   다음 ({count}매)
                 </ButtonLink>
               ) : (
-                <Button fullWidth disabled={count === 0} pending={count > 0}>
+                <Button fullWidth disabled={!enough} pending={enough}>
                   다음{count > 0 && ` (${count}매)`}
                 </Button>
               )}
