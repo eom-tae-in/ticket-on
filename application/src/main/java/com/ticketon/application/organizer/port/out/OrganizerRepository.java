@@ -3,6 +3,7 @@ package com.ticketon.application.organizer.port.out;
 import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerBusinessDetails;
+import java.time.Instant;
 import java.util.Optional;
 
 /**
@@ -54,7 +55,7 @@ public interface OrganizerRepository {
     Optional<Organizer> findByIdForKeyShare(long id);
 
     /**
-     * 승인한 주최자의 상태(활동)와, 승인한 신청서의 사업자 여부 · 사업자 정보 · 정산 계좌를 함께 저장한다. 표에서 아직 심사 중일 때만 바꾼다 —
+     * 승인한 주최자의 상태(활동)와, 승인한 신청서의 사업자 여부 · 사업자 정보 · 정산 계좌를 함께 저장한다. 표에서 아직 심사 중이거나(새 신청) 닫혀 있을 때만(다시 열기) 바꾼다 —
      * 읽은 뒤 다른 처리가 먼저 상태를 바꿨으면 덮어쓰지 않는다.
      *
      * @param approvedOrganizer {@link Organizer#approve}로 활동이 된 저장된 주최자
@@ -64,6 +65,9 @@ public interface OrganizerRepository {
      * @throws IllegalArgumentException 저장 전 주최자이거나 활동 상태가 아니면
      */
     void saveApproval(Organizer approvedOrganizer, OrganizerBusinessDetails businessDetails);
+
+    /** 닫은 주최자의 상태와 닫은 때를 저장한다. {@link #findByIdForUpdate}로 잠근 뒤에 부른다. */
+    void saveClosing(Organizer closedOrganizer, Instant closedAt);
 
     /**
      * 그 주최자의 지금 사업자 여부 · 사업자 정보 · 정산 계좌. 없는 주최자이거나 아직 승인되지 않아(심사 중 · 반려) 값이 없으면 비어 있다.

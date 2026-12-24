@@ -79,7 +79,7 @@ class OrganizerApiDocsTest {
                         containsInAnyOrder("bankName", "accountNumber", "accountHolder")))
                 .andExpect(jsonPath("$.components.schemas.BusinessInformationRequest.required").doesNotExist())
                 .andExpect(jsonPath("$.components.schemas.OrganizerApplicationUnderReviewResponse.required",
-                        containsInAnyOrder("applicationId", "organizerName", "submittedAt")));
+                        containsInAnyOrder("applicationId", "kind", "organizerName", "submittedAt")));
     }
 
     @Test
@@ -97,7 +97,7 @@ class OrganizerApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.OrganizerAffiliation.properties.role.enum",
                         containsInAnyOrder("OWNER", "OPERATOR")))
                 .andExpect(jsonPath("$.components.schemas.RejectedOrganizerApplication.required", containsInAnyOrder(
-                        "applicationId", "organizerName", "submittedAt", "rejectedAt", "rejectionReason")))
+                        "applicationId", "kind", "organizerName", "submittedAt", "rejectedAt", "rejectionReason")))
                 .andExpect(jsonPath("$.components.schemas.ReceivedOrganizerInvitation.required", containsInAnyOrder(
                         "invitationId", "organizerId", "organizerName", "inviterNickname", "invitedAt",
                         "expiresAt")));

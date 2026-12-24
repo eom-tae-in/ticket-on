@@ -16,6 +16,8 @@ import com.ticketon.domain.organizer.OrganizerPublicProfile;
 import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.SettlementAccount;
 import com.ticketon.persistence.jooq.tables.records.OrganizerRecord;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.jooq.DSLContext;
@@ -89,14 +91,15 @@ public class OrganizerPersistenceAdapter implements OrganizerRepository {
         if (approvedOrganizer.status() != OrganizerStatus.ACTIVE) {
             throw new IllegalArgumentException("승인한 주최자가 아닙니다: 주최자 " + id + ", 상태 " + approvedOrganizer.status());
         }
-        int updated = withBusinessDetails(dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.ACTIVE.name()),
+        int updated = withBusinessDetails(dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.ACTIVE.name())
+                        .setNull(ORGANIZER.CLOSED_AT),
                 businessDetails)
                 .where(ORGANIZER.ID.eq(id))
-                .and(ORGANIZER.STATUS.eq(OrganizerStatus.UNDER_REVIEW.name()))
+                .and(ORGANIZER.STATUS.in(OrganizerStatus.UNDER_REVIEW.name(), OrganizerStatus.CLOSED.name()))
                 .execute();
         if (updated == 0) {
             throw new ConflictException(OrganizerErrorCode.ORGANIZER_NOT_UNDER_REVIEW,
-                    "승인 경합 — 주최자 " + id + "가 이미 심사 중이 아님");
+                    "승인 경합 — 주최자 " + id + "가 심사 중도 닫힘도 아님");
         }
     }
 
@@ -107,6 +110,15 @@ public class OrganizerPersistenceAdapter implements OrganizerRepository {
         }
         dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.PERMANENTLY_SUSPENDED.name())
                 .where(ORGANIZER.ID.eq(suspendedOrganizer.id().orElseThrow())).execute();
+    }
+
+    @Override
+    public void saveClosing(Organizer closedOrganizer, Instant closedAt) {
+        dsl.update(ORGANIZER)
+                .set(ORGANIZER.STATUS, closedOrganizer.status().name())
+                .set(ORGANIZER.CLOSED_AT, closedAt.atOffset(ZoneOffset.UTC))
+                .where(ORGANIZER.ID.eq(closedOrganizer.id().orElseThrow()))
+                .execute();
     }
 
     @Override

@@ -386,7 +386,7 @@ class EventWizardIntegrationTest {
 
     /** 그 상태의 주최자 한 줄 — 신청 · 승인을 거치지 않고 표에 바로 넣는다. */
     private long storeOrganizer(String name, String status) {
-        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status) VALUES (?, ?) RETURNING id", Long.class,
+        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status, closed_at) VALUES (?, ?, now()) RETURNING id", Long.class,
                 name, status);
         assertThat(id).isNotNull();
         return id;

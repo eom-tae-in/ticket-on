@@ -53,6 +53,7 @@ public final class OrganizerRows {
         return dsl.insertInto(ORGANIZER)
                 .set(ORGANIZER.NAME, name)
                 .set(ORGANIZER.STATUS, status.name())
+                .set(ORGANIZER.CLOSED_AT, status == OrganizerStatus.CLOSED ? OffsetDateTime.now(ZoneOffset.UTC) : null)
                 .returningResult(ORGANIZER.ID)
                 .fetchSingle()
                 .value1();

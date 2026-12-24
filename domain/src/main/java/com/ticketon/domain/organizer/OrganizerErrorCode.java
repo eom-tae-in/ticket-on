@@ -205,6 +205,21 @@ public enum OrganizerErrorCode implements ErrorCode {
      */
     STAFF_PROFILE_NOT_FOUND("운영진 프로필을 찾을 수 없습니다."),
 
+    /** 정산이 끝나지 않은 행사가 있는 채로 주최자를 닫으려 함. */
+    ORGANIZER_HAS_UNSETTLED_EVENT("진행 중이거나 정산이 완료되지 않은 행사가 있습니다. 모든 행사를 마무리한 뒤 닫을 수 있습니다."),
+
+    /** 미수금이 있는 채로 주최자를 닫으려 함. */
+    ORGANIZER_HAS_RECEIVABLE("내지 않은 미수금이 있습니다. 미수금을 낸 뒤 닫을 수 있습니다."),
+
+    /** 닫히지 않은 주최자를 다시 열려 함. */
+    ORGANIZER_NOT_CLOSED("닫힌 주최자가 아닙니다."),
+
+    /** 닫을 때 소유자가 아니었던 사람이 다시 열기를 신청함. */
+    REOPENING_BY_LAST_OWNER_ONLY("닫을 때 소유자였던 분만 다시 열기를 신청할 수 있습니다."),
+
+    /** 이미 다시 열기 신청인 것을 다시 열기로 돌리려 함. */
+    APPLICATION_ALREADY_REOPENING("이미 다시 열기 신청입니다."),
+
     /**
      * 공개 주소로 연 로고 파일이 없다 — 로고 열쇠의 꼴이 아니거나, 바꾸거나 지워 파일이 없어졌다. 공개 주소라 어느 경우인지 가려 알려 주지
      * 않는다.

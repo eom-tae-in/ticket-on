@@ -17,6 +17,7 @@ vi.mock("./adminReviewApi", async (importOriginal) => ({
 
 const REVIEW: Review = {
   applicationId: 3,
+  kind: "NEW",
   organizerId: 12,
   applicantStaffAccountId: 5,
   applicantNickname: "느린오후",

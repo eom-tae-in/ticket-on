@@ -14,6 +14,7 @@ import java.time.OffsetDateTime;
  * (docs/01 "승인 전까지 '심사 중' 화면만"). 담당자 연락처 · 사업자 정보 · 정산 계좌는 돌려주지 않는다.
  *
  * @param applicationId 신청서 id
+ * @param kind          새 신청인지 다시 열기 신청인지
  * @param organizerName 신청한 이름 또는 단체명
  * @param submittedAt   제출 일시 — 한국 시각
  */
@@ -22,6 +23,9 @@ public record OrganizerApplicationUnderReviewResponse(
         @Schema(description = "신청서 id", example = "3", requiredMode = REQUIRED)
         long applicationId,
 
+        @Schema(description = "새 신청인지 닫힌 주최자를 다시 여는 신청인지", requiredMode = REQUIRED)
+        OrganizerApplicationKindCode kind,
+
         @Schema(description = "신청한 이름 또는 단체명", example = "극단 열두달", requiredMode = REQUIRED)
         String organizerName,
 
@@ -29,12 +33,14 @@ public record OrganizerApplicationUnderReviewResponse(
         OffsetDateTime submittedAt) {
 
     static OrganizerApplicationUnderReviewResponse from(SubmitOrganizerApplicationResult result) {
-        return new OrganizerApplicationUnderReviewResponse(result.applicationId(), result.organizerName(),
+        return new OrganizerApplicationUnderReviewResponse(result.applicationId(),
+                OrganizerApplicationKindCode.from(result.kind()), result.organizerName(),
                 koreanTime(result.submittedAt()));
     }
 
     static OrganizerApplicationUnderReviewResponse from(OrganizerHomeResult.ApplicationUnderReview application) {
-        return new OrganizerApplicationUnderReviewResponse(application.applicationId(), application.organizerName(),
+        return new OrganizerApplicationUnderReviewResponse(application.applicationId(),
+                OrganizerApplicationKindCode.from(application.kind()), application.organizerName(),
                 koreanTime(application.submittedAt()));
     }
 

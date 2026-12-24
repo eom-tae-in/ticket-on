@@ -273,6 +273,27 @@ public final class AdminOperationRecord {
         return of(admin, AdminOperationKind.REJECT_EVENT_CHANGE, requestId, "변경 반려 — " + target, reason.text(), rejectedAt);
     }
 
+    /** 다시 열기 승인 기록. */
+    public static AdminOperationRecord organizerReopeningApproved(AccountRef admin, long applicationId, OrganizerName organizerName,
+            Instant approvedAt) {
+        return of(admin, AdminOperationKind.APPROVE_ORGANIZER_REOPENING, applicationId, "다시 열기 승인 — " + organizerName.value(), null,
+                approvedAt);
+    }
+
+    /** 다시 열기 반려 기록. */
+    public static AdminOperationRecord organizerReopeningRejected(AccountRef admin, long applicationId, OrganizerName organizerName,
+            RejectionReason reason, Instant rejectedAt) {
+        return of(admin, AdminOperationKind.REJECT_ORGANIZER_REOPENING, applicationId, "다시 열기 반려 — " + organizerName.value(),
+                reason.text(), rejectedAt);
+    }
+
+    /** 새 주최자 신청을 다시 열기로 돌린 기록. */
+    public static AdminOperationRecord applicationTurnedIntoReopening(AccountRef admin, long applicationId, OrganizerName appliedName,
+            OrganizerName closedOrganizerName, Instant turnedAt) {
+        return of(admin, AdminOperationKind.TURN_APPLICATION_INTO_REOPENING, applicationId,
+                "새 신청을 다시 열기로 돌림 — " + appliedName.value() + " → " + closedOrganizerName.value(), null, turnedAt);
+    }
+
     /**
      * 신고 닫기 기록.
      *

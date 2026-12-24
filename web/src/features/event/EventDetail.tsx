@@ -62,6 +62,11 @@ export function EventDetail({ event }: { event: PublicEvent }) {
           </Fact>
           <Fact icon={Building2} name="주최자">
             {event.organizerName}
+            {event.organizerClosed && (
+              <span className="ml-sm inline-block">
+                <Badge>활동 종료</Badge>
+              </span>
+            )}
           </Fact>
           {event.publicContact && (
             <Fact icon={MessageCircle} name="문의">

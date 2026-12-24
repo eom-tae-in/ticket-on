@@ -203,6 +203,17 @@ public final class OrganizerStaff {
         return end(operator, now);
     }
 
+    /**
+     * 주최자를 닫아 운영진 전원의 소속을 끝낸다(docs/01 "탈퇴와 주최자 닫기"). 소유자만 한다.
+     *
+     * @return 끝난 소속 — 소유자도 들어 있다
+     */
+    public List<StaffMembership> endAllByClosing(long requestedByStaffAccountId, Instant now) {
+        Objects.requireNonNull(now, "now");
+        requirePermission(requestedByStaffAccountId, StaffAction.CLOSE_ORGANIZER);
+        return activeMemberships().stream().map(membership -> end(membership, now)).toList();
+    }
+
     /** 그 사람의 지금 역할. 지금 소속돼 있지 않으면 비어 있다. */
     public Optional<StaffRole> roleOf(long staffAccountId) {
         return activeMembershipOf(staffAccountId).map(StaffMembership::role);

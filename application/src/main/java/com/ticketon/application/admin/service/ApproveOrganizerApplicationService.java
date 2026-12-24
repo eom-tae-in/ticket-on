@@ -16,6 +16,7 @@ import com.ticketon.domain.admin.AdminOperationRecord;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerApplication;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerStaff;
 import java.time.Clock;
@@ -76,7 +77,7 @@ public class ApproveOrganizerApplicationService implements ApproveOrganizerAppli
         StaffAccount applicant = staffAccountRepository.findByIdForUpdate(application.applicantStaffAccountId())
                 .orElseThrow(() -> new IllegalStateException(
                         "신청서를 낸 운영진 계정이 없습니다: " + application.applicantStaffAccountId()));
-        Organizer organizer = organizerRepository.findById(application.organizerId())
+        Organizer organizer = organizerRepository.findByIdForUpdate(application.organizerId())
                 .orElseThrow(() -> new IllegalStateException("신청서가 가리키는 주최자가 없습니다: " + application.organizerId()));
 
         OrganizerStaff openedStaff = application.approve(organizer, applicant, now);
@@ -84,9 +85,15 @@ public class ApproveOrganizerApplicationService implements ApproveOrganizerAppli
         applicationRepository.saveReview(application);
         organizerRepository.saveApproval(organizer, application.form().businessDetails());
         staffRepository.addOpened(openedStaff);
-        operationRecorder.record(AdminOperationRecord.organizerApplicationApproved(reviewer.accountRef(),
-                command.applicationId(), application.form().name(), now));
-        sendNotificationUseCase.send(OrganizerApplicationApprovedNotice.commandFor(application.form()));
+        boolean reopening = application.kind() == OrganizerApplicationKind.REOPENING;
+        operationRecorder.record(reopening
+                ? AdminOperationRecord.organizerReopeningApproved(reviewer.accountRef(), command.applicationId(),
+                        organizer.name(), now)
+                : AdminOperationRecord.organizerApplicationApproved(reviewer.accountRef(), command.applicationId(),
+                        application.form().name(), now));
+        sendNotificationUseCase.send(reopening
+                ? ReopeningDecidedNotice.approved(application.form().email(), organizer.name())
+                : OrganizerApplicationApprovedNotice.commandFor(application.form()));
         return new ApproveOrganizerApplicationResult(command.applicationId(), application.organizerId(),
                 organizer.name().value(), application.applicantStaffAccountId(), now);
     }

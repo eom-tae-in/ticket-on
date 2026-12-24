@@ -82,6 +82,38 @@ public final class Organizer {
     }
 
     /**
+     * 닫는다. 이름 · 공개 정보 · 지난 행사는 그대로 남는다(docs/01 "탈퇴와 주최자 닫기").
+     *
+     * @throws RuleViolationException 활동 중이 아니거나, 정산이 끝나지 않은 행사나 미수금이 있으면
+     */
+    public void close(boolean hasUnsettledEvent, boolean hasOpenReceivable) {
+        requireActive();
+        if (hasUnsettledEvent) {
+            throw new RuleViolationException(OrganizerErrorCode.ORGANIZER_HAS_UNSETTLED_EVENT, "주최자 " + id);
+        }
+        if (hasOpenReceivable) {
+            throw new RuleViolationException(OrganizerErrorCode.ORGANIZER_HAS_RECEIVABLE, "주최자 " + id);
+        }
+        status = OrganizerStatus.CLOSED;
+    }
+
+    /**
+     * 닫힌 주최자를 다시 연다 — 다시 열기 신청을 승인할 때만 부른다.
+     *
+     * @throws RuleViolationException 닫힌 주최자가 아니면({@link OrganizerErrorCode#ORGANIZER_NOT_CLOSED})
+     */
+    void reopen() {
+        requireClosed();
+        status = OrganizerStatus.ACTIVE;
+    }
+
+    void requireClosed() {
+        if (status != OrganizerStatus.CLOSED) {
+            throw new RuleViolationException(OrganizerErrorCode.ORGANIZER_NOT_CLOSED, "주최자 " + id + ", 상태: " + status);
+        }
+    }
+
+    /**
      * 주최자명을 바꾼다. 바로 적용하고 변경 이력을 돌려준다 — 이력을 저장하고 운영진 전원과 관리자에게 알리는 일은 유스케이스가 한다
      * (docs/01 "공개 페이지 — 주최자명 변경"). 소유자만 하는 일이다({@link StaffAction#RENAME_ORGANIZER}).
      * <p>

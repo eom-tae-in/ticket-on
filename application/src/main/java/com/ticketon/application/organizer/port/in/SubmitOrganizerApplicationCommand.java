@@ -28,11 +28,12 @@ import java.util.Objects;
  * @param businessStatus      사업자 여부
  * @param businessItems       적은 사업자 항목. 적지 않았으면 {@link BusinessItems#none()}. null도 그렇게 받는다.
  * @param settlementAccount   정산 계좌 — 테스트 결제라 송금은 없지만 받고 저장한다
+ * @param reopeningOrganizerId 다시 열 닫힌 주최자 id. 새 주최자 신청이면 null.
  */
 public record SubmitOrganizerApplicationCommand(AccountRef account, OrganizerType organizerType, OrganizerName name,
         TelephoneNumber contactPhoneNumber, EmailAddress email, List<ExternalLink> websiteAndSnsLinks,
         String eventHistoryOrPlan, BusinessStatus businessStatus, BusinessItems businessItems,
-        SettlementAccount settlementAccount) {
+        SettlementAccount settlementAccount, Long reopeningOrganizerId) {
 
     public SubmitOrganizerApplicationCommand {
         Objects.requireNonNull(account, "account");

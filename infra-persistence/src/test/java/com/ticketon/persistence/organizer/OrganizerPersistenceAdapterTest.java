@@ -210,13 +210,13 @@ class OrganizerPersistenceAdapterTest {
         long id = adapter.add(Organizer.underReview(OrganizerName.of("극단 열두달"))).id().getAsLong();
         Organizer organizer = adapter.findById(id).orElseThrow();
         organizer.approve();
-        dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.CLOSED.name()).where(ORGANIZER.ID.eq(id)).execute();
+        dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.PERMANENTLY_SUSPENDED.name()).where(ORGANIZER.ID.eq(id)).execute();
 
         assertThatExceptionOfType(ConflictException.class)
                 .isThrownBy(() -> adapter.saveApproval(organizer, TWELVE_MONTHS_DETAILS))
                 .satisfies(conflict -> assertThat(conflict.errorCode())
                         .isEqualTo(OrganizerErrorCode.ORGANIZER_NOT_UNDER_REVIEW));
-        assertThat(adapter.findById(id).orElseThrow().status()).isEqualTo(OrganizerStatus.CLOSED);
+        assertThat(adapter.findById(id).orElseThrow().status()).isEqualTo(OrganizerStatus.PERMANENTLY_SUSPENDED);
     }
 
     @Test

@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.util.List;
 
 /**
@@ -73,7 +74,12 @@ public record SubmitOrganizerApplicationRequest(
                 requiredMode = REQUIRED)
         @NotNull(message = "정산 계좌를 입력해 주세요.")
         @Valid
-        SettlementAccountRequest settlementAccount) {
+        SettlementAccountRequest settlementAccount,
+
+        @Schema(description = "다시 열 닫힌 주최자 id — 닫을 때 소유자였던 사람만. 이때 계획은 다시 여는 계획이고, 승인해도 주최자명은 닫힐 때 그대로다. "
+                + "새 주최자 신청이면 생략하거나 null", example = "8", requiredMode = NOT_REQUIRED, nullable = true)
+        @Positive(message = "형식이 올바르지 않습니다.")
+        Long reopeningOrganizerId) {
 
     SubmitOrganizerApplicationCommand toCommand(AccountRef account) {
         List<ExternalLink> links = websiteAndSnsLinks == null ? List.of()
@@ -82,7 +88,7 @@ public record SubmitOrganizerApplicationRequest(
                 : businessInformation.toBusinessItems();
         return new SubmitOrganizerApplicationCommand(account, organizerType.toOrganizerType(), OrganizerName.of(name),
                 TelephoneNumber.of(contactPhoneNumber), EmailAddress.of(email), links, eventHistoryOrPlan,
-                businessStatus.toBusinessStatus(), businessItems, settlementAccount.toSettlementAccount());
+                businessStatus.toBusinessStatus(), businessItems, settlementAccount.toSettlementAccount(), reopeningOrganizerId);
     }
 
     @Override
