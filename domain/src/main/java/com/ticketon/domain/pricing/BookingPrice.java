@@ -75,6 +75,15 @@ public record BookingPrice(List<TicketPrice> tickets) {
         return new BookingPrice(prices);
     }
 
+    /**
+     * 변경으로 새로 사는 티켓 한 장의 가격 — 지금 기본 가격 위에 기존 티켓에서 옮겨온 쿠폰과 지금 받을 수 있는 조기예매 중 유리한 하나를
+     * 적용한다(docs/08 "새 티켓에 쿠폰을 적용하는 법"). 예매 건 전체에 나누지 않는다 — 정액 쿠폰의 몫은 기존 티켓에 이미 나눠져 있다.
+     */
+    public static TicketPrice ofChangedTicket(TicketBeforeDiscount ticket, Optional<CarriedCoupon> coupon) {
+        Objects.requireNonNull(ticket, "ticket");
+        return coupon.map(carried -> favorableOne(ticket, carried.applyTo(ticket.basePrice()))).orElseGet(() -> earlyBirdOrRegular(ticket));
+    }
+
     /** 결제 금액 — 티켓 가격의 합계. */
     public Money total() {
         return Money.sum(tickets.stream().map(TicketPrice::price).toList());
