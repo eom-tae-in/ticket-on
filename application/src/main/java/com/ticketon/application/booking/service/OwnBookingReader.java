@@ -5,6 +5,7 @@ import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingErrorCode;
 import com.ticketon.domain.booking.BookingNumber;
+import com.ticketon.domain.booking.BookingPaymentStatus;
 import com.ticketon.domain.error.NotFoundException;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -17,6 +18,13 @@ class OwnBookingReader {
 
     OwnBookingReader(BookingRepository bookingRepository) {
         this.bookingRepository = bookingRepository;
+    }
+
+    /** @throws NotFoundException 없거나 다른 관객의 것이거나 결제를 마치지 않았으면({@link BookingErrorCode#BOOKING_NOT_FOUND}) */
+    Booking readPaid(AccountRef account, long bookingId) {
+        return bookingRepository.findById(bookingId)
+                .filter(booking -> booking.audienceAccountId() == account.id() && booking.status() == BookingPaymentStatus.PAID)
+                .orElseThrow(() -> new NotFoundException(BookingErrorCode.BOOKING_NOT_FOUND, "예매 건 " + bookingId + ", 계정 " + account.id()));
     }
 
     /** @throws NotFoundException 없거나 다른 관객의 예매 건이면({@link BookingErrorCode#BOOKING_NOT_FOUND}) */
