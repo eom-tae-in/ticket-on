@@ -2916,6 +2916,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/public/organizers/{organizerId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 주최자 페이지
+         * @description 로그인 없이 누구나 본다. 공개 행사만 나오고 작성 중 · 삭제 · 전부 취소된 행사는 빠진다. 닫힌 주최자는 closed가 true로 남는다. 없거나 승인 전이거나 영구 정지된 주최자면 404 ORGANIZER_NOT_FOUND.
+         */
+        get: operations["get_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/public/invitations/{linkKey}": {
         parameters: {
             query?: never;
@@ -3007,7 +3027,7 @@ export interface paths {
          * 행사 상세
          * @description 소개 · 회차 · 가격 · 잔여 · 취소 규정 · 판매자 정보. 끝났거나 취소된 행사는 가격과 잔여 없이 남는다. 링크 전용 행사는 주소를 알면 열린다. 없거나 작성 중이면 404 EVENT_NOT_FOUND, 지운 행사면 404 EVENT_DELETED("삭제된 행사입니다"), 암호 보호 행사를 암호 없이 열면 403 EVENT_PASSWORD_NEEDED — 암호를 받아 /unlock을 부른다. 미리보기 링크의 열쇠(preview)가 맞으면 작성 중이거나 암호가 걸린 행사도 열리고 응답의 preview가 true다. 예매는 되지 않는다.
          */
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3047,7 +3067,7 @@ export interface paths {
          * 좌석 템플릿 목록
          * @description 소극장형 100석 · 블랙박스형 150석 · 강당형 300석 · 대학 소공연장 500석 · 빈 캔버스. 이름 · 좌석 수와 얹는 블록의 모양을 돌려준다. 로그인한 운영진이면 누구나 본다.
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3087,7 +3107,7 @@ export interface paths {
          * 위저드 값 보기 (이어서 하기)
          * @description 저장된 단계의 값과 작성 진행 단계를 돌려준다 — 나갔다 들어오면 이것으로 이어서 한다. 5단계를 건너뛰었으면 처음 값이 담긴다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         /**
@@ -3111,7 +3131,7 @@ export interface paths {
          * 회차별 관계자석 보기
          * @description 끝나지 않았고 취소되지 않은 회차마다 판매 제외 좌석 · 초대권이 걸린 좌석 · 지금 판매 제외할 수 없는 좌석과 수량형 구역의 관계자 확보 수를 돌려준다. 회차가 없으면 빈 목록이다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3131,7 +3151,7 @@ export interface paths {
          * 정산 보기
          * @description 행사가 끝나기 전에도 지금까지의 금액과 일정으로 센 예정일을 준다. 정산 예정일은 행사 종료(모두 취소됐으면 취소) 후 영업일 7일이다. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3151,7 +3171,7 @@ export interface paths {
          * 일정 보기
          * @description 2단계를 열 때 회차 방식 · 기본 운영 시간 · 날짜(날짜 순) · 회차(시작 시각 순, 시간 · 출연 · 가격 조정)를 돌려준다. 회차 방식을 아직 고르지 않았으면 회차 방식이 null이고 날짜가 없다. 지운 날짜 · 회차는 빠진다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3171,7 +3191,7 @@ export interface paths {
          * 판매 상태 보기
          * @description 지금 시각을 반영한 행사 상태와 [판매 중단] · [재개] 버튼의 상태를 돌려준다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3191,7 +3211,7 @@ export interface paths {
          * 4단계 보기
          * @description 구역 기본가, 취소되지 않은 회차마다 구역별 회차 가격(기본가 + 회차 조정, 퍼센트 조정은 100원 내림), 조기예매(지금 상태 · 기간이 겹치는 다른 조기예매), 쿠폰, 묶음권 상품(시작 가격), 묶음권 할인율 기본값을 돌려준다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3251,7 +3271,7 @@ export interface paths {
          * 도면 전체 보기
          * @description 배치도 에디터를 열 때 구역(색 · 기본가) · 블록(위치 · 각도)과 그 좌석(열 · 번호 · 구역 · 속성 · 활성) · 무대 위치를 한 번에 돌려준다. 지운 구역 · 블록 · 좌석은 빠진다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3271,7 +3291,7 @@ export interface paths {
          * 입장 현황 보기
          * @description 한 회차의 입장 숫자와 목록. sessionId를 비우면 가장 최근에 검표가 열린 회차다. 목록에는 시각 · 입구 · 좌석만 있고 누가 산 표인지는 없다. 행사가 끝나고 30일이 지나면 목록은 비고 숫자만 남는다. 없는 회차면 404 SESSION_NOT_FOUND.
          */
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3351,7 +3371,7 @@ export interface paths {
          * 예매 현황 보기
          * @description 결제 대기 건과 취소된 티켓은 세지 않고, 초대권은 판매와 따로 센다. 묶음권 한 장은 묶은 회차마다 한 자리다. 연령대는 예매자가 30명 이상일 때만 비율로 준다(행사 전체와 회차마다 따로 본다). 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_14"];
+        get: operations["get_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3651,7 +3671,7 @@ export interface paths {
          * 고른 좌석 · 매수와 남은 시간
          * @description 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND. 시간이 끝났으면 409 SEAT_HOLD_EXPIRED("시간이 초과되어 좌석이 해제되었습니다" — 좌석 선택부터 다시), 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED.
          */
-        get: operations["get_15"];
+        get: operations["get_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3891,7 +3911,7 @@ export interface paths {
          * 확인 화면
          * @description 받는 계좌의 번호를 모두 보여 준다. 마친 정산도 그때의 금액과 계좌로 본다. 없거나 아직 끝나지 않은 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_16"];
+        get: operations["get_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3911,7 +3931,7 @@ export interface paths {
          * 확인 화면
          * @description 처리 목록의 RECEIVABLE_PAYMENT 항목(대상 id). 닫힌 미수금도 본다. 없으면 404 RECEIVABLE_NOT_FOUND.
          */
-        get: operations["get_17"];
+        get: operations["get_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3931,7 +3951,7 @@ export interface paths {
          * 처리 화면
          * @description 처리 목록의 QR_REISSUE 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 QR_REISSUE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_18"];
+        get: operations["get_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4011,7 +4031,7 @@ export interface paths {
          * 확인 화면
          * @description 처리 목록의 FORCE_MAJEURE_REVIEW 항목(대상 id). 이미 정한 것도 결과와 함께 본다. 없거나 배상을 보류하지 않은 취소면 404 CANCELLATION_NOT_FOUND.
          */
-        get: operations["get_19"];
+        get: operations["get_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4031,7 +4051,7 @@ export interface paths {
          * 신고 처리 화면
          * @description 기다리는 신고와 행사의 변경 이력. 기다리는 신고가 없으면 404 EVENT_REPORT_NOT_FOUND.
          */
-        get: operations["get_20"];
+        get: operations["get_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4051,7 +4071,7 @@ export interface paths {
          * 확인 화면
          * @description 요청 내용과 고친 곳의 앞뒤. 없는 요청이면 404 CORRECTION_NOT_FOUND.
          */
-        get: operations["get_21"];
+        get: operations["get_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4071,7 +4091,7 @@ export interface paths {
          * 승인 화면
          * @description 처리 목록의 EVENT_CHANGE_REQUEST 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 CHANGE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_22"];
+        get: operations["get_23"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7505,6 +7525,90 @@ export interface components {
             /** @description 이 회차에 입장했는지. 입장 기록은 행사가 끝나고 30일 뒤 지워진다 */
             entered: boolean;
         };
+        /** @description 주최자 페이지의 행사 하나 */
+        OrganizerPageEventResponse: {
+            /**
+             * @description 행사의 공개 주소
+             * @example k3x9m2p7qa
+             */
+            publicAddress: string;
+            /**
+             * @description 제목
+             * @example 여름의 끝
+             */
+            title: string;
+            /** @description 포스터. 없으면 null */
+            posterUrl?: string | null;
+            /**
+             * Format: date
+             * @description 첫 날짜. 취소된 회차는 뺀다
+             * @example 2026-03-10
+             */
+            firstDate: string;
+            /**
+             * Format: date
+             * @description 마지막 날짜. 취소된 회차는 뺀다
+             * @example 2026-03-22
+             */
+            lastDate: string;
+            /**
+             * @description 장소 이름
+             * @example 대학로 소극장 늘봄
+             */
+            venueName: string;
+        };
+        /** @description 주최자 페이지 */
+        OrganizerPageResponse: {
+            /**
+             * Format: int64
+             * @description 주최자 id
+             * @example 12
+             */
+            organizerId: number;
+            /**
+             * @description 주최자명
+             * @example 극단 열두달
+             */
+            name: string;
+            /**
+             * @description 소개. 없으면 null
+             * @example 대학로에서 1년에 두세 번 정기공연을 올리는 극단입니다.
+             */
+            introduction?: string | null;
+            /** @description SNS 링크 */
+            snsLinks: string[];
+            /** @description 로고. 없으면 null이고 첫 글자 표시를 보인다 */
+            logoUrl?: string | null;
+            /** @description 첫 글자 표시 */
+            avatar: components["schemas"]["InitialAvatarResponse"];
+            /** @description 활동을 끝낸(닫힌) 주최자인지 */
+            closed: boolean;
+            /** @description 지금 운영진. 소유자가 먼저다 */
+            staff: components["schemas"]["OrganizerPageStaffResponse"][];
+            /** @description 진행 중 행사. 가까운 날짜부터 */
+            ongoingEvents: components["schemas"]["OrganizerPageEventResponse"][];
+            /** @description 지난 행사. 최근 것부터 */
+            pastEvents: components["schemas"]["OrganizerPageEventResponse"][];
+        };
+        /** @description 주최자 페이지의 운영진 한 명 */
+        OrganizerPageStaffResponse: {
+            /**
+             * Format: int64
+             * @description 운영진 계정 id. 운영진 프로필의 주소다
+             * @example 5
+             */
+            staffAccountId: number;
+            /**
+             * @description 닉네임
+             * @example 조용한고래
+             */
+            nickname: string;
+            /**
+             * @description 역할
+             * @enum {string}
+             */
+            role: "OWNER" | "OPERATOR";
+        };
         /** @description 초대권 링크 페이지. 열 수 있으면 invitation이, 열 수 없으면 invalid가 있다 */
         InvitationPageResponse: {
             /** @description 초대권 */
@@ -7836,12 +7940,24 @@ export interface components {
             /** @description 취소 공제 구간 — 관람일이 가까운 것부터 */
             cancellationFeeTiers: components["schemas"]["PublicCancellationFeeTier"][];
             /**
+             * Format: int64
+             * @description 주최자 id. 주최자 페이지의 주소다
+             * @example 12
+             */
+            organizerId: number;
+            /**
              * @description 주최자명
              * @example 극단 열두달
              */
             organizerName: string;
             /** @description 주최자가 활동을 끝냈는지 — 닫힌 주최자면 true */
             organizerClosed: boolean;
+            /**
+             * Format: int32
+             * @description 주최자 페이지에 보이는 지난 행사 수
+             * @example 6
+             */
+            organizerPastEventCount: number;
             /** @description 사업자 주최자의 판매자 정보. 비사업자면 null — 화면은 비사업자 안내 문구를 보인다 */
             business?: components["schemas"]["PublicBusiness"];
         };
@@ -25665,6 +25781,82 @@ export interface operations {
             };
         };
     };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizerPageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     open: {
         parameters: {
             query?: never;
@@ -25980,7 +26172,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: {
                 /** @description 미리보기 링크의 열쇠 */
@@ -26133,7 +26325,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -26284,7 +26476,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -26438,7 +26630,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -26516,7 +26708,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -26594,7 +26786,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -26672,7 +26864,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -26750,7 +26942,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -26990,7 +27182,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -27068,7 +27260,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: {
                 sessionId?: number;
@@ -27382,7 +27574,7 @@ export interface operations {
             };
         };
     };
-    get_14: {
+    get_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -28501,7 +28693,7 @@ export interface operations {
             };
         };
     };
-    get_15: {
+    get_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -29405,7 +29597,7 @@ export interface operations {
             };
         };
     };
-    get_16: {
+    get_17: {
         parameters: {
             query?: never;
             header?: never;
@@ -29481,7 +29673,7 @@ export interface operations {
             };
         };
     };
-    get_17: {
+    get_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -29557,7 +29749,7 @@ export interface operations {
             };
         };
     };
-    get_18: {
+    get_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -29861,7 +30053,7 @@ export interface operations {
             };
         };
     };
-    get_19: {
+    get_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -29937,7 +30129,7 @@ export interface operations {
             };
         };
     };
-    get_20: {
+    get_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -30013,7 +30205,7 @@ export interface operations {
             };
         };
     };
-    get_21: {
+    get_22: {
         parameters: {
             query?: never;
             header?: never;
@@ -30089,7 +30281,7 @@ export interface operations {
             };
         };
     };
-    get_22: {
+    get_23: {
         parameters: {
             query?: never;
             header?: never;

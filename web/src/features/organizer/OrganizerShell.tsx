@@ -12,7 +12,7 @@ import { Menu, type MenuItem } from "@/shared/ui/Menu";
 import { Sidebar, SidebarButton, SidebarItem } from "@/shared/ui/Sidebar";
 import { getMyNickname, getOrganizerHome, MY_PROFILE_KEY, ORGANIZER_HOME_KEY, type Affiliation, type OrganizerHome } from "./organizerApi";
 import { NEW_APPLICATION_PAGE, ORGANIZER_HOME_PAGE } from "./organizerPages";
-import { STAFF_ROLE_NAMES } from "./staffRole";
+import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
 import { useLogOut } from "./useLogOut";
 
 /** 주최자 하나를 고른 뒤의 화면 틀 — 왼쪽에 주최자 전환과 메뉴가 있다 */

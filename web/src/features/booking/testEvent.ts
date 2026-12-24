@@ -34,7 +34,9 @@ export const testEvent = (changes: Partial<PublicEvent> = {}): PublicEvent => ({
   bundles: [],
   cancellationFeeTiers: [],
   organizerName: "극단 새벽",
+  organizerId: 12,
   organizerClosed: false,
+  organizerPastEventCount: 6,
   ...changes,
 });
 
