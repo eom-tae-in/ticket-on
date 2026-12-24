@@ -7,6 +7,7 @@ import com.ticketon.application.event.port.out.EventPageTakedownRepository;
 import com.ticketon.application.event.port.out.EventPosterStoragePort;
 import com.ticketon.application.event.port.out.EventPreviewTokenRepository;
 import com.ticketon.application.event.port.out.EventRepository;
+import com.ticketon.application.event.port.out.OrganizerPageEventQueryPort;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.PermissionDeniedException;
@@ -29,16 +30,19 @@ public class GetPublicEventService implements GetPublicEventUseCase {
     private final EventPageTakedownRepository takedownRepository;
     private final EventPosterStoragePort posterStorage;
     private final OrganizerRepository organizerRepository;
+    private final OrganizerPageEventQueryPort organizerPageEventQueryPort;
     private final EventOfferReader eventOfferReader;
     private final Clock clock;
 
     GetPublicEventService(EventRepository eventRepository, EventPreviewTokenRepository previewTokenRepository,
-            EventPageTakedownRepository takedownRepository, EventPosterStoragePort posterStorage, OrganizerRepository organizerRepository, EventOfferReader eventOfferReader, Clock clock) {
+            EventPageTakedownRepository takedownRepository, EventPosterStoragePort posterStorage, OrganizerRepository organizerRepository,
+            OrganizerPageEventQueryPort organizerPageEventQueryPort, EventOfferReader eventOfferReader, Clock clock) {
         this.eventRepository = eventRepository;
         this.previewTokenRepository = previewTokenRepository;
         this.takedownRepository = takedownRepository;
         this.posterStorage = posterStorage;
         this.organizerRepository = organizerRepository;
+        this.organizerPageEventQueryPort = organizerPageEventQueryPort;
         this.eventOfferReader = eventOfferReader;
         this.clock = clock;
     }
@@ -61,8 +65,8 @@ public class GetPublicEventService implements GetPublicEventUseCase {
                 offer.endedOn(), event.publicAddress().value(), event.basicInformation(),
                 event.poster().map(posterStorage::publicUrlOf).orElse(null), event.bookingSettings().ageRestriction().minimumAge(),
                 event.bookingSettings().seatsPerSelection().maxSeats(), offer.sessionMode(), offer.defaultOperatingHours(), offer.sessions(),
-                offer.zones(), offer.bundles(), event.cancellationPolicy().tiers(), organizer.name().value(),
-                organizer.status() == OrganizerStatus.CLOSED,
+                offer.zones(), offer.bundles(), event.cancellationPolicy().tiers(), event.organizerId(),
+                organizer.name().value(), organizer.status() == OrganizerStatus.CLOSED, organizerPageEventQueryPort.countPastEvents(event.organizerId()),
                 organizerRepository.findBusinessDetails(event.organizerId()).flatMap(OrganizerBusinessDetails::businessInformation).orElse(null));
     }
 
