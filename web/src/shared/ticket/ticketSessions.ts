@@ -38,9 +38,12 @@ export function isScanned(sessions: readonly EntrySession[], today: string = kor
 }
 
 /** 여러 날 티켓에서 날마다 알릴 것 — 입장 완료, 포기, 취소됨. 알릴 것이 없는 날은 빠진다 */
-export function sessionNotes(sessions: readonly EntrySession[]): { key: string; text: string; entered: boolean }[] {
+export function sessionNotes(
+  sessions: readonly EntrySession[],
+  forfeitTextOf: (date: string) => string = () => "포기",
+): { key: string; text: string; entered: boolean }[] {
   return sessions.flatMap(({ date, startTime, forfeited, cancelled, entered }) => {
-    const note = entered ? "입장 완료" : cancelled ? "취소됨" : forfeited ? "포기" : undefined;
+    const note = entered ? "입장 완료" : cancelled ? "취소됨" : forfeited ? forfeitTextOf(date) : undefined;
     return note ? [{ key: `${date} ${startTime}`, text: `${formatMonthDay(date)} ${note}`, entered }] : [];
   });
 }
