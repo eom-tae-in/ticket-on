@@ -81,7 +81,13 @@ public enum AdminOperationKind {
     COMPLETE_SETTLEMENT(AdminOperationTargetKind.EVENT),
 
     /** 미수금 납부 확인(docs/11 "정산액이 마이너스인 경우"). */
-    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE);
+    CONFIRM_RECEIVABLE_PAYMENT(AdminOperationTargetKind.ORGANIZER_RECEIVABLE),
+
+    /** 공연 지연 대신 처리(docs/08 "공연 지연"). */
+    HANDLE_PERFORMANCE_DELAY(AdminOperationTargetKind.EVENT),
+
+    /** 출연자 변경 대신 알림(docs/04 "출연자 변경"). */
+    ANNOUNCE_PERFORMER_CHANGE(AdminOperationTargetKind.EVENT);
 
     private final AdminOperationTargetKind targetKind;
 

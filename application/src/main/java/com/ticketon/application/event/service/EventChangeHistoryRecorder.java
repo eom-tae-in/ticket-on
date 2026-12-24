@@ -74,6 +74,13 @@ public class EventChangeHistoryRecorder {
         }
     }
 
+    /** 관리자가 주최자 대신 바꾼 버전 — 예매자에게 알렸다. */
+    public void recordByAdmin(long eventId, List<EventChangeHistoryVersion> versions, Instant changedAt) {
+        if (!versions.isEmpty()) {
+            historyRepository.add(eventId, versions, EventChangeAuthor.ADMIN, true, changedAt);
+        }
+    }
+
     /** 바꾼 운영진 — 계정 id와 지금(바꾸는 순간) 닉네임. */
     private EventChangeAuthor authorOf(StaffPermissionResult permission) {
         return authorOf(permission.staffAccountId());

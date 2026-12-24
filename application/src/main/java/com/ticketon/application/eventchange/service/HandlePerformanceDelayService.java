@@ -11,6 +11,7 @@ import com.ticketon.application.eventchange.port.in.DelayImpactResult;
 import com.ticketon.application.eventchange.port.in.DelayRefundResult;
 import com.ticketon.application.eventchange.port.in.EventSessionQuery;
 import com.ticketon.application.eventchange.port.in.HandlePerformanceDelayCommand;
+import com.ticketon.application.eventchange.port.in.HandlePerformanceDelayOnBehalfUseCase;
 import com.ticketon.application.eventchange.port.in.HandlePerformanceDelayUseCase;
 import com.ticketon.application.eventchange.service.EventChangeEditing.Target;
 import com.ticketon.application.notification.port.in.SendNotificationCommand;
@@ -40,6 +41,7 @@ import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -47,7 +49,7 @@ import org.springframework.transaction.annotation.Transactional;
  * 잠그므로, 티켓을 잠근 뒤에 읽은 입장 기록으로 대상을 정한다.
  */
 @Service
-public class HandlePerformanceDelayService implements HandlePerformanceDelayUseCase {
+public class HandlePerformanceDelayService implements HandlePerformanceDelayUseCase, HandlePerformanceDelayOnBehalfUseCase {
 
     private static final String REASON = "공연 지연 환급";
 
@@ -91,9 +93,17 @@ public class HandlePerformanceDelayService implements HandlePerformanceDelayUseC
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public DelayImpactResult preview(EventSessionQuery query) {
-        Target target = editing.read(query.actingStaff(), query.eventId(), StaffAction.HANDLE_PERFORMANCE_DELAY);
+        return preview(editing.read(query.actingStaff(), query.eventId(), StaffAction.HANDLE_PERFORMANCE_DELAY), query.sessionId());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DelayImpactResult previewOnBehalf(long eventId, long sessionId) {
+        return preview(editing.readForAdmin(eventId), sessionId);
+    }
+
+    private DelayImpactResult preview(Target target, long sessionId) {
         target.requireNotSettled();
-        long sessionId = query.sessionId();
         DelayableSession session = DelayableSession.of(target.schedule(), sessionId, target.now());
         List<Ticket> tickets = ticketRepository.findByParents(TicketParentKind.BOOKING, bookingIdsOf(sessionId)).stream()
                 .filter(ticket -> usableOn(ticket, sessionId)).toList();
@@ -107,10 +117,19 @@ public class HandlePerformanceDelayService implements HandlePerformanceDelayUseC
     @Override
     @Transactional
     public DelayRefundResult handle(HandlePerformanceDelayCommand command) {
-        Target target = editing.lock(command.actingStaff(), command.eventId(), StaffAction.HANDLE_PERFORMANCE_DELAY);
+        return handle(editing.lock(command.actingStaff(), command.eventId(), StaffAction.HANDLE_PERFORMANCE_DELAY), command.sessionId(),
+                command.actualStart());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DelayRefundResult handleOnBehalf(long eventId, long sessionId, Instant actualStart) {
+        return handle(editing.lockForAdmin(eventId), sessionId, actualStart);
+    }
+
+    private DelayRefundResult handle(Target target, long sessionId, Instant actualStart) {
         target.requireNotSettled();
-        long sessionId = command.sessionId();
-        PerformanceDelay delay = DelayableSession.of(target.schedule(), sessionId, target.now()).startedAt(command.actualStart());
+        PerformanceDelay delay = DelayableSession.of(target.schedule(), sessionId, target.now()).startedAt(actualStart);
         scheduleRepository.lockForChange(Set.of(sessionId));
         List<DelayedBooking> bookings = new ArrayList<>();
         for (long bookingId : bookingIdsOf(sessionId)) {
