@@ -314,12 +314,16 @@ public record OrganizerApplicationReviewResponse(
             LocalDate lastEventDate,
 
             @Schema(description = "주최자가 회차 · 행사를 취소하거나 공연을 중단한 횟수", example = "0", requiredMode = REQUIRED)
-            int organizerCancellationCount) {
+            int organizerCancellationCount,
+
+            @Schema(description = "정지를 받은 횟수", example = "0", requiredMode = REQUIRED)
+            int suspensionCount) {
 
         static OrganizerReopeningHistory from(ReopeningHistory history) {
             return new OrganizerReopeningHistory(history.organizerName(),
                     history.closedAt() == null ? null : koreanTime(history.closedAt()), history.applicantWasLastOwner(),
-                    history.pastEventCount(), history.lastEventDate(), history.organizerCancellationCount());
+                    history.pastEventCount(), history.lastEventDate(), history.organizerCancellationCount(),
+                    history.suspensionCount());
         }
     }
 }

@@ -3,11 +3,13 @@ package com.ticketon.api.admin;
 import com.ticketon.api.security.CurrentAccount;
 import com.ticketon.application.admin.port.in.ConfirmOwnershipChangeCommand;
 import com.ticketon.application.admin.port.in.ConfirmOwnershipChangeUseCase;
+import com.ticketon.application.admin.port.in.GetChangeToConfirmUseCase;
 import com.ticketon.domain.account.AccountRef;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -25,9 +27,19 @@ public class OwnershipChangeController {
     private static final String INVALID_ID_MESSAGE = "형식이 올바르지 않습니다.";
 
     private final ConfirmOwnershipChangeUseCase confirmOwnershipChangeUseCase;
+    private final GetChangeToConfirmUseCase getChangeToConfirmUseCase;
 
-    public OwnershipChangeController(ConfirmOwnershipChangeUseCase confirmOwnershipChangeUseCase) {
+    public OwnershipChangeController(ConfirmOwnershipChangeUseCase confirmOwnershipChangeUseCase,
+            GetChangeToConfirmUseCase getChangeToConfirmUseCase) {
         this.confirmOwnershipChangeUseCase = confirmOwnershipChangeUseCase;
+        this.getChangeToConfirmUseCase = getChangeToConfirmUseCase;
+    }
+
+    @Operation(summary = "확인할 내용", description = "이미 확인한 것도 볼 수 있다. 없는 이력이면 404.")
+    @GetMapping
+    public ChangeToConfirmResponse get(@CurrentAccount AccountRef account,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long ownershipChangeId) {
+        return ChangeToConfirmResponse.from(getChangeToConfirmUseCase.getOwnershipChange(account, ownershipChangeId));
     }
 
     @Operation(summary = "사후 확인", description = "소유자 변경(처리 목록의 OWNERSHIP_CHANGE 항목, 대상 id)을 확인한다. 확인하면 처리 목록에서 "

@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { EventDetail } from "./EventDetail";
+import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
+import { ButtonLink } from "@/shared/ui/Button";
 import { EventPasswordForm } from "./EventPasswordForm";
 import { loadEvent } from "@/shared/event/loadEvent";
 import { PageUnavailable } from "@/shared/layout/PageUnavailable";
@@ -19,7 +21,13 @@ export async function eventMetadata({ publicAddress, previewToken }: EventPagePr
   return {
     title: event.title,
     description,
-    openGraph: { type: "website", siteName: "ticket-on", title: event.title, description, images: event.posterUrl ? [event.posterUrl] : [] },
+    openGraph: {
+      type: "website",
+      siteName: "ticket-on",
+      title: event.title,
+      description,
+      images: event.posterUrl ? [event.posterUrl] : [],
+    },
     robots: event.preview ? { index: false } : undefined,
   };
 }
@@ -32,6 +40,20 @@ export async function EventPage({ publicAddress, previewToken }: EventPageProps)
   }
   if (refusal.code === "EVENT_PASSWORD_NEEDED") {
     return <EventPasswordForm publicAddress={publicAddress} message={refusal.message} />;
+  }
+  if (refusal.code === "EVENT_PAGE_TAKEN_DOWN") {
+    return (
+      <PageUnavailable
+        title="행사 상세"
+        message={refusal.message}
+        description="이 행사를 예매하셨다면 표는 그대로 유효합니다."
+        action={
+          <ButtonLink href={MY_TICKETS_HREF} variant="secondary" size="medium">
+            내 티켓 보기
+          </ButtonLink>
+        }
+      />
+    );
   }
   return <PageUnavailable title="행사 상세" message={refusal.message} />;
 }

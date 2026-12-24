@@ -14,6 +14,7 @@ import com.ticketon.persistence.jooq.tables.records.AdminAccountRecord;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Optional;
 import org.jooq.DSLContext;
 import org.jooq.Field;
@@ -72,6 +73,11 @@ public class AdminAccountPersistenceAdapter implements AdminAccountRepository {
     @Override
     public boolean existsSuperAdmin() {
         return dsl.fetchExists(ADMIN_ACCOUNT, ADMIN_ACCOUNT.GRADE.eq(AdminGrade.SUPER_ADMIN.name()));
+    }
+
+    @Override
+    public List<AdminAccount> findAll() {
+        return dsl.selectFrom(ADMIN_ACCOUNT).orderBy(ADMIN_ACCOUNT.ID).fetch(this::toAccount);
     }
 
     @Override

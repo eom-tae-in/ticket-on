@@ -14,9 +14,7 @@ export type EventSales = Schemas["EventSalesResponse"];
 
 /** 회차를 고르지 않으면 서버가 지금 볼 회차를 고른다 */
 export async function getEntryStatus(path: EventPath, sessionId?: number): Promise<EntryStatus> {
-  return call(
-    api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/entry-status", { params: { path, query: { sessionId } } }),
-  );
+  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/entry-status", { params: { path, query: { sessionId } } }));
 }
 
 /** 입구 id마다 오늘 들어온 티켓 수. 아무도 들어오지 않은 입구는 없다 */
@@ -49,5 +47,24 @@ export async function getPendingChanges(path: EventPath): Promise<PendingChange[
 }
 
 export async function withdrawChange(path: EventPath, requestId: number): Promise<void> {
-  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/change-requests/{requestId}", { params: { path: { ...path, requestId } } }));
+  await call(
+    api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/change-requests/{requestId}", {
+      params: { path: { ...path, requestId } },
+    }),
+  );
+}
+
+export type EventCorrection = components["schemas"]["OpenEventCorrection"];
+
+/** 관리자가 고쳐 달라고 한 것 가운데 아직 끝나지 않은 것 */
+export async function getCorrections(path: EventPath): Promise<EventCorrection[]> {
+  return (await call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/corrections", { params: { path } }))).corrections;
+}
+
+export async function reportCorrectionFixed(path: EventPath, correctionId: number): Promise<void> {
+  await call(
+    api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/corrections/{correctionId}/fix", {
+      params: { path: { ...path, correctionId } },
+    }),
+  );
 }

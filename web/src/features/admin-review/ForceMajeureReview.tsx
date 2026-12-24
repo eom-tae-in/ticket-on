@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Breadcrumb } from "@/shared/layout/Breadcrumb";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
@@ -24,7 +24,7 @@ import {
   WORK_QUEUE_KEY,
   type ForceMajeureReview as Review,
 } from "./adminReviewApi";
-import { WORK_QUEUE_PAGE } from "./workKinds";
+import { WORK_QUEUE, WORK_QUEUE_PAGE } from "./workKinds";
 
 /** 불가항력 확인 — 보류한 배상을 면제할지 지급할지 정한다 (docs/04 "불가항력이면 배상이 없습니다") */
 export function ForceMajeureReview({ cancellationId }: { cancellationId: number }) {
@@ -34,14 +34,7 @@ export function ForceMajeureReview({ cancellationId }: { cancellationId: number 
       {(data) => (
         <>
           <PageHeader
-            breadcrumb={
-              <nav aria-label="위치">
-                <Link href={WORK_QUEUE_PAGE} className="hover:underline">
-                  처리 목록
-                </Link>
-                {" / 불가항력 확인"}
-              </nav>
-            }
+            breadcrumb={<Breadcrumb parent={WORK_QUEUE} current="불가항력 확인" />}
             title="불가항력 확인"
             description={`${data.organizerName} · ${data.eventTitle} · ${cancelledOf(data)}`}
           />
@@ -75,7 +68,9 @@ export function ForceMajeureReview({ cancellationId }: { cancellationId: number 
 /** "8/29 (토) 19:30 회차 취소". 여러 회차면 "8/28 (금) 외 2회차 행사 취소" */
 function cancelledOf({ sessions, reason }: Review): string {
   const [first, ...others] = sessions;
-  const when = [formatMonthDayWeekday(first.date), others.length === 0 ? first.startTime : `외 ${others.length}회차`].filter(Boolean).join(" ");
+  const when = [formatMonthDayWeekday(first.date), others.length === 0 ? first.startTime : `외 ${others.length}회차`]
+    .filter(Boolean)
+    .join(" ");
   return `${when} ${reason}`;
 }
 

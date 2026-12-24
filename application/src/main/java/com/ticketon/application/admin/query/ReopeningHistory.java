@@ -13,9 +13,10 @@ import java.util.Objects;
  * @param pastEventCount             판매를 시작했던 행사 수
  * @param lastEventDate              그 행사들의 마지막 관람일. 없으면 null.
  * @param organizerCancellationCount 주최자가 회차 · 행사를 취소하거나 공연을 중단한 횟수
+ * @param suspensionCount            정지를 받은 횟수
  */
 public record ReopeningHistory(String organizerName, Instant closedAt, boolean applicantWasLastOwner, int pastEventCount,
-        LocalDate lastEventDate, int organizerCancellationCount) {
+        LocalDate lastEventDate, int organizerCancellationCount, int suspensionCount) {
 
     public ReopeningHistory {
         Objects.requireNonNull(organizerName, "organizerName");

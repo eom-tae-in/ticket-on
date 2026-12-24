@@ -1,20 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
 import { eventPartKey, type EventPath } from "@/shared/event/organizerEventApi";
 import { Card } from "@/shared/layout/Card";
 import { EventConsoleFrame } from "@/shared/layout/EventConsoleFrame";
 import { QueryView } from "@/shared/layout/QueryView";
+import { TotalRow } from "@/shared/layout/TotalRow";
 import { formatPeriod } from "@/shared/lib/koreanTime";
-import { formatNumber, formatWon } from "@/shared/lib/money";
+import { formatBalance, formatDeduction, formatNumber, formatWon } from "@/shared/lib/money";
 import { formatSession } from "@/shared/lib/sessionTime";
 import { Badge, type BadgeTone } from "@/shared/ui/Badge";
 import { Banner } from "@/shared/ui/Banner";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
 import { getEventSettlement, type EventSettlement, type SettlementDeduction } from "./settlementApi";
-import { describeDeduction, describeSchedule, formatBalance, formatDeduction } from "./settlementText";
+import { describeDeduction, describeSchedule } from "./settlementText";
 
 const STATES: Record<EventSettlement["state"], { name: string; tone: BadgeTone }> = {
   BEFORE_END: { name: "행사 진행 중", tone: "info" },
@@ -83,9 +83,7 @@ function AmountsCard({ settlement }: { settlement: EventSettlement }) {
   return (
     <Card title="정산 내역">
       <dl className="flex flex-col gap-2xs tabular-nums">
-        {firstDate && lastDate && (
-          <SummaryRow label="대상 기간">{formatPeriod(firstDate, lastDate)}</SummaryRow>
-        )}
+        {firstDate && lastDate && <SummaryRow label="대상 기간">{formatPeriod(firstDate, lastDate)}</SummaryRow>}
         <SummaryRow label="순매출">{formatWon(amounts.netSales)}</SummaryRow>
         <DeductionRows label="배상" deductions={compensations} />
         <DeductionRows label="지연 환급" deductions={delays} />
@@ -115,15 +113,6 @@ function DeductionRows({ label, deductions }: { label: string; deductions: Settl
       {formatDeduction(deduction.amount)}
     </SummaryRow>
   ));
-}
-
-function TotalRow({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="mt-xs flex items-center justify-between gap-md border-t border-border-default pt-sm text-text-primary">
-      <dt className="text-label-large">{label}</dt>
-      <dd className="shrink-0 text-heading-small">{children}</dd>
-    </div>
-  );
 }
 
 const COLUMNS: readonly Column[] = [

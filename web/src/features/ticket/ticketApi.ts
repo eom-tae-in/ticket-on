@@ -12,7 +12,6 @@ export type QrTicket = components["schemas"]["QrResponse"];
 export type TicketFace = Omit<components["schemas"]["TicketFaceResponse"], "sessions"> & { sessions: readonly EntrySession[] };
 export type PaymentHistory = components["schemas"]["PaymentHistoryResponse"];
 export type CancellationForm = components["schemas"]["CancellationFormResponse"];
-export type CancellationChoice = components["schemas"]["CancellationChoiceResponse"];
 export type QrReissueForm = components["schemas"]["QrReissueFormResponse"];
 export type QrReissueRequest = components["schemas"]["RequestQrReissueRequest"];
 export type DayForfeitForm = components["schemas"]["BundleDayForfeitFormResponse"];

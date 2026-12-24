@@ -28,6 +28,7 @@ import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventStatus;
 import com.ticketon.domain.organizer.Organizer;
 import com.ticketon.domain.organizer.OrganizerBusinessDetails;
+import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.SettlementAccount;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.settlement.OrganizerReceivable;
@@ -118,6 +119,9 @@ public class SettlementReviewService implements GetSettlementsUseCase, CompleteS
         Event event = eventRepository.findByIdForUpdate(eventId).orElseThrow(() -> eventNotFound(eventId));
         if (event.status() == EventStatus.SETTLED) {
             throw new RuleViolationException(SettlementErrorCode.SETTLEMENT_ALREADY_COMPLETED, "행사 " + eventId);
+        }
+        if (organizer.status() == OrganizerStatus.PERMANENTLY_SUSPENDED) {
+            throw new RuleViolationException(SettlementErrorCode.SETTLEMENT_HELD, "주최자 " + organizerId);
         }
         Instant now = clock.instant();
         event.completeSettlement(scheduleRepository.findByEventId(eventId).orElseThrow(), now);

@@ -142,6 +142,7 @@ class OrganizerClosingIntegrationTest extends EventChangeTestSupport {
         assertThat(history.get("pastEventCount").asInt()).isEqualTo(1);
         assertThat(history.get("lastEventDate").asString()).isEqualTo("2027-05-09");
         assertThat(history.get("organizerCancellationCount").asInt()).isZero();
+        assertThat(history.get("suspensionCount").asInt()).isZero();
 
         String notified = "reopen-" + organizerId + "@example.com";
         admin.send("POST", review(first) + "/rejection", Map.of("reason", "정보가 부족함"), 200);

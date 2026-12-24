@@ -4,18 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/shared/api/ApiError";
 import { renderWithQuery } from "@/shared/test/renderWithQuery";
 import type { TicketRefund } from "@/shared/ticket/refundBasis";
+import type { CancellationChoice } from "@/shared/ticket/useCancellationChoices";
 import { CancellationScreen } from "./CancellationScreen";
 import { DayForfeitScreen } from "./DayForfeitScreen";
 import { QrReissueScreen } from "./QrReissueScreen";
-import {
-  cancelTickets,
-  forfeitDay,
-  getCancellationForm,
-  getDayForfeitForm,
-  getQrReissueForm,
-  requestQrReissue,
-  type CancellationChoice,
-} from "./ticketApi";
+import { cancelTickets, forfeitDay, getCancellationForm, getDayForfeitForm, getQrReissueForm, requestQrReissue } from "./ticketApi";
 
 const router = { replace: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -36,15 +29,12 @@ const refund = (paidAmount: number, changes: Partial<TicketRefund> = {}): Ticket
   compensation: 0,
   ...changes,
 });
-const choice = (ticketId: number, label: string, tickets: TicketRefund[], changes: Partial<CancellationChoice> = {}): CancellationChoice => ({
-  ticketId,
-  label,
-  byQuantity: false,
-  sessions: [session],
-  tickets,
-  performerChanges: [],
-  ...changes,
-});
+const choice = (
+  ticketId: number,
+  label: string,
+  tickets: TicketRefund[],
+  changes: Partial<CancellationChoice> = {},
+): CancellationChoice => ({ ticketId, label, byQuantity: false, sessions: [session], tickets, performerChanges: [], ...changes });
 const booking = (bookingId: number, choices: CancellationChoice[]) => ({
   bookingId,
   bookingNumber: `...00${bookingId}`,
@@ -87,7 +77,14 @@ describe("예매 취소", () => {
     expect(cancelTickets).not.toHaveBeenCalled();
     await confirm();
 
-    expect(cancelTickets).toHaveBeenCalledWith("abc", [{ ticketId: 2, count: 1 }, { ticketId: 3, count: 1 }], 80000);
+    expect(cancelTickets).toHaveBeenCalledWith(
+      "abc",
+      [
+        { ticketId: 2, count: 1 },
+        { ticketId: 3, count: 1 },
+      ],
+      80000,
+    );
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/tickets"));
   });
 
@@ -97,17 +94,24 @@ describe("예매 취소", () => {
       eventTitle: "페스티벌",
       bookings: [
         booking(91, [
-          choice(1, "스탠딩", [refund(50000, { ...exempt, refundAmount: 50000, compensation: 5000 }), refund(35000, { ...exempt, refundAmount: 35000, compensation: 3500 })], {
-            byQuantity: true,
-            performerChanges: ["주연 김배우 → 이배우"],
-          }),
+          choice(
+            1,
+            "스탠딩",
+            [
+              refund(50000, { ...exempt, refundAmount: 50000, compensation: 5000 }),
+              refund(35000, { ...exempt, refundAmount: 35000, compensation: 3500 }),
+            ],
+            { byQuantity: true, performerChanges: ["주연 김배우 → 이배우"] },
+          ),
         ]),
       ],
     });
     show();
     expect(await screen.findByText("출연자가 바뀌었습니다: 주연 김배우 → 이배우")).toBeVisible();
 
-    await userEvent.click(within(await screen.findByRole("group", { name: "스탠딩 취소할 매수" })).getByRole("button", { name: "한 장 더하기" }));
+    await userEvent.click(
+      within(await screen.findByRole("group", { name: "스탠딩 취소할 매수" })).getByRole("button", { name: "한 장 더하기" }),
+    );
 
     expect(screen.getByText("금액이 높은 티켓부터 취소됩니다.")).toBeVisible();
     expect(screen.getByText("취소 공제 (면제)")).toBeVisible();
@@ -116,13 +120,22 @@ describe("예매 취소", () => {
   });
 
   it("그사이 금액이 바뀌었으면 취소하지 않고 바뀐 금액을 다시 보인다", async () => {
-    vi.mocked(getCancellationForm).mockResolvedValueOnce({ eventTitle: "공연", bookings: [booking(91, [choice(1, "R석 4열 5번", [refund(50000)])])] });
-    vi.mocked(cancelTickets).mockRejectedValue(new ApiError("환불 금액이 바뀌었습니다. 금액을 다시 확인해 주세요.", 409, "CANCELLATION_REFUND_CHANGED", {}));
+    vi.mocked(getCancellationForm).mockResolvedValueOnce({
+      eventTitle: "공연",
+      bookings: [booking(91, [choice(1, "R석 4열 5번", [refund(50000)])])],
+    });
+    vi.mocked(cancelTickets).mockRejectedValue(
+      new ApiError("환불 금액이 바뀌었습니다. 금액을 다시 확인해 주세요.", 409, "CANCELLATION_REFUND_CHANGED", {}),
+    );
     show();
     await userEvent.click(await screen.findByRole("checkbox"));
     vi.mocked(getCancellationForm).mockResolvedValue({
       eventTitle: "공연",
-      bookings: [booking(91, [choice(1, "R석 4열 5번", [refund(50000, { daysBefore: 2, deductionRate: 30, deduction: 15000, refundAmount: 35000 })])])],
+      bookings: [
+        booking(91, [
+          choice(1, "R석 4열 5번", [refund(50000, { daysBefore: 2, deductionRate: 30, deduction: 15000, refundAmount: 35000 })]),
+        ]),
+      ],
     });
     await userEvent.click(screen.getByRole("button", { name: "1장 취소 · 40,000원 환불" }));
     await confirm();
@@ -155,7 +168,15 @@ describe("예매 취소", () => {
       discountKind: "COUPON",
       discountAmount: 5000,
       days: [
-        { sessionId: 12, session: day("2026-08-29"), changes: ["밴드 파도 → 밴드 물결"], dayPrice: 35000, dayPriceTotal: 105000, refundAmount: 29833, compensation: 2983 },
+        {
+          sessionId: 12,
+          session: day("2026-08-29"),
+          changes: ["밴드 파도 → 밴드 물결"],
+          dayPrice: 35000,
+          dayPriceTotal: 105000,
+          refundAmount: 29833,
+          compensation: 2983,
+        },
       ],
     });
     renderWithQuery(<DayForfeitScreen ticketId={77} />);

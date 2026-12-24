@@ -32,13 +32,15 @@ public record SettlementReviewResponse(
         PayoutAccountResponse account,
         @Schema(description = "불가항력 확인이 끝나지 않아 아직 완료할 수 없는지", requiredMode = REQUIRED)
         boolean compensationUndecided,
+        @Schema(description = "영구 정지된 주최자라 정산을 보류하는지", requiredMode = REQUIRED)
+        boolean held,
         @Schema(description = "정산을 마친 시각. 마치기 전이면 없다", requiredMode = NOT_REQUIRED)
         OffsetDateTime completedAt) {
 
     static SettlementReviewResponse from(SettlementReviewResult result) {
         return new SettlementReviewResponse(result.event().eventId(), result.event().title(), result.event().organizerName(),
                 result.event().endedOn(), result.event().cancelled(), result.dueDate(), SettlementAmountsResponse.from(result.amounts()),
-                PayoutAccountResponse.from(result.account()), result.event().compensationUndecided(),
+                PayoutAccountResponse.from(result.account()), result.event().compensationUndecided(), result.event().held(),
                 result.completedAt() == null ? null : result.completedAt().atZone(KoreanTime.ZONE).toOffsetDateTime());
     }
 

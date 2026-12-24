@@ -1,9 +1,9 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Breadcrumb } from "@/shared/layout/Breadcrumb";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
@@ -15,8 +15,15 @@ import { FormError } from "@/shared/ui/FormError";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { TextArea } from "@/shared/ui/TextArea";
 import { useToast } from "@/shared/ui/Toast";
-import { getQrReissueReview, qrReissueKey, rejectQrReissue, reissueQr, WORK_QUEUE_KEY, type QrReissueReview as Review } from "./adminReviewApi";
-import { WORK_QUEUE_PAGE } from "./workKinds";
+import {
+  getQrReissueReview,
+  qrReissueKey,
+  rejectQrReissue,
+  reissueQr,
+  WORK_QUEUE_KEY,
+  type QrReissueReview as Review,
+} from "./adminReviewApi";
+import { WORK_QUEUE, WORK_QUEUE_PAGE } from "./workKinds";
 
 /** QR 재발행 — 관객이 신청한 티켓의 QR을 새로 바꾸거나 반려한다 (docs/07 "QR 재발행") */
 export function QrReissueReview({ requestId }: { requestId: number }) {
@@ -26,14 +33,7 @@ export function QrReissueReview({ requestId }: { requestId: number }) {
       {(data) => (
         <>
           <PageHeader
-            breadcrumb={
-              <nav aria-label="위치">
-                <Link href={WORK_QUEUE_PAGE} className="hover:underline">
-                  처리 목록
-                </Link>
-                {" / QR 재발행"}
-              </nav>
-            }
+            breadcrumb={<Breadcrumb parent={WORK_QUEUE} current="QR 재발행" />}
             title="QR 재발행"
             description={`예매 ${data.bookingNumber} · ${data.eventTitle} · ${formatMonthDayWeekday(data.requestedAt)} ${formatTime(data.requestedAt)} 신청`}
           />

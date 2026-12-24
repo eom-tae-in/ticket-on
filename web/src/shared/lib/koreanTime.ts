@@ -61,6 +61,11 @@ export function formatDotDate(text: string): string {
   return `${month}.${day}`;
 }
 
+/** 3.10, 올해가 아니면 2025.3.10 */
+export function formatPastDate(text: string, today: string = koreanToday()): string {
+  return partsOf(text).year === partsOf(today).year ? formatDotDate(text) : formatFullDate(text);
+}
+
 /** 3.10 – 3.22. 하루면 3.28 */
 export function formatDotPeriod(firstDate: string, lastDate: string): string {
   return firstDate === lastDate ? formatDotDate(firstDate) : `${formatDotDate(firstDate)} – ${formatDotDate(lastDate)}`;

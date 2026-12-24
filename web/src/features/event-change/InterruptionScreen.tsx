@@ -18,7 +18,7 @@ import { TextField } from "@/shared/ui/TextField";
 import { CauseFields, ORGANIZER_CAUSE } from "./CauseFields";
 import { getInterruption, interruptPerformance, type Cause, type Interruption, type SessionPath } from "./eventChangeApi";
 import { EventChangePage } from "./EventChangePage";
-import { minutesBetween, momentAfter } from "./performanceTime";
+import { minutesBetween, momentAfter } from "@/shared/lib/performanceTime";
 import { RefundSummary } from "./RefundSummary";
 import { useFinishChange } from "./useFinishChange";
 

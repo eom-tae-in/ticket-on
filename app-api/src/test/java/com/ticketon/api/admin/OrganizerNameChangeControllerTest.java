@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.admin.port.in.ConfirmOrganizerNameChangeCommand;
 import com.ticketon.application.admin.port.in.ConfirmOrganizerNameChangeUseCase;
+import com.ticketon.application.admin.port.in.GetChangeToConfirmUseCase;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AdminGrade;
@@ -47,6 +48,9 @@ class OrganizerNameChangeControllerTest {
 
     @MockitoBean
     private ConfirmOrganizerNameChangeUseCase confirmOrganizerNameChangeUseCase;
+
+    @MockitoBean
+    private GetChangeToConfirmUseCase getChangeToConfirmUseCase;
 
     @Test
     @DisplayName("확인하면 204이고 경로의 이력 id와 로그인한 관리자를 넘긴다")

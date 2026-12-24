@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { eventPartKey } from "@/shared/event/organizerEventApi";
+import { RefundLines } from "@/shared/event/RefundLines";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
@@ -17,8 +18,7 @@ import { SummaryRow } from "@/shared/ui/SummaryRow";
 import { TextField } from "@/shared/ui/TextField";
 import { getDelay, refundDelay, type Delay, type SessionPath } from "./eventChangeApi";
 import { EventChangePage } from "./EventChangePage";
-import { minutesBetween, momentAfter } from "./performanceTime";
-import { RefundLines } from "./RefundSummary";
+import { minutesBetween, momentAfter } from "@/shared/lib/performanceTime";
 import { useFinishChange } from "./useFinishChange";
 
 /** 공연 지연 — 30분 넘게 늦게 시작했으면 들어온 분에게 10%를 돌려준다 */

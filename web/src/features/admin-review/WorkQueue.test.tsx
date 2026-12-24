@@ -26,7 +26,11 @@ const NAME_CHANGE: WorkItem = {
   highlighted: false,
 };
 
-const titles = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[1].textContent);
+const titles = () =>
+  screen
+    .getAllByRole("row")
+    .slice(1)
+    .map((row) => within(row).getAllByRole("cell")[1].textContent);
 
 describe("처리 목록", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-03-12T09:00:00+09:00") }));
@@ -46,7 +50,7 @@ describe("처리 목록", () => {
     expect(screen.getByText("3/13 (금) · 내일까지")).toBeVisible();
   });
 
-  it("처리 화면이 있는 것만 누를 수 있다", async () => {
+  it("종류마다 처리 화면으로 간다", async () => {
     vi.mocked(getWorkQueue).mockResolvedValue([
       NAME_CHANGE,
       application(3, "연극동아리 무대뒤", "2026-03-13"),
@@ -56,7 +60,10 @@ describe("처리 목록", () => {
 
     expect(await screen.findByRole("link", { name: "연극동아리 무대뒤" })).toHaveAttribute("href", "/admin/tasks/organizer-application/3");
     expect(screen.getByRole("link", { name: "여름의 끝" })).toHaveAttribute("href", "/admin/tasks/qr-reissue/12");
-    expect(screen.getAllByRole("link")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "극단 열두달 → 열두달 프로젝트" })).toHaveAttribute(
+      "href",
+      "/admin/tasks/organizer-name-change/5",
+    );
   });
 
   it("종류로 거르고, 없으면 없다고 알린다", async () => {
