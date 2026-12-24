@@ -2,6 +2,7 @@ package com.ticketon.application.booking.service;
 
 import com.ticketon.application.booking.port.in.CancelTicketsCommand;
 import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.booking.service.CancellationChoice.CancellationTime;
 import com.ticketon.application.booking.service.CancellationChoice.RefundableTicket;
 import com.ticketon.application.booking.service.RefundWriter.TicketRefundAmount;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
@@ -25,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -81,22 +83,39 @@ class TicketCancellationWriter {
         List<Selected> selected = new ArrayList<>();
         for (long bookingId : bookingRepository.findPaidIds(sale.eventId(), command.account().id())) {
             Booking booking = bookingRepository.findByIdForUpdate(bookingId).orElseThrow();
-            select(sale, booking, remaining, now).ifPresent(selected::add);
+            select(sale, booking, remaining, CancellationTime.at(now)).ifPresent(selected::add);
         }
-        if (!remaining.isEmpty()) {
-            throw new ConflictException(BookingErrorCode.CANCELLATION_CHOICE_OUTDATED,
-                    "계정 " + command.account().id() + "의 취소되지 않은 티켓이 아님: " + remaining);
-        }
-        requireExpectedAmount(command, selected);
+        requireAllFound(remaining, "계정 " + command.account().id());
+        requireExpectedAmount(command.expectedReturnAmount(), selected);
         return cancel(sale, selected, TicketCancellationReason.AUDIENCE_CANCELLATION, now);
     }
 
+    /** 관리자가 예매 건 하나에서 고른 티켓을 문의한 시각의 규정대로 취소한다. 부르는 쪽의 트랜잭션에 낀다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CancelledTickets cancelByAdmin(EventForSale sale, long bookingId, List<CancelTicketsCommand.Choice> choices, long expectedReturnAmount,
+            Instant inquiredAt) {
+        Instant now = clock.instant();
+        List<CancelTicketsCommand.Choice> remaining = new ArrayList<>(choices);
+        Booking booking = bookingRepository.findByIdForUpdate(bookingId).orElseThrow();
+        List<Selected> selected = select(sale, booking, remaining, new CancellationTime(inquiredAt, now)).stream().toList();
+        requireAllFound(remaining, "예매 건 " + bookingId);
+        requireExpectedAmount(expectedReturnAmount, selected);
+        return cancel(sale, selected, TicketCancellationReason.ADMIN_ACTION, now).getFirst();
+    }
+
+    private static void requireAllFound(List<CancelTicketsCommand.Choice> remaining, String owner) {
+        if (!remaining.isEmpty()) {
+            throw new ConflictException(BookingErrorCode.CANCELLATION_CHOICE_OUTDATED, owner + "의 취소되지 않은 티켓이 아님: " + remaining);
+        }
+    }
+
     /** 이 예매 건에서 고른 것을 찾아 남은 선택에서 뺀다. */
-    private Optional<Selected> select(EventForSale sale, Booking booking, List<CancelTicketsCommand.Choice> remaining, Instant now) {
+    private Optional<Selected> select(EventForSale sale, Booking booking, List<CancelTicketsCommand.Choice> remaining,
+            CancellationTime at) {
         List<Ticket> tickets = ticketRepository.findByParentForUpdate(TicketParentKind.BOOKING, booking.id().orElseThrow());
         TicketPayments payments = changingTickets.paymentsOf(booking);
         List<CancellationChoice> choices = new ArrayList<>(
-                CancellationChoice.of(sale, payments, tickets, enteredTickets.idsAmong(tickets), now));
+                CancellationChoice.of(sale, payments, tickets, enteredTickets.idsAmong(tickets), at));
         List<RefundableTicket> cancelling = new ArrayList<>();
         for (CancelTicketsCommand.Choice requested : List.copyOf(remaining)) {
             Optional<CancellationChoice> found = CancellationChoice.find(choices, requested.ticketId());
@@ -119,12 +138,12 @@ class TicketCancellationWriter {
                 : Optional.of(new Selected(payments, (int) tickets.stream().filter(ticket -> !ticket.isCancelled()).count(), cancelling));
     }
 
-    private static void requireExpectedAmount(CancelTicketsCommand command, List<Selected> selected) {
+    private static void requireExpectedAmount(long expectedReturnAmount, List<Selected> selected) {
         Money returned = Money.sum(selected.stream().flatMap(booking -> booking.tickets().stream())
                 .map(ticket -> ticket.refund().totalReturned()).toList());
-        if (returned.won() != command.expectedReturnAmount()) {
+        if (returned.won() != expectedReturnAmount) {
             throw new ConflictException(BookingErrorCode.CANCELLATION_REFUND_CHANGED,
-                    "화면 " + command.expectedReturnAmount() + "원, 지금 " + returned);
+                    "화면 " + expectedReturnAmount + "원, 지금 " + returned);
         }
     }
 

@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>소유자 이전 신청 — 강조하지 않는다. 문서에 정한 처리 기한이 없다.</li>
  *   <li>주최자명 변경 — 강조하지 않는다. 이미 바뀐 일을 사후 확인하는 것이라 문서에 정한 기한이 없다.</li>
  *   <li>정산 계좌 · 사업자 정보 변경 확인 — 강조하지 않는다. 문서에 정한 처리 기한이 없다(확인 중에는 기존 값이 그대로 쓰인다).</li>
- *   <li>QR 재발행 — 다음 관람일이 다가왔는지({@link QrReissueDeadline}).</li>
+ *   <li>QR 재발행, 예매 대신 취소 문의 — 다음 관람일이 다가왔는지({@link QrReissueDeadline}).</li>
  *   <li>불가항력 확인 — 그 행사의 정산 목표일이 다가왔는지({@link SettlementDeadline}).</li>
  *   <li>연기 · 장소 변경 승인 — 바뀌는 회차의 지금 날짜가 다가왔는지({@link EventChangeDeadline}).</li>
  *   <li>신고 — 다음 관람일이 다가왔는지({@link EventReportDeadline}).</li>
@@ -71,7 +71,7 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
             }
             case OWNERSHIP_CHANGE, OWNERSHIP_CLAIM, ORGANIZER_NAME_CHANGE, ORGANIZER_CHANGE_REQUEST, RECEIVABLE_PAYMENT ->
                     item(work, null, false);
-            case QR_REISSUE -> QrReissueDeadline.of(work.relatedDates(), today)
+            case QR_REISSUE, CANCELLATION_INQUIRY -> QrReissueDeadline.of(work.relatedDates(), today)
                     .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
                     .orElseGet(() -> item(work, null, false));
             case FORCE_MAJEURE_REVIEW -> {

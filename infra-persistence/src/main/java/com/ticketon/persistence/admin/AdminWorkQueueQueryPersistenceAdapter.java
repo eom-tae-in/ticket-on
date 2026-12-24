@@ -1,6 +1,7 @@
 package com.ticketon.persistence.admin;
 
 import static com.ticketon.persistence.jooq.Tables.BOOKING;
+import static com.ticketon.persistence.jooq.Tables.CANCELLATION_INQUIRY;
 import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST_SESSION;
@@ -37,6 +38,7 @@ import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.booking.BookingNumber;
+import com.ticketon.domain.booking.CancellationInquiryStatus;
 import com.ticketon.domain.event.EventChangeHistoryTarget;
 import com.ticketon.domain.event.EventCorrectionStatus;
 import com.ticketon.domain.event.EventReportStatus;
@@ -53,6 +55,7 @@ import com.ticketon.domain.ticket.QrReissueStatus;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
 import com.ticketon.persistence.jooq.tables.records.EventCorrectionRequestRecord;
+import com.ticketon.domain.ticket.TicketParentKind;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -78,6 +81,8 @@ import org.springframework.stereotype.Component;
  *       (또는 "주최자명 · 사업자 정보 변경")이고 새 값(계좌번호 · 사업자등록번호 등)은 읽지 않는다. 접수 일시는 요청 일시다.</li>
  *   <li>QR 재발행 — QR 재발행 신청 표(qr_reissue_request — V46)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0091"이고 취소되지 않은 티켓의
  *       관람일을 함께 읽는다. 접수 일시는 신청 일시다.</li>
+ *   <li>예매 대신 취소 문의 — 문의 표(cancellation_inquiry — V58)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0134"이고 취소되지 않은 티켓의 관람일을
+ *       함께 읽는다. 접수 일시는 문의 메일이 도착한 일시다.</li>
  *   <li>불가항력 확인 — 주최자 취소 이력 표(organizer_cancellation — V48)의 배상을 정하지 않은 줄. 제목은 "행사 이름 · 회차 취소"이고 접수 일시는 취소한
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
  *   <li>연기 · 장소 변경 승인 — 변경 신청 표(event_change_request — V50)의 기다리는 줄. 제목은 "행사 이름 · 연기"이고 접수 일시는 신청 일시다. 연기는 그
@@ -106,7 +111,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     @Override
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
-                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(),
+                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(), waitingCancellationInquiries(),
                         pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections(),
                         openReceivables())
                 .flatMap(List::stream)
@@ -169,6 +174,26 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .join(BOOKING).on(BOOKING.ID.eq(QR_REISSUE_REQUEST.BOOKING_ID))
                 .where(QR_REISSUE_REQUEST.STATUS.eq(QrReissueStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.QR_REISSUE, row.value1(),
+                        row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> waitingCancellationInquiries() {
+        return dsl.select(CANCELLATION_INQUIRY.ID, EVENT.TITLE, BOOKING.BOOKING_NUMBER, CANCELLATION_INQUIRY.INQUIRED_AT,
+                        multiset(selectDistinct(EVENT_DATE.CALENDAR_DATE)
+                                .from(TICKET)
+                                .join(TICKET_SESSION).on(TICKET_SESSION.TICKET_ID.eq(TICKET.ID))
+                                .join(EVENT_SESSION).on(EVENT_SESSION.ID.eq(TICKET_SESSION.SESSION_ID))
+                                .join(EVENT_DATE).on(EVENT_DATE.ID.eq(EVENT_SESSION.DATE_ID))
+                                .where(TICKET.PARENT_KIND.eq(TicketParentKind.BOOKING.name()))
+                                .and(TICKET.PARENT_ID.eq(BOOKING.ID))
+                                .and(TICKET.CANCELLED_AT.isNull())
+                                .and(TICKET_SESSION.FORFEITED_AT.isNull()))
+                                .convertFrom(dates -> dates.map(Record1::value1)))
+                .from(CANCELLATION_INQUIRY)
+                .join(BOOKING).on(BOOKING.ID.eq(CANCELLATION_INQUIRY.BOOKING_ID))
+                .join(EVENT).on(EVENT.ID.eq(BOOKING.EVENT_ID))
+                .where(CANCELLATION_INQUIRY.STATUS.eq(CancellationInquiryStatus.WAITING.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.CANCELLATION_INQUIRY, row.value1(),
                         row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
     }
 

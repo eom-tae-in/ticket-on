@@ -28,6 +28,9 @@ public enum AdminWorkKindCode {
     /** QR 재발행 — 대상 id는 신청 id다. 처리 화면에서 재발행 · 반려하면 목록에서 빠진다. */
     QR_REISSUE(AdminWorkKind.QR_REISSUE),
 
+    /** 예매 대신 취소 문의 — 대상 id는 문의 id다. 대신 취소 · 반려하면 목록에서 빠진다. */
+    CANCELLATION_INQUIRY(AdminWorkKind.CANCELLATION_INQUIRY),
+
     /** 불가항력 확인 — 대상 id는 주최자 취소 이력 id다. 확인 화면에서 배상을 면제 · 지급하면 목록에서 빠진다. */
     FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW),
 

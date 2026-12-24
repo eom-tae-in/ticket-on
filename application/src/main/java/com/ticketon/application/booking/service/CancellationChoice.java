@@ -24,7 +24,24 @@ import java.util.function.Function;
  */
 record CancellationChoice(List<Ticket> members, List<RefundableTicket> cancellable, Optional<BookingErrorCode> refusal) {
 
-    /** 티켓 한 장과 지금 취소할 때의 환불. */
+    /**
+     * 취소하는 시각.
+     *
+     * @param basis 금액과 마감을 셈하는 시각. 관객이 직접 취소하면 지금이고, 관리자 대신 취소면 문의한 시각이다
+     * @param now   지금. 문의한 시각에는 되던 취소도 회차가 시작했으면 관리자도 할 수 없다(docs/08 "관리자 대신 취소")
+     */
+    record CancellationTime(Instant basis, Instant now) {
+
+        static CancellationTime at(Instant now) {
+            return new CancellationTime(now, now);
+        }
+
+        private Optional<BookingErrorCode> refusalOf(TicketRefundCalculator calculator, Ticket ticket, boolean entered) {
+            return calculator.refusalOf(ticket, entered, basis).or(() -> calculator.refusalOf(ticket, entered, now));
+        }
+    }
+
+    /** 티켓 한 장과 그 시각에 취소할 때의 환불. */
     record RefundableTicket(Ticket ticket, TicketRefund refund) {
     }
 
@@ -34,7 +51,7 @@ record CancellationChoice(List<Ticket> members, List<RefundableTicket> cancellab
      * @param enteredTicketIds 입장한 티켓({@link EnteredTickets})
      */
     static List<CancellationChoice> of(EventForSale sale, TicketPayments payments, List<Ticket> tickets, Set<Long> enteredTicketIds,
-            Instant at) {
+            CancellationTime at) {
         TicketRefundCalculator calculator = new TicketRefundCalculator(sale.event().cancellationPolicy(), sale.schedule());
         Map<Object, List<Ticket>> groups = new LinkedHashMap<>();
         tickets.stream().filter(ticket -> !ticket.isCancelled())
@@ -47,16 +64,16 @@ record CancellationChoice(List<Ticket> members, List<RefundableTicket> cancellab
     }
 
     private static CancellationChoice choiceOf(TicketRefundCalculator calculator, TicketPayments payments, List<Ticket> members,
-            Set<Long> enteredTicketIds, Instant at) {
+            Set<Long> enteredTicketIds, CancellationTime at) {
         Function<Ticket, Optional<BookingErrorCode>> refusalOf =
-                ticket -> calculator.refusalOf(ticket, enteredTicketIds.contains(ticket.id().orElseThrow()), at);
+                ticket -> at.refusalOf(calculator, ticket, enteredTicketIds.contains(ticket.id().orElseThrow()));
         List<Ticket> cancellable = members.stream().filter(ticket -> refusalOf.apply(ticket).isEmpty()).toList();
         if (cancellable.isEmpty()) {
             return new CancellationChoice(members, List.of(), refusalOf.apply(members.getFirst()));
         }
         return new CancellationChoice(members, TicketRefundCalculator.mostExpensiveFirst(cancellable, cancellable.size()).stream()
                 .map(ticket -> new RefundableTicket(ticket, calculator.refundOf(ticket,
-                        payments.paymentOf(ticket).paidAt().orElseThrow(), false, at)))
+                        payments.paymentOf(ticket).paidAt().orElseThrow(), false, at.basis())))
                 .toList(), Optional.empty());
     }
 

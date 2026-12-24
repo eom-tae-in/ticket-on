@@ -146,6 +146,16 @@ final class FakeAudienceAccountRepository implements AudienceAccountRepository {
     }
 
     @Override
+    public Optional<AudienceAccount> findRegisteredByPhoneNumber(PhoneNumber phoneNumber) {
+        throw new UnsupportedOperationException("번호로 찾는 일은 관리자 유스케이스가 합니다");
+    }
+
+    @Override
+    public void saveSuspension(AudienceAccount changedAccount) {
+        throw new UnsupportedOperationException("이용 정지는 관리자 유스케이스가 저장합니다");
+    }
+
+    @Override
     public void savePhoneNumber(AudienceAccount changedAccount) {
         long id = changedAccount.id().getAsLong();
         accountWriteLog.record("전화번호 저장 AUDIENCE:" + id);
