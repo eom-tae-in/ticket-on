@@ -108,7 +108,7 @@ class FloorPlanEditorApiDocsTest {
                 .andExpect(jsonPath(BLOCKS_PATH + ".post" + JSON_BODY).value("#/components/schemas/AddSeatBlockRequest"))
                 .andExpect(jsonPath(BLOCKS_PATH + ".post" + response("201")).value("#/components/schemas/SeatBlockResponse"))
                 .andExpect(jsonPath(BLOCK_NAME_PATH + ".put.parameters[*].name",
-                        containsInAnyOrder("organizerId", "eventId", "blockId")))
+                        containsInAnyOrder("organizerId", "eventId", "blockId", "changeNotice")))
                 .andExpect(jsonPath(BLOCK_NAME_PATH + ".put" + JSON_BODY).value("#/components/schemas/RenameSeatBlockRequest"))
                 .andExpect(jsonPath(BLOCK_NAME_PATH + ".put" + response("200")).value("#/components/schemas/SeatBlockResponse"))
                 .andExpect(jsonPath(BLOCK_POSITION_PATH + ".put" + JSON_BODY).value("#/components/schemas/CanvasPointRequest"))
