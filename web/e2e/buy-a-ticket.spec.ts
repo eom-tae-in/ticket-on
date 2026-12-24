@@ -79,8 +79,20 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await expect(organizerPage.getByRole("row", { name: eventTitle })).toContainText("2 / 100");
   });
 
-  const invitationLink = await test.step("주최자가 남은 자리를 관계자석으로 빼고 초대권을 발권한다", async () => {
+  await test.step("주최자가 예매 현황을 보고 판매를 멈췄다가 다시 연다", async () => {
     await organizerPage.getByRole("link", { name: eventTitle }).click();
+    await expect(organizerPage.getByRole("table", { name: "회차별 판매" })).toContainText("2 / 100");
+    await pauseAndResumeSales(organizerPage);
+  });
+
+  await test.step("주최자가 제목을 고치면 예매자에게 알릴지 고른다", async () => {
+    await renameEvent(organizerPage, `${eventTitle} 앙코르`);
+  });
+
+  const invitationLink = await test.step("주최자가 남은 자리를 관계자석으로 빼고 초대권을 발권한다", async () => {
+    await organizerPage.getByRole("link", { name: "관계자석 · 초대권" }).click();
+    // 설정 탭에도 같은 이름의 링크가 있다. 화면이 바뀐 뒤에 누른다
+    await expect(organizerPage.getByText("아직 발권한 초대권이 없습니다")).toBeVisible();
     await excludeLastRow(organizerPage);
     return issueGroupInvitation(organizerPage);
   });
@@ -267,6 +279,30 @@ async function pay(page: Page) {
   await page.getByRole("button", { name: "60,000원 결제하기" }).click();
   await page.getByRole("button", { name: "승인", exact: true }).click();
   await expect(page.getByRole("heading", { name: "예매가 완료되었습니다" })).toBeVisible();
+}
+
+async function pauseAndResumeSales(page: Page) {
+  await page.getByRole("button", { name: "판매 중단" }).click();
+  await page.getByRole("textbox", { name: "사유 (선택)" }).fill("음향 장비를 점검하고 있습니다");
+  await page.getByRole("dialog").getByRole("button", { name: "판매 중단" }).click();
+  await expect(page.getByText(/음향 장비를 점검하고 있습니다 · /)).toBeVisible();
+  await page.getByRole("button", { name: "판매 재개" }).click();
+  await expect(page.getByRole("button", { name: "판매 중단" })).toBeVisible();
+}
+
+async function renameEvent(page: Page, title: string) {
+  await page.getByRole("link", { name: "설정", exact: true }).click();
+  await expect(page.getByRole("textbox", { name: "장소" })).toBeDisabled();
+  await page.getByRole("textbox", { name: "제목" }).fill(title);
+  await page.getByRole("button", { name: "변경 저장" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "변경 사항을 예매자에게 알릴까요?" });
+  await expect(dialog).toContainText("예매자 1명에게");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "알리기" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
 }
 
 /** 맨 뒤 열은 관객이 아직 사지 않았다 */
