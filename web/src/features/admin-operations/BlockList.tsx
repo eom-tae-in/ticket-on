@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useIsSuperAdmin } from "@/shared/admin/useAdminAccount";
 import { QueryView } from "@/shared/layout/QueryView";
-import { formatDotDate } from "@/shared/lib/koreanTime";
+import { formatPastDate } from "@/shared/lib/koreanTime";
 import { organizerDossierPage } from "@/shared/navigation/adminPages";
 import { Badge, type BadgeTone } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
@@ -74,7 +74,7 @@ function BlockListView({ entries }: { entries: readonly Entry[] }) {
                 <Badge tone={TONES[entry.kind]}>{entry.kind}</Badge>
               </TableCell>
               <TableCell>{entry.contact}</TableCell>
-              <TableCell>{formatDotDate(entry.blockedOn)}</TableCell>
+              <TableCell>{formatPastDate(entry.blockedOn)}</TableCell>
               <TableCell align="end">
                 {/* 영구 정지한 주최자와 이용 정지로 막힌 번호는 여기서 풀지 않는다 */}
                 {entry.staff && superAdmin && (

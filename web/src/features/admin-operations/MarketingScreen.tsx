@@ -91,7 +91,7 @@ function MailForm({ overview: { recipients, sender } }: { overview: MarketingOve
             disabled={!written || recipients === 0 || test.pending}
             onConfirm={() => all.submit()}
           >
-            &lsquo;(광고) {mail.title}&rsquo;을 보냅니다. 보낸 뒤에는 멈추거나 고칠 수 없습니다.
+            제목은 &lsquo;(광고) {mail.title}&rsquo;입니다. 보낸 뒤에는 멈추거나 고칠 수 없습니다.
           </ConfirmedButton>
         </div>
       </Card>

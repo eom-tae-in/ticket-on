@@ -9,7 +9,7 @@ import { Card } from "@/shared/layout/Card";
 import { FactBox } from "@/shared/layout/FactBox";
 import { QueryView } from "@/shared/layout/QueryView";
 import { TwoColumns } from "@/shared/layout/TwoColumns";
-import { formatDotDate, formatDotPeriod } from "@/shared/lib/koreanTime";
+import { formatPastDate, formatPeriod } from "@/shared/lib/koreanTime";
 import { formatNumber, formatWon } from "@/shared/lib/money";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { ORGANIZERS } from "@/shared/navigation/adminPages";
@@ -62,8 +62,8 @@ function describe({ summary, type, approvedOn, closedOn, reports }: Dossier): st
     organizerStatusOf(summary).name,
     type && (type === "GROUP" ? "단체" : "개인"),
     summary.businessStatus === "BUSINESS" ? "사업자" : "비사업자",
-    approvedOn && `${formatDotDate(approvedOn)} 승인`,
-    closedOn && `${formatDotDate(closedOn)} 닫힘`,
+    approvedOn && `${formatPastDate(approvedOn)} 승인`,
+    closedOn && `${formatPastDate(closedOn)} 닫힘`,
     `진행 중 행사 ${formatNumber(summary.ongoingEvents)}`,
     `신고 ${formatNumber(reports)}건`,
   ]
@@ -86,7 +86,7 @@ function History({ dossier }: { dossier: Dossier }) {
               </Link>
             }
             badge={<Badge tone={role === "OWNER" ? "brand" : "neutral"}>{STAFF_ROLE_NAMES[role]}</Badge>}
-            detail={[email, `${formatDotDate(startedOn)} – ${endedOn ? formatDotDate(endedOn) : ""}`].filter(Boolean).join(" · ")}
+            detail={[email, `${formatPastDate(startedOn)} – ${endedOn ? formatPastDate(endedOn) : ""}`].filter(Boolean).join(" · ")}
           />
         ))}
       </Records>
@@ -96,7 +96,7 @@ function History({ dossier }: { dossier: Dossier }) {
             key={eventId}
             title={title}
             badge={<Badge tone={EVENT_STATUSES[status].tone}>{EVENT_STATUSES[status].name}</Badge>}
-            detail={firstDate && lastDate ? formatDotPeriod(firstDate, lastDate) : "날짜 미정"}
+            detail={firstDate && lastDate ? formatPeriod(firstDate, lastDate) : "날짜 미정"}
           />
         ))}
       </Records>
@@ -111,7 +111,7 @@ function History({ dossier }: { dossier: Dossier }) {
                 {cancellation.byAdmin && <Badge>관리자가 취소</Badge>}
               </>
             }
-            detail={`${formatDotDate(cancellation.occurredAt)} · ${cancellation.reason}`}
+            detail={`${formatPastDate(cancellation.occurredAt)} · ${cancellation.reason}`}
           />
         ))}
       </Records>
@@ -130,7 +130,7 @@ function History({ dossier }: { dossier: Dossier }) {
         ]
           .toSorted((left, right) => right.at.localeCompare(left.at))
           .map(({ at, title, note }) => (
-            <Record key={`${at}-${title}`} title={title} detail={[formatDotDate(at), note].filter(Boolean).join(" · ")} />
+            <Record key={`${at}-${title}`} title={title} detail={[formatPastDate(at), note].filter(Boolean).join(" · ")} />
           ))}
       </Records>
       <Records title="미수금" empty="미수금이 없습니다">
@@ -139,13 +139,13 @@ function History({ dossier }: { dossier: Dossier }) {
             key={receivableId}
             title={`${eventTitle} · ${formatWon(amount)}`}
             badge={<Badge tone={open ? "danger" : "neutral"}>{open ? "내지 않음" : "정리됨"}</Badge>}
-            detail={`${formatDotDate(arisenOn)} 발생`}
+            detail={`${formatPastDate(arisenOn)} 발생`}
           />
         ))}
       </Records>
       <Records title="운영진이 한 일" empty="기록이 없습니다">
         {operations.map(({ nickname, summary, operatedAt }) => (
-          <Record key={`${operatedAt}-${summary}`} title={summary} detail={`${formatDotDate(operatedAt)} · ${nickname}`} />
+          <Record key={`${operatedAt}-${summary}`} title={summary} detail={`${formatPastDate(operatedAt)} · ${nickname}`} />
         ))}
       </Records>
     </div>

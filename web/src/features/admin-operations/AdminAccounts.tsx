@@ -3,7 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { QueryView } from "@/shared/layout/QueryView";
-import { formatDotDate } from "@/shared/lib/koreanTime";
+import { formatPastDate } from "@/shared/lib/koreanTime";
 import { textOf } from "@/shared/lib/fieldValues";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
@@ -40,7 +40,7 @@ export function AdminAccounts() {
               <TableRow key={adminAccountId}>
                 <TableCell primary>{email}</TableCell>
                 <TableCell>{grade === "SUPER_ADMIN" ? <Badge tone="brand">최고 관리자</Badge> : <Badge>관리자</Badge>}</TableCell>
-                <TableCell>{formatDotDate(issuedAt)}</TableCell>
+                <TableCell>{formatPastDate(issuedAt)}</TableCell>
               </TableRow>
             ))}
           </Table>

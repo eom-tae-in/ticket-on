@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useIsSuperAdmin } from "@/shared/admin/useAdminAccount";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
-import { formatDotDate } from "@/shared/lib/koreanTime";
+import { formatPastDate } from "@/shared/lib/koreanTime";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
@@ -65,7 +65,7 @@ function CurrentSuspension({ suspension: { organizerId, organizerName, current }
   }
   return (
     <>
-      <Banner tone="warning" title={`${SUSPENSION_STAGES[stageIndexOf(current.stage)].name} · ${formatDotDate(current.suspendedAt)}부터`}>
+      <Banner tone="warning" title={`${SUSPENSION_STAGES[stageIndexOf(current.stage)].name} · ${formatPastDate(current.suspendedAt)}부터`}>
         사유: {current.reason}
       </Banner>
       <FormError error={formError} />
@@ -96,7 +96,7 @@ function StageChoice({ suspension }: { suspension: OrganizerSuspension }) {
 
   return (
     <>
-      <RadioGroup label={suspension.current ? "단계 올리기" : "정지하기"} stacked>
+      <RadioGroup label={suspension.current ? "조치 더하기" : "정지하기"} stacked>
         {SUSPENSION_STAGES.slice(lowest).map(({ stage, name, description }) => (
           <RadioField
             key={stage}
@@ -138,7 +138,7 @@ function PastSuspensions({ past }: Pick<OrganizerSuspension, "past">) {
       <ul className="flex flex-col gap-xs">
         {past.map(({ stage, reason, suspendedAt, endedAt }) => (
           <li key={suspendedAt} className="text-body-small text-text-secondary">
-            {SUSPENSION_STAGES[stageIndexOf(stage)].name} · {formatDotDate(suspendedAt)} – {endedAt && formatDotDate(endedAt)}
+            {SUSPENSION_STAGES[stageIndexOf(stage)].name} · {formatPastDate(suspendedAt)} – {endedAt && formatPastDate(endedAt)}
             <span className="block break-words">{reason}</span>
           </li>
         ))}

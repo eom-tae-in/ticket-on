@@ -5,7 +5,7 @@ import { SearchX } from "lucide-react";
 import Link from "next/link";
 import { Card } from "@/shared/layout/Card";
 import { FactBox } from "@/shared/layout/FactBox";
-import { formatDotDate } from "@/shared/lib/koreanTime";
+import { formatPastDate } from "@/shared/lib/koreanTime";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { organizerDossierPage } from "@/shared/navigation/adminPages";
 import { STAFF_ROLE_NAMES } from "@/shared/organizer/staffRole";
@@ -111,7 +111,7 @@ function StaffView({ staff, onReset }: { staff: FoundStaff; onReset: (keyword: s
                 <Badge tone={role === "OWNER" ? "brand" : "neutral"}>{STAFF_ROLE_NAMES[role]}</Badge>
               </TableCell>
               <TableCell>
-                {formatDotDate(startedOn)} – {endedOn && formatDotDate(endedOn)}
+                {formatPastDate(startedOn)} – {endedOn && formatPastDate(endedOn)}
               </TableCell>
             </TableRow>
           ))}

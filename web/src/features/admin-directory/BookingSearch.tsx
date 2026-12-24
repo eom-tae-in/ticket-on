@@ -190,16 +190,8 @@ function CancellationInquiryDialog({ bookingId, onClose }: RegisterDialogProps) 
       {(fieldErrors) => (
         <>
           <div className="grid grid-cols-2 items-start gap-md">
-            <TextField
-              size="medium"
-              type="date"
-              name="date"
-              label="문의한 날"
-              max={today}
-              defaultValue={today}
-              error={fieldErrors.inquiredAt}
-            />
-            <TextField size="medium" type="time" name="time" label="문의한 시각" required />
+            <TextField size="medium" type="date" name="date" label="문의한 날" max={today} defaultValue={today} />
+            <TextField size="medium" type="time" name="time" label="문의한 시각" error={fieldErrors.inquiredAt} />
           </div>
           <TextArea
             name="errorDescription"

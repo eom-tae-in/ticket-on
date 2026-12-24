@@ -5,6 +5,7 @@ import {
   formatFullDate,
   formatMonthDay,
   formatMonthDayWeekday,
+  formatPastDate,
   formatPeriod,
   formatRecentTime,
   formatTime,
@@ -40,6 +41,11 @@ describe("한국 시각 표시", () => {
     expect(formatPeriod("2026-03-10", "2026-03-10", "2026-03-09")).toBe("3.10");
     expect(formatPeriod("2025-12-05", "2025-12-14", "2026-03-09")).toBe("2025.12.5 – 12.14");
     expect(formatPeriod("2026-12-30", "2027-01-02", "2026-03-09")).toBe("12.30 – 2027.1.2");
+  });
+
+  it("지난 날짜는 올해가 아니면 연도를 붙인다", () => {
+    expect(formatPastDate("2026-01-05T10:00:00+09:00", "2026-03-09")).toBe("1.5");
+    expect(formatPastDate("2025-12-05", "2026-03-09")).toBe("2025.12.5");
   });
 
   it("오늘 일어난 일은 시각만 보인다", () => {

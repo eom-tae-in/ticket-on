@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Card } from "@/shared/layout/Card";
 import { FactBox } from "@/shared/layout/FactBox";
 import { textOf } from "@/shared/lib/fieldValues";
-import { formatDotDate } from "@/shared/lib/koreanTime";
+import { formatPastDate } from "@/shared/lib/koreanTime";
 import { formatNumber } from "@/shared/lib/money";
 import { useSubmit } from "@/shared/lib/useSubmit";
 import { Badge } from "@/shared/ui/Badge";
@@ -74,7 +74,7 @@ function UserCard({ user, onChanged }: { user: FoundAudience; onChanged: (email:
           </SummaryRow>
           <SummaryRow label="휴대폰">{phoneNumber}</SummaryRow>
           <SummaryRow label="가입">
-            {[formatDotDate(signedUpOn), ...linkedProviders.map((provider) => PROVIDERS[provider])].join(" · ")}
+            {[formatPastDate(signedUpOn), ...linkedProviders.map((provider) => PROVIDERS[provider])].join(" · ")}
           </SummaryRow>
           <SummaryRow label="최근 신고">지난 30일 {formatNumber(recentReports)}건</SummaryRow>
           <SummaryRow label="상태">
@@ -91,7 +91,7 @@ function UserCard({ user, onChanged }: { user: FoundAudience; onChanged: (email:
             <ul className="flex flex-col gap-xs">
               {suspensions.map(({ reason, suspendedAt, liftedAt }) => (
                 <li key={suspendedAt} className="text-body-small text-text-secondary">
-                  {formatDotDate(suspendedAt)} – {liftedAt && formatDotDate(liftedAt)}
+                  {formatPastDate(suspendedAt)} – {liftedAt && formatPastDate(liftedAt)}
                   <span className="block break-words">{reason}</span>
                 </li>
               ))}

@@ -7,7 +7,7 @@ import { useState } from "react";
 import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import { QueryView } from "@/shared/layout/QueryView";
 import { textOf } from "@/shared/lib/fieldValues";
-import { formatDotPeriod } from "@/shared/lib/koreanTime";
+import { formatPeriod } from "@/shared/lib/koreanTime";
 import { formatNumber } from "@/shared/lib/money";
 import { EVENT_CATEGORIES, eventPreviewPage, organizerDossierPage } from "@/shared/navigation/adminPages";
 import { Badge } from "@/shared/ui/Badge";
@@ -121,7 +121,7 @@ function EventRow({ event, onChangePage }: { event: AdminEventListItem; onChange
         </span>
       </TableCell>
       <TableCell>{VISIBILITIES[visibility]}</TableCell>
-      <TableCell>{firstDate && lastDate ? formatDotPeriod(firstDate, lastDate) : "미정"}</TableCell>
+      <TableCell>{firstDate && lastDate ? formatPeriod(firstDate, lastDate) : "미정"}</TableCell>
       <TableCell align="end">
         <RowMenu
           label={`${title} 메뉴`}
