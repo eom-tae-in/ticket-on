@@ -12,6 +12,7 @@ import com.ticketon.domain.booking.BookingErrorCode;
 import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.payment.PaymentHistory;
+import com.ticketon.domain.payment.PaymentHistoryCause;
 import com.ticketon.domain.payment.PaymentRefund;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.pricing.TicketCancellationKind;
@@ -62,9 +63,10 @@ class TicketCancellationWriter {
     /**
      * 예매 건 하나에서 취소한 것.
      *
-     * @param refunds 결제 업체에 요청할 환불 — 돈을 받은 결제마다 하나. 돌려줄 돈이 0원이면 비어 있다
+     * @param compensation 배상 합계 — 출연자가 바뀐 표만 있다
+     * @param refunds      결제 업체에 요청할 환불 — 돈을 받은 결제마다 하나. 돌려줄 돈이 0원이면 비어 있다
      */
-    record CancelledTickets(Booking booking, List<Ticket> tickets, Money refundAmount, List<PaymentRefund> refunds) {
+    record CancelledTickets(Booking booking, List<Ticket> tickets, Money refundAmount, Money compensation, List<PaymentRefund> refunds) {
     }
 
     /** 잠근 예매 건의 티켓 중 이번에 취소할 것. */
@@ -136,7 +138,7 @@ class TicketCancellationWriter {
         return selected.stream().map(booking -> settle(booking, reason, now)).toList();
     }
 
-    /** 쿠폰을 돌려주고 내역과 환불을 남긴다. 배상 지급은 출연자 변경(#103)에서 붙는다 — 그 전에는 배상이 붙은 티켓이 없다. */
+    /** 쿠폰을 돌려주고 내역과 환불을 남긴다. 출연자가 바뀐 표는 배상 한 줄을 더 남긴다(docs/08 "출연자 변경"). */
     private CancelledTickets settle(Selected selected, TicketCancellationReason reason, Instant now) {
         Booking booking = selected.payments().booking();
         long bookingId = booking.id().orElseThrow();
@@ -146,13 +148,25 @@ class TicketCancellationWriter {
             couponRepository.returnUse(bookingId, now);
         }
         if (refundAmount.isZero()) {
-            return new CancelledTickets(booking, tickets, refundAmount, List.of());
+            return new CancelledTickets(booking, tickets, refundAmount, Money.ZERO, List.of());
         }
         PaymentHistory history = paymentHistoryRepository.findByBooking(bookingId).orElseThrow();
         history.recordCancellationRefund(tickets, refundAmount, now);
+        Money compensation = compensate(history, selected.tickets(), reason, now);
         paymentHistoryRepository.appendNew(history);
         List<PaymentRefund> refunds = refundWriter.add(selected.payments(), selected.tickets().stream()
                 .map(ticket -> new TicketRefundAmount(ticket.ticket(), ticket.refund().refundAmount())).toList(), reason.label(), now);
-        return new CancelledTickets(booking, tickets, refundAmount, refunds);
+        return new CancelledTickets(booking, tickets, refundAmount, compensation, refunds);
+    }
+
+    private static Money compensate(PaymentHistory history, List<RefundableTicket> cancelled, TicketCancellationReason reason, Instant now) {
+        List<RefundableTicket> compensated = cancelled.stream().filter(ticket -> !ticket.refund().compensation().isZero()).toList();
+        if (compensated.isEmpty()) {
+            return Money.ZERO;
+        }
+        Money compensation = Money.sum(compensated.stream().map(ticket -> ticket.refund().compensation()).toList());
+        history.recordCompensation(PaymentHistoryCause.cancellation(reason), compensated.stream().map(RefundableTicket::ticket).toList(),
+                compensation, now);
+        return compensation;
     }
 }

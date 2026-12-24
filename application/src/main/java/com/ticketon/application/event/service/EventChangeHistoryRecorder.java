@@ -15,7 +15,7 @@ import java.util.Objects;
 import org.springframework.stereotype.Component;
 
 /**
- * 변경 이력 쌓기 — 행사를 고치는 흐름(위저드 1단계 저장, 포스터 올리기, 회차 출연)과 판매 시작의 첫 버전이 함께 쓴다. 무엇을 쌓는지는
+ * 변경 이력 쌓기 — 행사를 고치는 흐름(위저드 1단계 저장, 포스터 올리기, 회차 출연, 출연자 변경 알림)과 판매 시작의 첫 버전이 함께 쓴다. 무엇을 쌓는지는
  * {@link EventChangeHistory}가 정하고, 여기서는 바꾼 운영진(계정 + 그때의 닉네임)을 붙여 저장소에 쌓는다.
  * <p>
  * <b>운영자가 제목을 바꾸면 소유자에게 알린다</b>({@link EventChangeHistory#notifiesOwner}, {@link EventTitleChangedByOperatorNotice}) — 이력을
@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
  * 두었다({@link EventEditingLocks}) — 이력 줄이 그 계정을 가리켜도 새로 기다리지 않고, 주최자명 · 소유자 연락처는 잠그지 않고 읽는다.
  */
 @Component
-class EventChangeHistoryRecorder {
+public class EventChangeHistoryRecorder {
 
     private final EventChangeHistoryRepository historyRepository;
     private final StaffAccountRepository staffAccountRepository;
@@ -50,7 +50,7 @@ class EventChangeHistoryRecorder {
      * @param noticeSent 예매자에게 알렸는지. 알릴 수 있는 칸(제목 · 소개 · 포스터)에만 적힌다
      * @param changedAt  바꾼 순간 — 그 흐름의 지금 시각
      */
-    void record(StaffPermissionResult permission, long eventId, List<EventChangeHistoryVersion> versions, boolean noticeSent,
+    public void record(StaffPermissionResult permission, long eventId, List<EventChangeHistoryVersion> versions, boolean noticeSent,
             Instant changedAt) {
         Objects.requireNonNull(permission, "permission");
         Objects.requireNonNull(versions, "versions");

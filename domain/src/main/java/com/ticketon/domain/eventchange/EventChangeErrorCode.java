@@ -54,6 +54,12 @@ public enum EventChangeErrorCode implements ErrorCode {
     DELAY_ALREADY_HANDLED("이미 공연 지연을 처리한 회차입니다."),
 
     /** 행사가 끝난 지 30일이 지났다 — 대상을 정하는 입장 기록이 지워졌다. */
+    /** 회차형은 시작 전, 종일형은 그날 운영 종료 전까지 알린다(docs/04 "수정이 아닌 조치"). */
+    PERFORMER_CHANGE_CLOSED("이미 시작했거나 끝난 회차의 출연자 변경은 알릴 수 없습니다."),
+
+    /** 출연 칸이 있는 회차인데 바뀐 출연을 적지 않았다(docs/02 "출연 (선택)"). */
+    CHANGED_PERFORMERS_REQUIRED("이 회차의 출연 칸을 바뀐 내용으로 적어 주세요."),
+
     /** 지연 환급은 입장한 티켓에만 한다(docs/08 "공연 지연"). */
     NO_ENTERED_TICKET("이 회차에 입장한 티켓이 없어 환급할 대상이 없습니다."),
 

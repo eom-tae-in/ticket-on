@@ -49,6 +49,6 @@ class TicketCancellationApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".CancellableBookingResponse.required",
                         containsInAnyOrder("bookingId", "bookingNumber", "bookedAt", "choices")))
                 .andExpect(jsonPath(SCHEMAS + ".CancellationChoiceResponse.required",
-                        containsInAnyOrder("ticketId", "label", "byQuantity", "sessions", "tickets")));
+                        containsInAnyOrder("ticketId", "label", "byQuantity", "sessions", "tickets", "performerChanges")));
     }
 }

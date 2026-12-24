@@ -34,9 +34,10 @@ public record CancellationFormResult(String eventTitle, List<BookingChoices> boo
      * @param sessions       가리키는 회차
      * @param tickets        취소할 수 있는 티켓의 환불 — 금액이 높은 것부터. 취소할 수 없으면 비어 있다
      * @param refusalMessage 취소할 수 없는 까닭. 취소할 수 있으면 null
+     * @param performerChanges 이 표를 산 뒤 알린 출연자 변경 — 알린 순서대로. 있으면 공제가 없고 10%를 배상한다
      */
     public record Choice(long ticketId, String label, boolean byQuantity, List<TicketSessionResult> sessions, List<TicketRefundLine> tickets,
-            String refusalMessage) {
+            String refusalMessage, List<String> performerChanges) {
     }
 
     /**
