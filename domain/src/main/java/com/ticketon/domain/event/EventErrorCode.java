@@ -252,7 +252,13 @@ public enum EventErrorCode implements ErrorCode {
     /**
      * 자리를 잡고 결제로 가는 관객이 있는 행사를 지우려 했다. 선점은 몇 분 안에 끝나므로 기다리게 한다. 문구는 문서에 없다.
      */
-    EVENT_BEING_BOOKED("지금 예매 중인 관객이 있어 삭제할 수 없습니다. 잠시 뒤 다시 시도해 주세요.");
+    EVENT_BEING_BOOKED("지금 예매 중인 관객이 있어 삭제할 수 없습니다. 잠시 뒤 다시 시도해 주세요."),
+
+    /**
+     * 큰 변경(제목 · 포스터 · 소개 글 대폭 수정 · 팔린 좌석이 있는 블록 이름)을 예매자에게 알릴지 고르지 않고 저장하려 했다(docs/04 "예매자에게
+     * 알리기").
+     */
+    CHANGE_NOTICE_REQUIRED("변경 사항을 예매자에게 알릴지 골라 주세요.");
 
     private final String message;
 

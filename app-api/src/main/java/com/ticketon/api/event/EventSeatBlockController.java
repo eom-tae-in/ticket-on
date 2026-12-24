@@ -14,6 +14,7 @@ import com.ticketon.application.event.port.in.RenameSeatBlockUseCase;
 import com.ticketon.application.event.port.in.RotateSeatBlockUseCase;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -74,12 +76,18 @@ public class EventSeatBlockController {
     @Operation(summary = "블록 이름 변경", description = "블록 이름을 바꾸고 바꾼 뒤의 블록(좌석 포함)을 돌려준다. 판매 중에도 고치고 이미 팔린 표의 "
             + "표기도 따라 바뀐다 — 이력은 남기지 않는다. 좌석 id와 번호는 그대로다. 이름을 비우면 '블록 N'을 붙인다. 같은 이름이면 아무것도 바뀌지 "
             + "않는다(조작 기록 · 마지막 수정 시각도 그대로). " + NAME_RULES + " 이름이 바뀌는데 판매가 끝난 행사면 409 "
-            + "EDIT_LOCKED_AFTER_SALES_CLOSED. " + BLOCK_NOT_FOUND + " " + REJECTIONS + " 바뀌었으면 운영진 조작 기록에 남는다.")
+            + "EDIT_LOCKED_AFTER_SALES_CLOSED. 팔린 좌석이 있는 블록의 이름이 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다. "
+            + BLOCK_NOT_FOUND + " " + REJECTIONS + " 바뀌었으면 운영진 조작 기록에 남는다.")
+    @AsksChangeNotice
     @PutMapping("/{blockId}/name")
     public SeatBlockResponse rename(@CurrentStaff ActingStaff actingStaff,
             @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
-            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long blockId, @Valid @RequestBody RenameSeatBlockRequest request) {
-        return SeatBlockResponse.from(renameSeatBlockUseCase.rename(request.toCommand(actingStaff, eventId, blockId)));
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long blockId,
+            @Parameter(description = ChangeNoticeDecisionCode.DESCRIPTION)
+            @RequestParam(required = false) ChangeNoticeDecisionCode changeNotice,
+            @Valid @RequestBody RenameSeatBlockRequest request) {
+        return SeatBlockResponse.from(renameSeatBlockUseCase.rename(request.toCommand(actingStaff, eventId, blockId,
+                ChangeNoticeDecisionCode.toDomain(changeNotice))));
     }
 
     @Operation(summary = "블록 이동", description = "블록을 옮기고 옮긴 뒤의 블록(좌석 포함)을 돌려준다. 좌석은 블록 안의 자리 · 번호 그대로 함께 "

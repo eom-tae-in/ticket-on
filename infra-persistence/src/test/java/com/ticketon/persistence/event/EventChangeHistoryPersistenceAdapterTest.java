@@ -133,7 +133,7 @@ class EventChangeHistoryPersistenceAdapterTest {
                 new EventChangeHistoryVersion(EventChangeHistoryTarget.INTRODUCTION, null, null, "주연: 김배우"),
                 new EventChangeHistoryVersion(EventChangeHistoryTarget.POSTER, null, null, POSTER_KEY),
                 new EventChangeHistoryVersion(EventChangeHistoryTarget.SESSION_PERFORMERS, marchFourteenth, null, "주연: 김배우")),
-                junghoon, PUBLISHED_AT);
+                junghoon, false, PUBLISHED_AT);
     }
 
     private static EventChangeHistoryVersion title(String before, String after) {
@@ -153,8 +153,8 @@ class EventChangeHistoryPersistenceAdapterTest {
         void titleChangedTwiceHasThreeVersions() {
             publishBand();
 
-            adapter.add(band, List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연")), planner, FIRST_CHANGE);
-            adapter.add(band, List.of(title("○○밴드 앵콜공연", "○○밴드 앵콜공연 — 추가 회차")), junghoon, SECOND_CHANGE);
+            adapter.add(band, List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연")), planner, false, FIRST_CHANGE);
+            adapter.add(band, List.of(title("○○밴드 앵콜공연", "○○밴드 앵콜공연 — 추가 회차")), junghoon, false, SECOND_CHANGE);
 
             List<EventChangeHistoryEntry> titles = entriesOf(band, EventChangeHistoryTarget.TITLE);
             assertThat(titles).extracting(EventChangeHistoryEntry::previousContent, EventChangeHistoryEntry::newContent,
@@ -180,7 +180,7 @@ class EventChangeHistoryPersistenceAdapterTest {
         void closesOnlyThatTarget() {
             publishBand();
 
-            adapter.add(band, List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연")), planner, FIRST_CHANGE);
+            adapter.add(band, List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연")), planner, false, FIRST_CHANGE);
 
             assertThat(entriesOf(band, EventChangeHistoryTarget.INTRODUCTION)).singleElement()
                     .satisfies(entry -> assertThat(entry.validUntil()).isNull());
@@ -196,7 +196,7 @@ class EventChangeHistoryPersistenceAdapterTest {
             adapter.add(band, List.of(
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.SESSION_PERFORMERS, marchFourteenth, "주연: 김배우", "주연: 이배우"),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.SESSION_PERFORMERS, marchFifteenth, null, "주연: 김배우")),
-                    planner, FIRST_CHANGE);
+                    planner, false, FIRST_CHANGE);
 
             List<EventChangeHistoryEntry> performers = entriesOf(band, EventChangeHistoryTarget.SESSION_PERFORMERS);
             assertThat(performers).extracting(EventChangeHistoryEntry::sessionId, EventChangeHistoryEntry::sessionDate,
@@ -213,7 +213,7 @@ class EventChangeHistoryPersistenceAdapterTest {
             publishBand();
 
             adapter.add(band, List.of(new EventChangeHistoryVersion(EventChangeHistoryTarget.SESSION_PERFORMERS, marchFourteenth,
-                    "주연: 김배우", null)), planner, FIRST_CHANGE);
+                    "주연: 김배우", null)), planner, false, FIRST_CHANGE);
 
             assertThat(entriesOf(band, EventChangeHistoryTarget.SESSION_PERFORMERS)).last()
                     .satisfies(entry -> assertThat(entry.newContent()).isNull());
@@ -227,12 +227,12 @@ class EventChangeHistoryPersistenceAdapterTest {
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.VENUE_DETAILS, null, null, "지하 1층"),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.MAP_LINK, null, null, MAP_LINK),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.PUBLIC_CONTACT, null, null, PUBLIC_CONTACT)),
-                    junghoon, PUBLISHED_AT);
+                    junghoon, false, PUBLISHED_AT);
 
             adapter.add(band, List.of(
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.VENUE_DETAILS, null, "지하 1층", "지하 1층, 주차 불가"),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.MAP_LINK, null, MAP_LINK, null)),
-                    planner, FIRST_CHANGE);
+                    planner, false, FIRST_CHANGE);
 
             assertThat(entriesOf(band, EventChangeHistoryTarget.VENUE_DETAILS))
                     .extracting(EventChangeHistoryEntry::previousContent, EventChangeHistoryEntry::newContent,
@@ -256,7 +256,7 @@ class EventChangeHistoryPersistenceAdapterTest {
         @DisplayName("한 번에 같은 칸을 두 번 쌓지 않는다 — 아무것도 넣지 않고 막는다")
         void rejectsSameItemTwice() {
             assertThatIllegalArgumentException().isThrownBy(() -> adapter.add(band,
-                    List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연"), title("○○밴드 앵콜공연", "○○밴드 단독공연")), planner, FIRST_CHANGE));
+                    List.of(title("○○밴드 단독공연", "○○밴드 앵콜공연"), title("○○밴드 앵콜공연", "○○밴드 단독공연")), planner, false, FIRST_CHANGE));
 
             assertThat(adapter.existsByEventId(band)).isFalse();
         }
@@ -268,7 +268,7 @@ class EventChangeHistoryPersistenceAdapterTest {
             assertThat(adapter.existsByEventId(band)).isFalse();
             assertThat(adapter.findEventIdsWithHistory()).isEmpty();
 
-            adapter.add(encore, List.of(title(null, "○○밴드 앵콜공연")), junghoon, PUBLISHED_AT);
+            adapter.add(encore, List.of(title(null, "○○밴드 앵콜공연")), junghoon, false, PUBLISHED_AT);
             publishBand();
 
             assertThat(adapter.existsByEventId(band)).isTrue();
@@ -286,11 +286,11 @@ class EventChangeHistoryPersistenceAdapterTest {
         @DisplayName("그 행사의 이력만 모두 지우고 지운 버전을 쌓은 차례로 돌려준다 — 바꾸기 전 포스터 열쇠가 담긴다")
         void deletesOnlyThatEvent() {
             long encore = addEvent("○○밴드 앵콜공연");
-            adapter.add(encore, List.of(title(null, "○○밴드 앵콜공연")), junghoon, PUBLISHED_AT);
+            adapter.add(encore, List.of(title(null, "○○밴드 앵콜공연")), junghoon, false, PUBLISHED_AT);
             publishBand();
             String newPoster = "Nw7rS2tU9vW4xY6zA1bC3dE5fG8hJ0kL.png";
             adapter.add(band, List.of(new EventChangeHistoryVersion(EventChangeHistoryTarget.POSTER, null, POSTER_KEY, newPoster)),
-                    planner, FIRST_CHANGE);
+                    planner, false, FIRST_CHANGE);
 
             List<EventChangeHistoryVersion> deleted = adapter.deleteByEventId(band);
 
@@ -312,9 +312,9 @@ class EventChangeHistoryPersistenceAdapterTest {
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.VENUE_DETAILS, null, null, "지하 1층, 주차 불가"),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.MAP_LINK, null, null, MAP_LINK),
                     new EventChangeHistoryVersion(EventChangeHistoryTarget.PUBLIC_CONTACT, null, null, PUBLIC_CONTACT)),
-                    planner, FIRST_CHANGE);
+                    planner, false, FIRST_CHANGE);
             adapter.add(band, List.of(new EventChangeHistoryVersion(EventChangeHistoryTarget.PUBLIC_CONTACT, null, PUBLIC_CONTACT, null)),
-                    junghoon, SECOND_CHANGE);
+                    junghoon, false, SECOND_CHANGE);
 
             List<EventChangeHistoryVersion> deleted = adapter.deleteByEventId(band);
 

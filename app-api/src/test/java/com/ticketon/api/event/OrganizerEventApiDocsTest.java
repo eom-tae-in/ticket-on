@@ -136,7 +136,8 @@ class OrganizerEventApiDocsTest {
         String body = POSTER_PATH + ".post.requestBody.content['multipart/form-data'].schema";
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(POSTER_PATH + ".post.parameters[*].name", containsInAnyOrder("organizerId", "eventId")))
+                .andExpect(jsonPath(POSTER_PATH + ".post.parameters[*].name",
+                        containsInAnyOrder("organizerId", "eventId", "changeNotice")))
                 .andExpect(jsonPath(body + ".properties.poster.type").value("string"))
                 .andExpect(jsonPath(body + ".properties.poster.format").value("binary"))
                 .andExpect(jsonPath(body + ".required", containsInAnyOrder("poster")))

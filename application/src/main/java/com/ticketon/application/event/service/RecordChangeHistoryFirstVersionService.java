@@ -51,6 +51,6 @@ public class RecordChangeHistoryFirstVersionService implements RecordChangeHisto
         if (historyRepository.existsByEventId(eventId)) {
             throw new IllegalStateException("이미 변경 이력이 있는 행사입니다 — 첫 버전은 판매를 시작할 때 한 번 쌓습니다: 행사 " + eventId);
         }
-        recorder.record(command.permission(), eventId, firstVersions, command.publishedAt());
+        recorder.record(command.permission(), eventId, firstVersions, false, command.publishedAt());
     }
 }

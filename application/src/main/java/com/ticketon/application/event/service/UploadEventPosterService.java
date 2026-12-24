@@ -19,10 +19,12 @@ import com.ticketon.domain.event.EventChangeHistory;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
 import com.ticketon.domain.event.EventPoster;
 import com.ticketon.domain.event.EventPosterImage;
+import com.ticketon.domain.event.NoticeableChange;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -62,12 +64,14 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
     private final EventPosterStoragePort posterStorage;
     private final TokenGenerator tokenGenerator;
     private final EventChangeHistoryRecorder historyRecorder;
+    private final EventChangeNotices changeNotices;
     private final Clock clock;
 
     public UploadEventPosterService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
             OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
-            EventPosterStoragePort posterStorage, TokenGenerator tokenGenerator, EventChangeHistoryRecorder historyRecorder, Clock clock) {
+            EventPosterStoragePort posterStorage, TokenGenerator tokenGenerator, EventChangeHistoryRecorder historyRecorder,
+            EventChangeNotices changeNotices, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
@@ -77,6 +81,7 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
         this.posterStorage = posterStorage;
         this.tokenGenerator = tokenGenerator;
         this.historyRecorder = historyRecorder;
+        this.changeNotices = changeNotices;
         this.clock = clock;
     }
 
@@ -92,11 +97,14 @@ public class UploadEventPosterService implements UploadEventPosterUseCase {
         EventPoster newPoster = EventPoster.issue(tokenGenerator.urlSafe(EventPoster.TOKEN_LENGTH), image.format());
 
         Optional<EventPoster> previousPoster = event.changePoster(newPoster, now);
+        Optional<EventChangeHistoryVersion> posterVersion = EventChangeHistory.posterVersion(event, previousPoster);
+        List<NoticeableChange> changes = NoticeableChange.of(posterVersion.stream().toList());
+        List<Long> recipients = changeNotices.recipientsOf(command.eventId(), changes, command.changeNotice());
         posterStorage.store(newPoster, image);
         PosterFileCleanup.deleteOnRollback(posterStorage, newPoster);
         eventRepository.save(event);
-        Optional<EventChangeHistoryVersion> posterVersion = EventChangeHistory.posterVersion(event, previousPoster);
-        historyRecorder.record(permission, command.eventId(), posterVersion.stream().toList(), now);
+        historyRecorder.record(permission, command.eventId(), posterVersion.stream().toList(), !recipients.isEmpty(), now);
+        changeNotices.send(event, changes, recipients);
         recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT,
                 command.eventId(), OPERATION_SUMMARY, now));
         if (posterVersion.isEmpty()) {

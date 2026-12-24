@@ -5,6 +5,7 @@ import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIR
 import com.ticketon.application.event.port.in.RenameSeatBlockCommand;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import com.ticketon.domain.event.BlockName;
+import com.ticketon.domain.event.ChangeNoticeDecision;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 /**
@@ -20,7 +21,7 @@ public record RenameSeatBlockRequest(
         @BlockNameRule
         String name) {
 
-    RenameSeatBlockCommand toCommand(ActingStaff actingStaff, long eventId, long blockId) {
-        return new RenameSeatBlockCommand(actingStaff, eventId, blockId, BlockName.fromInput(name).orElse(null));
+    RenameSeatBlockCommand toCommand(ActingStaff actingStaff, long eventId, long blockId, ChangeNoticeDecision changeNotice) {
+        return new RenameSeatBlockCommand(actingStaff, eventId, blockId, BlockName.fromInput(name).orElse(null), changeNotice);
     }
 }

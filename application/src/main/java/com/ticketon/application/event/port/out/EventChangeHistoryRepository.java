@@ -2,6 +2,7 @@ package com.ticketon.application.event.port.out;
 
 import com.ticketon.domain.event.EventChangeAuthor;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
+import com.ticketon.domain.event.NoticeableChange;
 import java.time.Instant;
 import java.util.List;
 
@@ -23,15 +24,17 @@ public interface EventChangeHistoryRepository {
 
     /**
      * 새 버전들을 쌓는다 — 버전마다 그 칸(회차 출연은 그 회차)의 지금 버전이 있으면 유효 끝을 그 순간으로 닫고, 그 순간부터 유효한 새 버전을 넣는다.
-     * 통지 발송 여부는 '안 보냄'으로 넣는다(실제 값은 '예매자에게 알릴까요?' #110 · 출연자 변경 알림 #103이 채운다). 행사 줄을 FOR UPDATE로 잡은
+     * 통지 발송 여부는 알릴 수 있는 칸({@link NoticeableChange#recordsNotice})에만 적고 나머지는 '안 보냄'이다(회차 출연은 출연자 변경 알림
+     * #103이 채운다). 행사 줄을 FOR UPDATE로 잡은
      * 트랜잭션 안에서 부른다.
      *
      * @param versions  쌓을 버전 — 한 칸에 하나씩
      * @param author    바꾼 운영진(첫 버전은 판매를 시작한 운영진)
+     * @param noticeSent 이번 변경을 예매자에게 알렸는지
      * @param changedAt 바꾼 순간 — 새 버전의 유효 시작이자 지금 버전의 유효 끝
      * @throws IllegalArgumentException 같은 칸의 버전이 둘 이상이면
      */
-    void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, Instant changedAt);
+    void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, boolean noticeSent, Instant changedAt);
 
     /** 이력이 남아 있는 행사 id — 행사 id 차례. 잠그지 않고 읽으므로, 지우기 전에 {@link #lockEventForPurge}로 행사 줄을 잡고 다시 판단한다. */
     List<Long> findEventIdsWithHistory();

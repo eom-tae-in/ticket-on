@@ -7,6 +7,7 @@ import com.ticketon.application.event.port.out.EventChangeHistoryRepository;
 import com.ticketon.domain.event.EventChangeAuthor;
 import com.ticketon.domain.event.EventChangeHistoryTarget;
 import com.ticketon.domain.event.EventChangeHistoryVersion;
+import com.ticketon.domain.event.NoticeableChange;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -44,7 +45,8 @@ public class EventChangeHistoryPersistenceAdapter implements EventChangeHistoryR
     }
 
     @Override
-    public void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, Instant changedAt) {
+    public void add(long eventId, List<EventChangeHistoryVersion> versions, EventChangeAuthor author, boolean noticeSent,
+            Instant changedAt) {
         Objects.requireNonNull(versions, "versions");
         Objects.requireNonNull(author, "author");
         requireOnePerItem(eventId, versions);
@@ -64,7 +66,7 @@ public class EventChangeHistoryPersistenceAdapter implements EventChangeHistoryR
                     .set(EVENT_CHANGE_HISTORY.VALID_FROM, at)
                     .set(EVENT_CHANGE_HISTORY.CHANGED_BY_STAFF_ACCOUNT_ID, author.staffAccountId())
                     .set(EVENT_CHANGE_HISTORY.CHANGED_BY_NICKNAME, author.nickname().value())
-                    .set(EVENT_CHANGE_HISTORY.NOTICE_SENT, false)
+                    .set(EVENT_CHANGE_HISTORY.NOTICE_SENT, noticeSent && NoticeableChange.recordsNotice(version.target()))
                     .execute();
         }
     }

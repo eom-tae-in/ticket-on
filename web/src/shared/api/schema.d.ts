@@ -442,7 +442,7 @@ export interface paths {
         get?: never;
         /**
          * 블록 이름 변경
-         * @description 블록 이름을 바꾸고 바꾼 뒤의 블록(좌석 포함)을 돌려준다. 판매 중에도 고치고 이미 팔린 표의 표기도 따라 바뀐다 — 이력은 남기지 않는다. 좌석 id와 번호는 그대로다. 이름을 비우면 '블록 N'을 붙인다. 같은 이름이면 아무것도 바뀌지 않는다(조작 기록 · 마지막 수정 시각도 그대로). 너무 긴 이름(20자)은 400, 같은 행사의 다른 블록 이름이면 409 BLOCK_NAME_ALREADY_TAKEN, 구역 이름이면 409 BLOCK_NAME_TAKEN_BY_ZONE. 이름이 바뀌는데 판매가 끝난 행사면 409 EDIT_LOCKED_AFTER_SALES_CLOSED. 도면에 없는(지운) 블록이면 404 BLOCK_NOT_FOUND. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 바뀌었으면 운영진 조작 기록에 남는다.
+         * @description 블록 이름을 바꾸고 바꾼 뒤의 블록(좌석 포함)을 돌려준다. 판매 중에도 고치고 이미 팔린 표의 표기도 따라 바뀐다 — 이력은 남기지 않는다. 좌석 id와 번호는 그대로다. 이름을 비우면 '블록 N'을 붙인다. 같은 이름이면 아무것도 바뀌지 않는다(조작 기록 · 마지막 수정 시각도 그대로). 너무 긴 이름(20자)은 400, 같은 행사의 다른 블록 이름이면 409 BLOCK_NAME_ALREADY_TAKEN, 구역 이름이면 409 BLOCK_NAME_TAKEN_BY_ZONE. 이름이 바뀌는데 판매가 끝난 행사면 409 EDIT_LOCKED_AFTER_SALES_CLOSED. 팔린 좌석이 있는 블록의 이름이 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다. 도면에 없는(지운) 블록이면 404 BLOCK_NOT_FOUND. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 바뀌었으면 운영진 조작 기록에 남는다.
          */
         put: operations["rename_2"];
         post?: never;
@@ -482,7 +482,7 @@ export interface paths {
         get?: never;
         /**
          * 1단계 저장 (기본 정보)
-         * @description 단계를 넘길 때마다 부르는 자동 임시저장. 보낸 칸으로 기본 정보를 바꾸고 위저드 값을 돌려준다. 지금과 같은 값이면 아무것도 바뀌지 않는다(조작 기록 · 마지막 수정 시각도 그대로). 두 사람이 거의 동시에 저장하면 차례로 처리된다. 운영진 누구나 저장한다. 입력 오류(400)와 카테고리 오류(409)는 행사 만들기와 같다. 바뀐 항목을 지금 상태에서 고칠 수 없으면 409(예매가 열린 뒤 장소 VENUE_CHANGE_NEEDS_ADMIN_APPROVAL, 유형 EDIT_LOCKED_AFTER_BOOKING_OPENED 등 — 카테고리 · 상세 안내 · 지도 링크 · 공개용 연락처는 예매가 열린 뒤에도 바꾼다). 막히면 아무것도 바뀌지 않는다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 바뀌었으면 운영진 조작 기록에 남는다.
+         * @description 단계를 넘길 때마다 부르는 자동 임시저장. 보낸 칸으로 기본 정보를 바꾸고 위저드 값을 돌려준다. 지금과 같은 값이면 아무것도 바뀌지 않는다(조작 기록 · 마지막 수정 시각도 그대로). 두 사람이 거의 동시에 저장하면 차례로 처리된다. 운영진 누구나 저장한다. 입력 오류(400)와 카테고리 오류(409)는 행사 만들기와 같다. 바뀐 항목을 지금 상태에서 고칠 수 없으면 409(예매가 열린 뒤 장소 VENUE_CHANGE_NEEDS_ADMIN_APPROVAL, 유형 EDIT_LOCKED_AFTER_BOOKING_OPENED 등 — 카테고리 · 상세 안내 · 지도 링크 · 공개용 연락처는 예매가 열린 뒤에도 바꾼다). 막히면 아무것도 바뀌지 않는다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 예매자가 있는 행사의 제목이나 소개 글(바뀐 글자 20자 초과)이 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다. 바뀌었으면 운영진 조작 기록에 남는다.
          */
         put: operations["saveBasicInformation"];
         post?: never;
@@ -1027,7 +1027,7 @@ export interface paths {
         put?: never;
         /**
          * 1단계 포스터 올리기
-         * @description 화면의 크롭 도구로 3:4 세로로 자른 포스터를 multipart/form-data의 poster 칸으로 올리고 위저드 값을 돌려준다(posterUrl에 공개 주소). 처음 올리기와 바꾸기가 같고, 바꾸기 전 포스터의 파일은 지워진다. 파일 이름은 쓰지 않고 추측할 수 없는 열쇠로 저장한다. 운영진 누구나 올린다. 빈 파일 · 용량 상한(정책값) 초과 · PNG · JPEG가 아닌 파일(올린 쪽이 적은 형식과 실제 파일 내용을 함께 본다) · 3:4 세로가 아닌 그림(허용 오차 정책값)은 400(fieldErrors의 poster 칸에 까닭), poster 칸이 없으면 400, 파일 올리기 요청의 바깥 울타리를 넘으면 400 INVALID_INPUT. 판매가 끝난 행사는 409 EDIT_LOCKED_AFTER_SALES_CLOSED, 지난 행사는 409 EDIT_LOCKED_FOR_PAST_EVENT. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 운영진 조작 기록에 남고, 마지막 수정 시각이 바뀐다.
+         * @description 화면의 크롭 도구로 3:4 세로로 자른 포스터를 multipart/form-data의 poster 칸으로 올리고 위저드 값을 돌려준다(posterUrl에 공개 주소). 처음 올리기와 바꾸기가 같고, 바꾸기 전 포스터의 파일은 지워진다. 파일 이름은 쓰지 않고 추측할 수 없는 열쇠로 저장한다. 운영진 누구나 올린다. 빈 파일 · 용량 상한(정책값) 초과 · PNG · JPEG가 아닌 파일(올린 쪽이 적은 형식과 실제 파일 내용을 함께 본다) · 3:4 세로가 아닌 그림(허용 오차 정책값)은 400(fieldErrors의 poster 칸에 까닭), poster 칸이 없으면 400, 파일 올리기 요청의 바깥 울타리를 넘으면 400 INVALID_INPUT. 판매가 끝난 행사는 409 EDIT_LOCKED_AFTER_SALES_CLOSED, 지난 행사는 409 EDIT_LOCKED_FOR_PAST_EVENT. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 예매자가 있는 행사의 포스터가 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다. 운영진 조작 기록에 남고, 마지막 수정 시각이 바뀐다.
          */
         post: operations["uploadPoster"];
         delete?: never;
@@ -4481,6 +4481,38 @@ export interface components {
              * @example 1층
              */
             name?: string | null;
+        };
+        /** @description 변경 하나의 비교 */
+        ChangeNoticeComparison: {
+            /**
+             * @description 무엇이 바뀌는지
+             * @enum {string}
+             */
+            target: "TITLE" | "INTRODUCTION" | "POSTER" | "BLOCK_NAME";
+            /** @description 바꾸기 전. 포스터는 공개 주소 */
+            before: string;
+            /** @description 바꾼 뒤. 포스터는 아직 저장하지 않아 null */
+            after: string | null;
+        };
+        /** @description 예매자에게 알릴지 골라야 저장된다(code는 CHANGE_NOTICE_REQUIRED). 창에 보일 비교와 예매자 수를 담는다. */
+        ChangeNoticeRequiredResponse: {
+            /**
+             * @description CHANGE_NOTICE_REQUIRED
+             * @example CHANGE_NOTICE_REQUIRED
+             */
+            code: string;
+            /** @description 사용자에게 보여 줄 문구 */
+            message: string;
+            /** @description 언제나 빈 배열 */
+            fieldErrors: components["schemas"]["FieldError"][];
+            /** @description 바뀌는 것마다 한 줄 */
+            changes: components["schemas"]["ChangeNoticeComparison"][];
+            /**
+             * Format: int32
+             * @description 알리면 받는 예매자 수
+             * @example 312
+             */
+            audienceCount: number;
         };
         /** @description 블록 회전 (위저드 3단계 배치도 에디터) */
         RotateSeatBlockRequest: {
@@ -11465,7 +11497,10 @@ export interface operations {
     };
     rename_2: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 예매자에게 알릴지 고른 답. 처음에는 보내지 않는다. 409 CHANGE_NOTICE_REQUIRED를 받으면 창에서 고른 답을 더해 같은 요청을 다시 보낸다. */
+                changeNotice?: "NOTIFY" | "DO_NOT_NOTIFY";
+            };
             header?: never;
             path: {
                 eventId: number;
@@ -11526,13 +11561,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description 예매자에게 알릴지 골라야 하거나(CHANGE_NOTICE_REQUIRED) 지금 바꿀 수 없다 */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["ChangeNoticeRequiredResponse"] | components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal Server Error */
@@ -11631,7 +11666,10 @@ export interface operations {
     };
     saveBasicInformation: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 예매자에게 알릴지 고른 답. 처음에는 보내지 않는다. 409 CHANGE_NOTICE_REQUIRED를 받으면 창에서 고른 답을 더해 같은 요청을 다시 보낸다. */
+                changeNotice?: "NOTIFY" | "DO_NOT_NOTIFY";
+            };
             header?: never;
             path: {
                 eventId: number;
@@ -11691,13 +11729,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description 예매자에게 알릴지 골라야 하거나(CHANGE_NOTICE_REQUIRED) 지금 바꿀 수 없다 */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["ChangeNoticeRequiredResponse"] | components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal Server Error */
@@ -14154,7 +14192,10 @@ export interface operations {
     };
     uploadPoster: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 예매자에게 알릴지 고른 답. 처음에는 보내지 않는다. 409 CHANGE_NOTICE_REQUIRED를 받으면 창에서 고른 답을 더해 같은 요청을 다시 보낸다. */
+                changeNotice?: "NOTIFY" | "DO_NOT_NOTIFY";
+            };
             header?: never;
             path: {
                 eventId: number;
@@ -14220,13 +14261,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Conflict */
+            /** @description 예매자에게 알릴지 골라야 하거나(CHANGE_NOTICE_REQUIRED) 지금 바꿀 수 없다 */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
+                    "application/json": components["schemas"]["ChangeNoticeRequiredResponse"] | components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Internal Server Error */

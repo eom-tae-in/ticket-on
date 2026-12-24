@@ -5,9 +5,10 @@ import com.ticketon.application.organizer.port.in.ActingStaff;
 import com.ticketon.application.organizer.service.CheckStaffPermissionService;
 import com.ticketon.application.organizer.service.RecordStaffOperationService;
 import com.ticketon.common.FixedTokenGenerator;
-import com.ticketon.common.TokenGenerator;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.common.MutableClock;
+import com.ticketon.common.TokenGenerator;
+import com.ticketon.common.WebAddress;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.event.Event;
@@ -122,6 +123,9 @@ final class EventWizardScene {
                 items.publicContact());
     }
 
+    /** 예매자와 팔린 블록 — 처음에는 없다. */
+    final FakeEventAudience audience = new FakeEventAudience();
+
     CreateEventService createEventService() {
         return new CreateEventService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
                 organizerRepository, eventRepository, categoryRepository, posterStorage, tokenGenerator, clock);
@@ -137,7 +141,11 @@ final class EventWizardScene {
     SaveEventBasicInformationService saveEventBasicInformationService() {
         return new SaveEventBasicInformationService(checkStaffPermissionService, recordStaffOperationService,
                 staffAccountRepository, organizerRepository, eventRepository, scheduleRepository, categoryRepository,
-                posterStorage, historyRecorder(), clock);
+                posterStorage, historyRecorder(), changeNotices(), clock);
+    }
+
+    EventChangeNotices changeNotices() {
+        return new EventChangeNotices(audience, posterStorage, sendNotificationUseCase, WebAddress.of("https://ticket-on.example"));
     }
 
     /** 변경 이력 쌓기 — 바꾼 운영진의 닉네임은 계정 저장소에서, 주최자명은 주최자 저장소에서 읽고 알림은 모아 둔다. */
@@ -162,7 +170,8 @@ final class EventWizardScene {
     /** 포스터 열쇠는 넘긴 생성기로 붙인다 — 행사 공개 주소의 생성기와 따로 둔다. */
     UploadEventPosterService uploadEventPosterService(TokenGenerator posterTokenGenerator) {
         return new UploadEventPosterService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, scheduleRepository, posterStorage, posterTokenGenerator, historyRecorder(), clock);
+                organizerRepository, eventRepository, scheduleRepository, posterStorage, posterTokenGenerator, historyRecorder(),
+                changeNotices(), clock);
     }
 
     /** 일정 편집 유스케이스들이 함께 쓰는 차례 — 권한 · 잠금 · 저장 · 알림 · 조작 기록. */
@@ -246,7 +255,7 @@ final class EventWizardScene {
 
     RenameSeatBlockService renameSeatBlockService() {
         return new RenameSeatBlockService(checkStaffPermissionService, recordStaffOperationService, staffAccountRepository,
-                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, clock);
+                organizerRepository, eventRepository, scheduleRepository, floorPlanRepository, audience, changeNotices(), clock);
     }
 
     MoveSeatBlockService moveSeatBlockService() {

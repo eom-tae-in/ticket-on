@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -92,13 +93,18 @@ public class OrganizerEventController {
             + "처리된다. 운영진 누구나 저장한다. 입력 오류(400)와 카테고리 오류(409)는 행사 만들기와 같다. 바뀐 항목을 지금 상태에서 고칠 수 없으면 "
             + "409(예매가 열린 뒤 장소 VENUE_CHANGE_NEEDS_ADMIN_APPROVAL, 유형 EDIT_LOCKED_AFTER_BOOKING_OPENED 등 — 카테고리 · 상세 안내 · "
             + "지도 링크 · 공개용 연락처는 예매가 열린 뒤에도 바꾼다). 막히면 아무것도 바뀌지 않는다. " + REJECTIONS + " " + EVENT_NOT_FOUND
+            + " 예매자가 있는 행사의 제목이나 소개 글(바뀐 글자 20자 초과)이 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다."
             + " 바뀌었으면 운영진 조작 기록에 남는다.")
+    @AsksChangeNotice
     @PutMapping("/{eventId}/basic-information")
     public EventWizardResponse saveBasicInformation(@CurrentStaff ActingStaff actingStaff,
             @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @Parameter(description = ChangeNoticeDecisionCode.DESCRIPTION)
+            @RequestParam(required = false) ChangeNoticeDecisionCode changeNotice,
             @Valid @RequestBody EventBasicInformationRequest request) {
         return EventWizardResponse.from(saveEventBasicInformationUseCase.save(
-                new SaveEventBasicInformationCommand(actingStaff, eventId, request.toItems())));
+                new SaveEventBasicInformationCommand(actingStaff, eventId, request.toItems(),
+                        ChangeNoticeDecisionCode.toDomain(changeNotice))));
     }
 
     @Operation(summary = "1단계 포스터 올리기", description = "화면의 크롭 도구로 3:4 세로로 자른 포스터를 multipart/form-data의 poster 칸으로 "
@@ -107,14 +113,19 @@ public class OrganizerEventController {
             + "쪽이 적은 형식과 실제 파일 내용을 함께 본다) · 3:4 세로가 아닌 그림(허용 오차 정책값)은 400(fieldErrors의 poster 칸에 까닭), "
             + "poster 칸이 없으면 400, 파일 올리기 요청의 바깥 울타리를 넘으면 400 INVALID_INPUT. 판매가 끝난 행사는 409 "
             + "EDIT_LOCKED_AFTER_SALES_CLOSED, 지난 행사는 409 EDIT_LOCKED_FOR_PAST_EVENT. " + REJECTIONS + " " + EVENT_NOT_FOUND
+            + " 예매자가 있는 행사의 포스터가 바뀌는데 결정이 없으면 409 CHANGE_NOTICE_REQUIRED — 저장하지 않고 비교와 예매자 수를 준다."
             + " 운영진 조작 기록에 남고, 마지막 수정 시각이 바뀐다.")
+    @AsksChangeNotice
     @PostMapping(path = "/{eventId}/poster", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public EventWizardResponse uploadPoster(@CurrentStaff ActingStaff actingStaff,
             @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @Parameter(description = ChangeNoticeDecisionCode.DESCRIPTION)
+            @RequestParam(required = false) ChangeNoticeDecisionCode changeNotice,
             @Parameter(description = "포스터 그림 — 3:4 세로 PNG 또는 JPEG") @RequestPart("poster") @EventPosterFile MultipartFile poster)
             throws IOException {
         EventPosterImage image = EventPosterImage.of(poster.getContentType(), poster.getBytes());
-        return EventWizardResponse.from(uploadEventPosterUseCase.upload(new UploadEventPosterCommand(actingStaff, eventId, image)));
+        return EventWizardResponse.from(uploadEventPosterUseCase.upload(new UploadEventPosterCommand(actingStaff, eventId, image,
+                ChangeNoticeDecisionCode.toDomain(changeNotice))));
     }
 
     @Operation(summary = "5단계 저장 (공개 수준 · 예매 설정 · 취소 규정)", description = "단계를 넘길 때마다 부르는 자동 임시저장. 5단계는 전부 처음 "
