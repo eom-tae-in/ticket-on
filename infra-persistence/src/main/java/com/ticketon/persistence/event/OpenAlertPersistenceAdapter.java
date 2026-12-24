@@ -3,13 +3,9 @@ package com.ticketon.persistence.event;
 import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.EVENT_OPEN_ALERT;
-import static com.ticketon.persistence.jooq.Tables.EVENT_PAGE_TAKEDOWN;
-import static org.jooq.impl.DSL.exists;
 import static org.jooq.impl.DSL.field;
 import static org.jooq.impl.DSL.min;
-import static org.jooq.impl.DSL.not;
 import static org.jooq.impl.DSL.select;
-import static org.jooq.impl.DSL.selectOne;
 
 import com.ticketon.application.event.port.out.OpenAlertRepository;
 import com.ticketon.application.event.query.DueOpenAlert;
@@ -35,11 +31,9 @@ public class OpenAlertPersistenceAdapter implements OpenAlertRepository {
     private static final Condition PENDING = EVENT_OPEN_ALERT.SENT_AT.isNull();
 
     /** 관리자가 페이지를 내려 둔 행사는 링크가 열리지 않으므로 다시 올린 뒤에 알린다. */
-    private static final Condition PAGE_TAKEN_DOWN = exists(selectOne().from(EVENT_PAGE_TAKEDOWN)
-            .where(EVENT_PAGE_TAKEDOWN.EVENT_ID.eq(EVENT.ID)).and(EVENT_PAGE_TAKEDOWN.RESTORED_AT.isNull()));
     private static final Condition DUE = PENDING.and(EVENT.DELETED_AT.isNotNull()
             .or(EVENT.STATUS.eq(EventStatus.CANCELLED.name()))
-            .or(EVENT.STATUS.eq(EventStatus.ON_SALE.name()).and(not(PAGE_TAKEN_DOWN))));
+            .or(EVENT.STATUS.eq(EventStatus.ON_SALE.name()).and(EventPageConditions.PAGE_NOT_TAKEN_DOWN)));
 
     private final DSLContext dsl;
 

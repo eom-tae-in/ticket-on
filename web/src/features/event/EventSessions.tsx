@@ -5,7 +5,7 @@ import { classNames } from "@/shared/lib/classNames";
 import { formatMonthDayWeekday } from "@/shared/lib/koreanTime";
 import { formatSessionTime } from "@/shared/lib/sessionTime";
 import { Button } from "@/shared/ui/Button";
-import { EventSection } from "./EventSection";
+import { PageSection } from "@/shared/layout/PageSection";
 import type { PublicEvent } from "@/shared/event/loadEvent";
 
 type Session = PublicEvent["sessions"][number];
@@ -20,7 +20,7 @@ export function EventSessions({ sessions, awaitingOpen, unit }: { sessions: Sess
   const hasPerformers = sessions.some((session) => session.performers);
 
   return (
-    <EventSection title="회차" caption={hasPerformers ? "캐스팅을 보고 고르세요" : undefined}>
+    <PageSection title="회차" caption={hasPerformers ? "캐스팅을 보고 고르세요" : undefined}>
       <ul>
         {(collapsed ? sessions.slice(0, COLLAPSED_COUNT) : sessions).map((session) => {
           const state = stateOf(session, awaitingOpen, unit);
@@ -42,7 +42,7 @@ export function EventSessions({ sessions, awaitingOpen, unit }: { sessions: Sess
           전체 {sessions.length}회차 보기
         </Button>
       )}
-    </EventSection>
+    </PageSection>
   );
 }
 
