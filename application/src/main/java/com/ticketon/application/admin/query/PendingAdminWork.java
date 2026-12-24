@@ -16,7 +16,7 @@ import java.util.Objects;
  *                   닉네임, 소유자 이전 신청이면 "주최자명 · 신청한 사람" 닉네임, 주최자명 변경이면 "바꾸기 전 이름 → 바꾼 이름", 정산 계좌 ·
  *                   사업자 정보 변경 확인이면 "주최자명 · 정산 계좌 변경"처럼 주최자명과 종류 — 값은 싣지 않는다)
  * @param receivedAt 접수 일시
- * @param relatedDates 기한을 정하는 날짜 — QR 재발행은 티켓의 관람일, 불가항력 확인은 행사가 끝난 날. 나머지는 비어 있다
+ * @param relatedDates 기한을 정하는 날짜 — QR 재발행은 티켓의 관람일, 불가항력 확인은 행사가 끝난 날, 수정 요청은 주최자가 아직 고치지 않았을 때의 기한. 나머지는 비어 있다
  */
 public record PendingAdminWork(AdminWorkKind kind, long targetId, String title, Instant receivedAt,
         List<LocalDate> relatedDates) {

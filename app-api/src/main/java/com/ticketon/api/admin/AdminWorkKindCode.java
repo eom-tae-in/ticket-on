@@ -32,7 +32,13 @@ public enum AdminWorkKindCode {
     FORCE_MAJEURE_REVIEW(AdminWorkKind.FORCE_MAJEURE_REVIEW),
 
     /** 연기 · 장소 변경 승인 — 대상 id는 신청 id다. 승인 화면에서 승인 · 반려하면 목록에서 빠진다. */
-    EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST);
+    EVENT_CHANGE_REQUEST(AdminWorkKind.EVENT_CHANGE_REQUEST),
+
+    /** 신고 — 대상 id는 행사 id다. 행사에 조치하거나 결과를 정하면 목록에서 빠진다. */
+    EVENT_REPORT(AdminWorkKind.EVENT_REPORT),
+
+    /** 수정 요청 — 대상 id는 수정 요청 id다. 주최자가 [수정 완료]를 눌렀거나 기한이 지난 것이다. */
+    EVENT_CORRECTION(AdminWorkKind.EVENT_CORRECTION);
 
     private final AdminWorkKind kind;
 

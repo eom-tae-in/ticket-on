@@ -3,9 +3,11 @@ package com.ticketon.application.admin.service;
 import com.ticketon.application.admin.port.in.AdminWorkQueueResult;
 import com.ticketon.application.admin.port.in.GetAdminWorkQueueUseCase;
 import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
+import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.common.KoreanTime;
+import com.ticketon.domain.event.EventReportDeadline;
 import com.ticketon.domain.eventchange.EventChangeDeadline;
 import com.ticketon.domain.eventchange.ForceMajeureReviewDeadline;
 import com.ticketon.domain.organizer.OrganizerReviewDeadline;
@@ -26,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
  *   <li>QR 재발행 — 다음 관람일이 다가왔는지({@link QrReissueDeadline}).</li>
  *   <li>불가항력 확인 — 그 행사의 정산 목표일이 다가왔는지({@link ForceMajeureReviewDeadline}).</li>
  *   <li>연기 · 장소 변경 승인 — 바뀌는 회차의 지금 날짜가 다가왔는지({@link EventChangeDeadline}).</li>
+ *   <li>신고 — 다음 관람일이 다가왔는지({@link EventReportDeadline}).</li>
+ *   <li>수정 요청 — 기한이 지났는데 고치지 않은 것.</li>
  * </ul>
  * 종류를 더하는 이슈는 강조 기준도 여기 함께 더한다. 오늘은 한국 날짜로 본다.
  */
@@ -48,8 +52,14 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
     public AdminWorkQueueResult getWorkQueue() {
         LocalDate today = KoreanTime.toDate(clock.instant());
         return new AdminWorkQueueResult(workQueueQueryPort.pendingWork().stream()
+                .filter(work -> isAwaitingAdmin(work, today))
                 .map(work -> toItem(work, today))
                 .toList());
+    }
+
+    /** 주최자가 고치기를 기다리는 수정 요청은 기한이 지나야 관리자의 일이다. */
+    private static boolean isAwaitingAdmin(PendingAdminWork work, LocalDate today) {
+        return work.kind() != AdminWorkKind.EVENT_CORRECTION || work.relatedDates().stream().allMatch(today::isAfter);
     }
 
     private AdminWorkQueueResult.Item toItem(PendingAdminWork work, LocalDate today) {
@@ -70,6 +80,11 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
             case EVENT_CHANGE_REQUEST -> EventChangeDeadline.of(work.relatedDates(), today)
                     .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
                     .orElseGet(() -> item(work, null, false));
+            case EVENT_REPORT -> EventReportDeadline.of(work.relatedDates(), today)
+                    .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
+                    .orElseGet(() -> item(work, null, false));
+            case EVENT_CORRECTION -> work.relatedDates().isEmpty() ? item(work, null, false)
+                    : item(work, work.relatedDates().getFirst(), true);
         };
     }
 
