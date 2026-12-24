@@ -44,6 +44,7 @@ public class DecideEventChangeService implements DecideEventChangeUseCase {
     private final EventScheduleSaver scheduleSaver;
     private final EventChangeHistoryRecorder historyRecorder;
     private final AffectedTickets affectedTickets;
+    private final FloorPlanReplacement floorPlanReplacement;
     private final ChangeNoticeSender noticeSender;
     private final ScheduleChangeNotices notices;
     private final AfterCommitExecution afterCommitExecution;
@@ -52,7 +53,8 @@ public class DecideEventChangeService implements DecideEventChangeUseCase {
 
     DecideEventChangeService(EventChangeRequestRepository requestRepository, EventRepository eventRepository,
             EventScheduleRepository scheduleRepository, OrganizerRepository organizerRepository, EventScheduleSaver scheduleSaver,
-            EventChangeHistoryRecorder historyRecorder, AffectedTickets affectedTickets, ChangeNoticeSender noticeSender, ScheduleChangeNotices notices,
+            EventChangeHistoryRecorder historyRecorder, AffectedTickets affectedTickets, FloorPlanReplacement floorPlanReplacement,
+            ChangeNoticeSender noticeSender, ScheduleChangeNotices notices,
             AfterCommitExecution afterCommitExecution, SendNotificationUseCase sendNotificationUseCase, Clock clock) {
         this.requestRepository = requestRepository;
         this.eventRepository = eventRepository;
@@ -61,6 +63,7 @@ public class DecideEventChangeService implements DecideEventChangeUseCase {
         this.scheduleSaver = scheduleSaver;
         this.historyRecorder = historyRecorder;
         this.affectedTickets = affectedTickets;
+        this.floorPlanReplacement = floorPlanReplacement;
         this.noticeSender = noticeSender;
         this.notices = notices;
         this.afterCommitExecution = afterCommitExecution;
@@ -88,7 +91,8 @@ public class DecideEventChangeService implements DecideEventChangeUseCase {
         return new EventChangeReviewResult(requestId, request.kind(),
                 organizerRepository.findById(event.organizerId()).orElseThrow().name().value(), event.basicInformation().title().value(),
                 request.venueMove().orElse(null), request.sessionMoves().values(), request.reason().value(), request.requestedAt(),
-                affectedTickets.read(sessionIds).ticketCount(), affectedTickets.countInvitationTickets(sessionIds), request.status(),
+                affectedTickets.read(sessionIds).ticketCount(), affectedTickets.countInvitationTickets(sessionIds),
+                request.newFloorPlan().isPresent(), floorPlanReplacement.reassignmentOf(request, schedule), request.status(),
                 request.closedAt().orElse(null), request.rejectionReason().map(RejectionReason::text).orElse(null));
     }
 
@@ -123,8 +127,9 @@ public class DecideEventChangeService implements DecideEventChangeUseCase {
         historyRecorder.recordBy(request.requesterStaffAccountId(), event, EventChangeHistory.basicInformationVersions(event, informationBefore),
                 now);
         Affected affected = affectedTickets.exemptForChange(event.id().orElseThrow(), sessionIds, request.kind().exemptionCause(), now);
+        Map<Long, String> movedSeats = request.newFloorPlan().map(plan -> floorPlanReplacement.apply(request, plan, schedule, now)).orElse(Map.of());
 
-        noticeSender.start(affected, notices.approved(event, saved.schedule(), saved.movedBefore(), request));
+        noticeSender.start(affected, notices.approved(event, saved.schedule(), saved.movedBefore(), request, movedSeats));
         afterCommitExecution.run("변경 승인 알림 · 신청 " + requestId, () -> AfterCommitExecution.forEach("변경 승인 알림",
                 List.of(notices.approvedToOrganizer(event, request, affected)), sendNotificationUseCase::send));
         return locked.result();

@@ -8,6 +8,7 @@ import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.eventchange.port.in.AnnouncePerformerChangeUseCase;
 import com.ticketon.application.eventchange.port.in.CancelEventUseCase;
 import com.ticketon.application.eventchange.port.in.CancelSessionUseCase;
+import com.ticketon.application.eventchange.port.in.DrawNewFloorPlanUseCase;
 import com.ticketon.application.eventchange.port.in.EventChangeRequestsUseCase;
 import com.ticketon.application.eventchange.port.in.HandlePerformanceDelayUseCase;
 import com.ticketon.application.eventchange.port.in.InterruptPerformanceUseCase;
@@ -57,6 +58,9 @@ class EventCancellationApiDocsTest {
 
     @MockitoBean
     private RequestVenueChangeUseCase requestVenueChangeUseCase;
+
+    @MockitoBean
+    private DrawNewFloorPlanUseCase drawNewFloorPlanUseCase;
 
     @MockitoBean
     private EventChangeRequestsUseCase eventChangeRequestsUseCase;

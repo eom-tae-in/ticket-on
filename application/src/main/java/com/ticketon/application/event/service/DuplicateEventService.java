@@ -119,7 +119,7 @@ public class DuplicateEventService implements DuplicateEventUseCase {
         Event copy = eventRepository.add(duplicated);
         long copyId = copy.id().orElseThrow();
         originalSchedule.ifPresent(schedule -> scheduleRepository.save(schedule.copyModeFor(copyId), now));
-        copyFloorPlan(originalFloorPlan, copyId, now);
+        FloorPlanCopy.save(floorPlanRepository, originalFloorPlan, copyId, now);
         entranceRepository.save(originalEntrances.copyFor(copyId), now);
         recordStaffOperationUseCase.record(new RecordStaffOperationCommand(permission, StaffOperationTargetKind.EVENT, copyId,
                 operationSummary(original.basicInformation().title()), now));
@@ -138,12 +138,5 @@ public class DuplicateEventService implements DuplicateEventUseCase {
     private void storePosterFile(EventPoster copiedPoster, EventPosterImage image) {
         posterStorage.store(copiedPoster, image);
         PosterFileCleanup.deleteOnRollback(posterStorage, copiedPoster);
-    }
-
-    /** 구역 · 무대 위치를 복사해 저장하고(구역 id를 받는다), 그 도면에 블록 · 좌석을 복사해 다시 저장한다. */
-    private void copyFloorPlan(FloorPlan originalFloorPlan, long copyId, Instant now) {
-        FloorPlan copiedFloorPlan = floorPlanRepository.save(originalFloorPlan.copyZonesFor(copyId), now);
-        copiedFloorPlan.copyBlocksFrom(originalFloorPlan);
-        floorPlanRepository.save(copiedFloorPlan, now);
     }
 }

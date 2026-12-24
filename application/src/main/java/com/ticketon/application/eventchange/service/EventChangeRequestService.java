@@ -12,6 +12,7 @@ import com.ticketon.application.eventchange.port.in.RequestVenueChangeUseCase;
 import com.ticketon.application.eventchange.port.in.VenueChangeFormResult;
 import com.ticketon.application.eventchange.port.in.VenueChangeFormResult.MovingSession;
 import com.ticketon.application.eventchange.port.out.EventChangeRequestRepository;
+import com.ticketon.application.eventchange.port.out.FloorPlanDraftRepository;
 import com.ticketon.application.eventchange.service.EventChangeEditing.Target;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import com.ticketon.domain.error.NotFoundException;
@@ -23,6 +24,7 @@ import com.ticketon.domain.eventchange.ChangeReason;
 import com.ticketon.domain.eventchange.EventChangeErrorCode;
 import com.ticketon.domain.eventchange.EventChangeRequest;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
+import com.ticketon.domain.eventchange.NewFloorPlan;
 import com.ticketon.domain.eventchange.SessionMove;
 import com.ticketon.domain.eventchange.SessionMove.DateAndTime;
 import com.ticketon.domain.eventchange.SessionMoves;
@@ -30,6 +32,7 @@ import com.ticketon.domain.eventchange.VenueMove;
 import com.ticketon.domain.organizer.StaffAction;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -44,13 +47,18 @@ public class EventChangeRequestService implements RequestPostponementUseCase, Re
     private final AffectedTickets affectedTickets;
     private final EventTicketHistoryPort eventTicketHistoryPort;
     private final EventChangeRequestRepository requestRepository;
+    private final FloorPlanDraftRepository draftRepository;
+    private final FloorPlanReplacement floorPlanReplacement;
 
     EventChangeRequestService(EventChangeEditing editing, AffectedTickets affectedTickets,
-            EventTicketHistoryPort eventTicketHistoryPort, EventChangeRequestRepository requestRepository) {
+            EventTicketHistoryPort eventTicketHistoryPort, EventChangeRequestRepository requestRepository,
+            FloorPlanDraftRepository draftRepository, FloorPlanReplacement floorPlanReplacement) {
         this.editing = editing;
         this.affectedTickets = affectedTickets;
         this.eventTicketHistoryPort = eventTicketHistoryPort;
         this.requestRepository = requestRepository;
+        this.draftRepository = draftRepository;
+        this.floorPlanReplacement = floorPlanReplacement;
     }
 
     @Override
@@ -68,7 +76,7 @@ public class EventChangeRequestService implements RequestPostponementUseCase, Re
     public long request(RequestPostponementCommand command) {
         Target target = editing.lock(command.actingStaff(), command.eventId(), StaffAction.REQUEST_POSTPONEMENT);
         SessionMove move = SessionMove.plan(target.schedule(), command.sessionId(), command.newTime(), target.now());
-        return submit(target, null, new SessionMoves(List.of(move)), command.reason());
+        return submit(target, null, new SessionMoves(List.of(move)), null, command.reason());
     }
 
     @Override
@@ -97,7 +105,15 @@ public class EventChangeRequestService implements RequestPostponementUseCase, Re
         VenueMove venueMove = new VenueMove(target.event().basicInformation().venue(), command.venue(), command.venueDetails(), command.mapLink());
         SessionMoves moves = new SessionMoves(command.newTimes().entrySet().stream()
                 .map(entry -> SessionMove.plan(target.schedule(), entry.getKey(), entry.getValue(), target.now())).toList());
-        return submit(target, venueMove, moves, command.reason());
+        return submit(target, venueMove, moves, command.newFloorPlan() ? newFloorPlanOf(target, command.seatOfTicket()) : null, command.reason());
+    }
+
+    /** 고치던 초안과 재배정 안 전체 — 주최자가 조정하지 않은 자리도 신청할 때의 안으로 남긴다. */
+    private NewFloorPlan newFloorPlanOf(Target target, Map<Long, Long> chosen) {
+        long draftEventId = draftRepository.findOpenDraft(target.eventId()).orElseThrow(
+                () -> new RuleViolationException(EventChangeErrorCode.NEW_FLOOR_PLAN_REQUIRED, "행사 " + target.eventId()));
+        return new NewFloorPlan(draftEventId, floorPlanReplacement.propose(target.schedule(), draftEventId, chosen).plan()
+                .requireEnoughSeats().requireKept(chosen).seatOfTicket());
     }
 
     /** 예매가 열리기 전이고 초대권도 없으면 승인 없이 바로 고친다. */
@@ -106,10 +122,10 @@ public class EventChangeRequestService implements RequestPostponementUseCase, Re
                 || eventTicketHistoryPort.hasLiveInvitation(target.eventId());
     }
 
-    private long submit(Target target, VenueMove venueMove, SessionMoves moves, ChangeReason reason) {
+    private long submit(Target target, VenueMove venueMove, SessionMoves moves, NewFloorPlan newFloorPlan, ChangeReason reason) {
         String summary = EventChangeText.changeOf(venueMove, moves);
-        EventChangeRequest request = requestRepository.add(EventChangeRequest.submit(target.event(), target.schedule(), venueMove, moves, reason,
-                target.permission().staffAccountId(), requestRepository.findPending(target.eventId()), target.now()));
+        EventChangeRequest request = requestRepository.add(EventChangeRequest.submit(target.event(), target.schedule(), venueMove, moves,
+                newFloorPlan, reason, target.permission().staffAccountId(), requestRepository.findPending(target.eventId()), target.now()));
         editing.record(target, summary + " 신청");
         return request.id().orElseThrow();
     }

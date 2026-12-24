@@ -12,6 +12,8 @@ import java.util.Objects;
  */
 public record TicketParentNumber(String value) {
 
+    private static final int SHOWN_LENGTH = 4;
+
     public TicketParentNumber {
         Objects.requireNonNull(value, "value");
         if (value.isBlank()) {
@@ -20,6 +22,11 @@ public record TicketParentNumber(String value) {
         if (!value.equals(value.strip())) {
             throw new IllegalArgumentException("부모 번호의 앞뒤에 공백이 있습니다: '" + value + "'");
         }
+    }
+
+    /** 화면에 보이는 뒷자리 — "...0091". */
+    public String shown() {
+        return "..." + value.substring(Math.max(0, value.length() - SHOWN_LENGTH));
     }
 
     public static TicketParentNumber of(String value) {

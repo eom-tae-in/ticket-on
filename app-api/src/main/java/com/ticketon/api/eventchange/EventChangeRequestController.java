@@ -1,6 +1,7 @@
 package com.ticketon.api.eventchange;
 
 import com.ticketon.api.security.CurrentStaff;
+import com.ticketon.application.eventchange.port.in.DrawNewFloorPlanUseCase;
 import com.ticketon.application.eventchange.port.in.EventChangeRequestsUseCase;
 import com.ticketon.application.eventchange.port.in.EventSessionQuery;
 import com.ticketon.application.eventchange.port.in.RequestPostponementUseCase;
@@ -35,12 +36,15 @@ public class EventChangeRequestController {
 
     private final RequestPostponementUseCase requestPostponementUseCase;
     private final RequestVenueChangeUseCase requestVenueChangeUseCase;
+    private final DrawNewFloorPlanUseCase drawNewFloorPlanUseCase;
     private final EventChangeRequestsUseCase eventChangeRequestsUseCase;
 
     public EventChangeRequestController(RequestPostponementUseCase requestPostponementUseCase,
-            RequestVenueChangeUseCase requestVenueChangeUseCase, EventChangeRequestsUseCase eventChangeRequestsUseCase) {
+            RequestVenueChangeUseCase requestVenueChangeUseCase, DrawNewFloorPlanUseCase drawNewFloorPlanUseCase,
+            EventChangeRequestsUseCase eventChangeRequestsUseCase) {
         this.requestPostponementUseCase = requestPostponementUseCase;
         this.requestVenueChangeUseCase = requestVenueChangeUseCase;
+        this.drawNewFloorPlanUseCase = drawNewFloorPlanUseCase;
         this.eventChangeRequestsUseCase = eventChangeRequestsUseCase;
     }
 
@@ -69,11 +73,28 @@ public class EventChangeRequestController {
 
     @Operation(summary = "장소 변경 신청", description = "아직 끝나지 않은 회차가 모두 옮겨 간다. 일시도 바뀌면 함께 보낸다. 예매가 열리기 전이고 초대권이 없으면 승인이 필요 "
             + "없어 409 VENUE_CHANGE_NEEDS_NO_APPROVAL, 지금 장소와 같으면 409 VENUE_SAME_AS_CURRENT, 남은 회차가 없으면 409 NO_SESSION_TO_CHANGE."
+            + " 배치도 다르면(newFloorPlan) 초안이 없을 때 409 NEW_FLOOR_PLAN_REQUIRED, 구역이 다르면 409 NEW_FLOOR_PLAN_ZONES_DIFFER, 자리가 모자라면 409 "
+            + "NEW_FLOOR_PLAN_SHORT_OF_SEATS, 조정한 자리를 쓸 수 없으면 409 REASSIGNED_SEAT_NOT_USABLE."
             + MOVE_REJECTIONS + NOT_FOUND)
     @PostMapping("/venue-change")
     public EventChangeRequestedResponse requestVenueChange(@CurrentStaff ActingStaff actingStaff,
             @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId, @Valid @RequestBody RequestVenueChangeRequest request) {
         return new EventChangeRequestedResponse(requestVenueChangeUseCase.request(request.toCommand(actingStaff, eventId)));
+    }
+
+    @Operation(summary = "새 배치도 그리기 시작", description = "좌석 배치가 다른 곳으로 옮길 때 지금 배치도를 복사한 초안을 만든다. 고치던 초안이 있으면 그것을 돌려준다. 초안은 행사 "
+            + "만들기의 배치도 API로 고치고 행사 목록에는 보이지 않는다. 첫 회차가 시작했으면 409 FLOOR_PLAN_CHANGE_CLOSED." + NOT_FOUND)
+    @PostMapping("/venue-change/floor-plan")
+    public FloorPlanDraftResponse startFloorPlan(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId) {
+        return new FloorPlanDraftResponse(drawNewFloorPlanUseCase.start(actingStaff, eventId));
+    }
+
+    @Operation(summary = "새 배치도와 재배정 안", description = "같은 구역에서 일행은 붙여서, 원래 앞자리였던 사람부터 새 앞자리에 앉힌 안." + NOT_FOUND)
+    @GetMapping("/venue-change/floor-plan")
+    public NewFloorPlanResponse previewFloorPlan(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId) {
+        return NewFloorPlanResponse.from(drawNewFloorPlanUseCase.preview(actingStaff, eventId));
     }
 
     @Operation(summary = "승인을 기다리는 신청", description = "예매 현황의 안내에 쓴다." + NOT_FOUND)

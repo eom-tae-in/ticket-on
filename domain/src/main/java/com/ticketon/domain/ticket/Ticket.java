@@ -66,7 +66,7 @@ public final class Ticket {
     private final int sequence;
     private List<TicketSession> sessions;
     private final long zoneId;
-    private final Long seatId;
+    private Long seatId;
     private final TicketPrice price;
     private Money partiallyRefundedAmount;
     private final Set<DeductionExemptionCause> deductionExemptionCauses;
@@ -199,6 +199,21 @@ public final class Ticket {
         }
         requireNotCancelled();
         cancellation = new TicketCancellation(now, reason);
+    }
+
+    /**
+     * 새 도면의 좌석으로 옮긴다 — 티켓이 가리키는 좌석이 바뀌는 유일한 경우다(docs/07 "예외는 하나입니다"). QR 열쇠와 번호는 그대로다.
+     *
+     * @throws IllegalStateException 좌석이 없는 티켓이거나 취소된 티켓이면
+     */
+    public void moveToSeat(long newSeatId) {
+        if (seatId == null || isCancelled()) {
+            throw new IllegalStateException("옮길 좌석이 없는 티켓입니다: " + id);
+        }
+        if (newSeatId < 1) {
+            throw new IllegalArgumentException("좌석 id는 1 이상이어야 합니다: " + newSeatId);
+        }
+        seatId = newSeatId;
     }
 
     /**

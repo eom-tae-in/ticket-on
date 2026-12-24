@@ -54,6 +54,14 @@ public final class SeatStock {
         return new SeatStock(sessionId, seatId, SeatSaleStatus.AVAILABLE, null, null, false);
     }
 
+    /** 표가 걸린 재고를 새 좌석으로 옮긴 것 — 도면을 통째로 바꿀 때 쓴다. */
+    SeatStock movedTo(long newSeatId) {
+        if (ticketId == null) {
+            throw new IllegalStateException("표가 걸리지 않은 좌석 재고는 옮기지 않습니다: 회차 " + sessionId + ", 좌석 " + seatId);
+        }
+        return new SeatStock(sessionId, newSeatId, status, null, ticketId, invitedOnExcludedSeat);
+    }
+
     /**
      * 저장소에서 읽은 값으로 재고를 되살린다.
      *

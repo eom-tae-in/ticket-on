@@ -6,6 +6,7 @@ import com.ticketon.domain.event.FloorPlan;
 import com.ticketon.domain.event.ZoneCapacity;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -211,6 +212,30 @@ public final class EventInventory {
         List<SeatStock> added = new ArrayList<>();
         sessions.values().forEach(session -> added.addAll(session.addSeats(seatIds)));
         return added;
+    }
+
+    /**
+     * 도면을 통째로 바꾼 뒤의 좌석 재고. 표가 걸린 재고는 새 좌석으로 옮기고 나머지 좌석은 빈자리다 — 판매 제외는 옮기지 않고, 관객이 고르던 자리는
+     * 풀린다(docs/04 "배치가 다르면").
+     *
+     * @param newSeatIds       새 도면의 모든 좌석
+     * @param newSeatOfTickets 티켓마다 옮겨 갈 좌석
+     * @throws IllegalStateException 옮겨 갈 좌석이 없는 티켓이 재고에 걸려 있으면
+     */
+    public List<SeatStock> replaceSeats(Collection<Long> newSeatIds, Map<Long, Long> newSeatOfTickets) {
+        List<SeatStock> replaced = new ArrayList<>();
+        for (SessionInventory session : sessions()) {
+            Map<Long, SeatStock> taken = new HashMap<>();
+            session.seats().stream().filter(stock -> stock.ticketId().isPresent()).forEach(stock -> {
+                Long newSeatId = newSeatOfTickets.get(stock.ticketId().getAsLong());
+                if (newSeatId == null || taken.put(newSeatId, stock.movedTo(newSeatId)) != null) {
+                    throw new IllegalStateException("옮겨 갈 좌석이 없거나 겹치는 티켓입니다: " + stock.ticketId().getAsLong());
+                }
+            });
+            newSeatIds.forEach(seatId -> replaced.add(taken.containsKey(seatId) ? taken.get(seatId)
+                    : SeatStock.available(session.sessionId(), seatId)));
+        }
+        return replaced;
     }
 
     /**

@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 /** 장소 변경 신청 — 일시도 함께 바뀌면 한 번에 보낸다. */
@@ -47,6 +48,13 @@ public record RequestVenueChangeRequest(
         @Valid
         List<@NotNull MovedSession> sessions,
 
+        @Schema(description = "좌석 배치도 다른지 (선택). 참이면 고치던 새 배치도를 함께 신청한다", requiredMode = NOT_REQUIRED, nullable = true)
+        Boolean newFloorPlan,
+
+        @Schema(description = "조정한 자리 (선택). 넣지 않은 티켓은 재배정 안대로 앉힌다", requiredMode = NOT_REQUIRED, nullable = true)
+        @Valid
+        List<@NotNull ChosenSeat> seats,
+
         @Schema(description = "사유 — 승인되면 예매자에게 그대로 전달된다. 200자까지", example = "출연 배우의 부상으로 공연을 한 주 미룹니다.", requiredMode = REQUIRED)
         @FilledText(message = "사유를 입력해 주세요.")
         @ChangeReasonRule
@@ -55,15 +63,33 @@ public record RequestVenueChangeRequest(
     @Schema(hidden = true)
     @AssertTrue(message = "같은 회차를 두 번 보냈습니다.")
     boolean isEachSessionOnce() {
-        return sessions == null || sessions.stream().filter(session -> session != null).map(MovedSession::sessionId).distinct().count()
-                == sessions.stream().filter(session -> session != null).count();
+        return sessions == null || sessions.stream().filter(Objects::nonNull).map(MovedSession::sessionId).distinct().count()
+                == sessions.stream().filter(Objects::nonNull).count();
+    }
+
+    @Schema(hidden = true)
+    @AssertTrue(message = "같은 티켓을 두 번 보냈습니다.")
+    boolean isEachTicketOnce() {
+        return seats == null || seats.stream().filter(Objects::nonNull).map(ChosenSeat::ticketId).distinct().count()
+                == seats.stream().filter(Objects::nonNull).count();
     }
 
     RequestVenueChangeCommand toCommand(ActingStaff actingStaff, long eventId) {
         return new RequestVenueChangeCommand(actingStaff, eventId, new Venue(venueName, venueAddress), venueDetails,
                 mapLink == null || mapLink.isBlank() ? null : ExternalLink.of(mapLink),
                 sessions == null ? Map.of() : sessions.stream().collect(Collectors.toMap(MovedSession::sessionId, MovedSession::time)),
+                Boolean.TRUE.equals(newFloorPlan),
+                seats == null ? Map.of() : seats.stream().collect(Collectors.toMap(ChosenSeat::ticketId, ChosenSeat::seatId)),
                 new ChangeReason(reason));
+    }
+
+    /** 조정한 자리. */
+    @Schema(description = "조정한 자리")
+    public record ChosenSeat(
+            @Schema(description = "티켓 id", example = "301", requiredMode = REQUIRED)
+            long ticketId,
+            @Schema(description = "새 배치도의 좌석 id", example = "9001", requiredMode = REQUIRED)
+            long seatId) {
     }
 
     /** 일시도 바꾸는 회차. */

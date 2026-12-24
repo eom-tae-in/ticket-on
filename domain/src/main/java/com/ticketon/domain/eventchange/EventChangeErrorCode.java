@@ -86,6 +86,12 @@ public enum EventChangeErrorCode implements ErrorCode {
     CHANGE_REQUEST_NOT_FOUND("변경 신청을 찾을 수 없습니다."),
 
     /** 이미 승인 · 반려 · 취소했다. */
+    FLOOR_PLAN_CHANGE_CLOSED("첫 회차가 시작된 뒤에는 좌석 배치를 바꿀 수 없습니다. 배치가 다른 곳으로 옮겨야 하면 남은 회차를 취소하고 새 행사로 열어 주세요."),
+    NEW_FLOOR_PLAN_REQUIRED("새 장소의 좌석 배치도를 먼저 그려 주세요."),
+    NEW_FLOOR_PLAN_ZONES_DIFFER("새 배치도의 구역은 이름, 가격, 정원이 지금과 같아야 합니다."),
+    NEW_FLOOR_PLAN_SHORT_OF_SEATS("새 배치도에 자리가 모자란 구역이 있습니다. 구역을 다시 나누거나 회차를 취소해 주세요."),
+    REASSIGNED_SEAT_NOT_USABLE("고른 좌석 가운데 쓸 수 없는 자리가 있습니다. 새로 고친 뒤 다시 정해 주세요."),
+    NEW_FLOOR_PLAN_EDITED("신청한 뒤에 배치도가 바뀌었습니다. 반려하고 다시 신청받아 주세요."),
     CHANGE_REQUEST_ALREADY_CLOSED("이미 처리했거나 취소한 신청입니다.");
 
     private final String message;

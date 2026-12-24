@@ -79,6 +79,7 @@ public class DraftEventIdleNoticePersistenceAdapter implements DraftEventIdleNot
     /** 활동 중인 주최자의 지우지 않은 작성 중 행사. */
     private static Condition isNoticeTarget() {
         return EVENT.STATUS.eq(EventStatus.DRAFT.name())
+                .and(EVENT.PLAN_DRAFT_OF.isNull())
                 .and(EVENT.DELETED_AT.isNull())
                 .and(ORGANIZER.STATUS.eq(OrganizerStatus.ACTIVE.name()));
     }

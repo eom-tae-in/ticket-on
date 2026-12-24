@@ -3,6 +3,7 @@ package com.ticketon.domain.event;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -14,6 +15,7 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.LongUnaryOperator;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 /**
  * 도면 — 극장이 어떻게 생겼는가(docs/02 "두 개의 축", docs/14 "1층 — 도면"). 구역({@link Zone}), 블록({@link SeatBlock})과 그 안의 좌석
@@ -72,6 +74,8 @@ public final class FloorPlan {
     private final List<Zone> zones;
     private final List<SeatBlock> blocks;
     private CanvasPoint stagePosition;
+    /** 도면을 통째로 바꾸기 전의 좌석 — 취소된 표와 옛 자리의 표기에만 쓴다. */
+    private final Map<Long, RetiredSeat> retiredSeats = new HashMap<>();
 
     private FloorPlan(long eventId, List<Zone> zones, List<SeatBlock> blocks, CanvasPoint stagePosition) {
         if (eventId < 1) {
@@ -104,6 +108,53 @@ public final class FloorPlan {
             block.seats().forEach(seat -> requireSaved(seat.id().isPresent(), "좌석"));
         });
         return new FloorPlan(eventId, zones, blocks, stagePosition);
+    }
+
+    /**
+     * 도면을 통째로 바꾸기 전에 있던 좌석(docs/04 "배치가 다르면"). 고를 수 없게 꺼진 좌석으로 읽힌다.
+     *
+     * @param label 그때의 좌석 표기
+     */
+    public record RetiredSeat(Seat seat, SeatLabel label) {
+
+        public RetiredSeat {
+            Objects.requireNonNull(label, "label");
+            if (seat.isActive()) {
+                throw new IllegalArgumentException("없어진 좌석은 꺼져 있어야 합니다: " + label.value());
+            }
+        }
+    }
+
+    /** 저장소에서 읽은 도면에 바꾸기 전 좌석을 붙인다. */
+    public FloorPlan withRetiredSeats(Collection<RetiredSeat> seats) {
+        seats.forEach(retired -> retiredSeats.put(retired.seat().id().orElseThrow(), retired));
+        return this;
+    }
+
+    /** 구역의 이름 · 종류 · 가격 · 정원이 모두 같은지 — 색은 달라도 된다. 좌석을 옮겨도 산 사람의 구역과 가격은 그대로여야 한다. */
+    public boolean hasSameZonesAs(FloorPlan other) {
+        return zoneTermsOf(this).equals(zoneTermsOf(other));
+    }
+
+    private static Set<List<Object>> zoneTermsOf(FloorPlan floorPlan) {
+        return floorPlan.zones.stream().map(zone -> List.<Object>of(zone.name(), zone.kind(), zone.basePrice(), zone.capacity()))
+                .collect(Collectors.toSet());
+    }
+
+    /**
+     * 블록과 좌석을 새로 그린 도면의 것으로 모두 바꾼다 — 배치가 다른 곳으로 옮길 때만 쓴다(docs/02 "도면을 통째로 바꾸는 경우는 하나뿐입니다"). 구역은 이
+     * 도면의 것을 그대로 쓴다.
+     *
+     * @param drawn 새로 그린 도면 — 이 행사에서 복사해 고친 것
+     * @throws IllegalArgumentException 구역이 다르면 — 먼저 {@link #hasSameZonesAs}로 본다
+     */
+    public void replaceBlocksWith(FloorPlan drawn) {
+        if (!hasSameZonesAs(drawn)) {
+            throw new IllegalArgumentException("구역이 다른 도면으로 바꿀 수 없습니다: 행사 " + eventId);
+        }
+        blocks.clear();
+        copyBlocksFrom(drawn);
+        stagePosition = drawn.stagePosition;
     }
 
     /**
@@ -540,6 +591,9 @@ public final class FloorPlan {
      * @throws NotFoundException 도면에 없는 좌석이면({@link EventErrorCode#SEAT_NOT_FOUND})
      */
     public SeatLabel labelOf(long seatId) {
+        if (retiredSeats.containsKey(seatId)) {
+            return retiredSeats.get(seatId).label();
+        }
         Seat seat = seat(seatId);
         SeatBlock block = blocks.stream().filter(candidate -> candidate.contains(seat)).findFirst().orElseThrow();
         return SeatLabel.of(block.name(), seat.number(), blocks.size());
@@ -588,6 +642,7 @@ public final class FloorPlan {
         return blocks.stream()
                 .flatMap(block -> block.findSeat(seatId).stream())
                 .findFirst()
+                .or(() -> Optional.ofNullable(retiredSeats.get(seatId)).map(RetiredSeat::seat))
                 .orElseThrow(() -> new NotFoundException(EventErrorCode.SEAT_NOT_FOUND, "행사 " + eventId + ", 좌석 " + seatId));
     }
 
