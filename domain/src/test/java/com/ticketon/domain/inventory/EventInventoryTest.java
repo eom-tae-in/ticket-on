@@ -324,19 +324,6 @@ class EventInventoryTest {
             assertRejected(() -> inventory.requireSeatsChangeable(List.of(freeSeat, PRESS_SEAT)),
                     InventoryErrorCode.TAKEN_SEAT_NOT_CHANGEABLE);
         }
-
-        @Test
-        @DisplayName("티켓이 있는 회차의 시간은 바꾸지 못하고 다른 회차는 바꾼다")
-        void takenSessionTimeIsNotChangeable() {
-            EventInventory inventory = eightSessions();
-            QuantityZoneStock standing = inventory.session(THIRD_SESSION).quantityZone(STANDING_A_ZONE);
-            standing.hold(1);
-            standing.confirmSale(1);
-
-            assertThatCode(() -> inventory.requireSessionTimeChangeable(FIRST_SESSION)).doesNotThrowAnyException();
-            assertRejected(() -> inventory.requireSessionTimeChangeable(THIRD_SESSION),
-                    InventoryErrorCode.TAKEN_SESSION_TIME_NOT_CHANGEABLE);
-        }
     }
 
     @Nested

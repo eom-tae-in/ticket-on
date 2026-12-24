@@ -1,6 +1,8 @@
 package com.ticketon.application.eventchange.service;
 
+import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.event.EventSchedule;
+import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import java.time.LocalDate;
@@ -59,6 +61,12 @@ final class EventChangeText {
 
     static String won(Money amount) {
         return "%,d원".formatted(amount.won());
+    }
+
+    /** "2027년 5월 8일(토) 19:00~21:00". 종료 시각이 없으면 시작만, 종일형은 그날의 운영 시간이다. */
+    static String timesOf(SessionTimes times) {
+        return DATE.format(times.date()) + " " + TIME.format(KoreanTime.toDateTime(times.startsAt()))
+                + times.endsAt().map(end -> "~" + TIME.format(KoreanTime.toDateTime(end))).orElse("");
     }
 
     private static String startTimeOf(EventSchedule schedule, long sessionId) {

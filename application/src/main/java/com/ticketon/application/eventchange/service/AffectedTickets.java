@@ -1,10 +1,13 @@
 package com.ticketon.application.eventchange.service;
 
 import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.ticket.port.out.SessionChangeRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.ticket.DeductionExemptionCause;
+import com.ticketon.domain.ticket.SessionChange;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketParentKind;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -21,10 +24,12 @@ class AffectedTickets {
 
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
+    private final SessionChangeRepository sessionChangeRepository;
 
-    AffectedTickets(BookingRepository bookingRepository, TicketRepository ticketRepository) {
+    AffectedTickets(BookingRepository bookingRepository, TicketRepository ticketRepository, SessionChangeRepository sessionChangeRepository) {
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
+        this.sessionChangeRepository = sessionChangeRepository;
     }
 
     /**
@@ -89,6 +94,12 @@ class AffectedTickets {
             }
         }
         return affected(byAudience, sessionIds);
+    }
+
+    /** {@link #exempt}에 더해, 결제창을 연 사이에 바뀐 사람도 결제가 끝날 때 면제를 받도록 바뀐 것을 남긴다. */
+    Affected exemptForChange(long eventId, Set<Long> sessionIds, DeductionExemptionCause cause, Instant changedAt) {
+        sessionChangeRepository.addAll(eventId, sessionIds.stream().sorted().map(id -> new SessionChange(id, cause, changedAt)).toList());
+        return exempt(sessionIds, cause);
     }
 
     private Affected affected(Map<Long, List<Ticket>> byAudience, Set<Long> sessionIds) {

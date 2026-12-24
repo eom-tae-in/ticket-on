@@ -103,15 +103,12 @@ class EventEditLockIntegrationTest extends BoughtTicketsTestSupport {
     }
 
     @Test
-    @DisplayName("표가 팔린 회차는 지우거나 시간을 바꾸지 못하고, 다른 회차는 바꾸고 지운다. 비어 있던 종료 시각은 표가 팔린 회차에도 채운다")
+    @DisplayName("표가 팔린 회차는 지우지 못하고, 다른 회차는 바꾸고 지운다. 비어 있던 종료 시각은 표가 팔린 회차에도 채운다")
     void soldSession() throws Exception {
         buyFirstSeat();
         String saturdayTime = "/schedule/sessions/" + saturday + "/date-time";
 
         refuse("DELETE", "/schedule/sessions/" + saturday, null, "TAKEN_INVENTORY_NOT_REMOVABLE");
-        refuse("PUT", saturdayTime, Map.of("date", "2027-05-08", "startTime", "20:00", "endTime", "22:00"), "TAKEN_SESSION_TIME_NOT_CHANGEABLE");
-        refuse("PUT", saturdayTime, Map.of("date", "2027-05-10", "startTime", "19:00", "endTime", "21:00"), "TAKEN_SESSION_TIME_NOT_CHANGEABLE");
-
         jdbcTemplate.update("UPDATE event_session SET end_time = NULL WHERE id = ?", saturday);
         junghoon.send("PUT", eventPath + saturdayTime, Map.of("date", "2027-05-08", "startTime", "19:00", "endTime", "21:30"), 200);
 
