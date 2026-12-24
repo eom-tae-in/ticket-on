@@ -18,6 +18,8 @@ export class ApiError extends Error {
     readonly code: string,
     /** 칸마다 보일 문구 — 칸 이름은 요청의 칸 이름과 같다 */
     readonly fieldErrors: Readonly<Record<string, string>>,
+    /** 서버가 준 답 그대로. 오류 코드마다 더 담아 주는 것이 있을 때 읽는다 */
+    readonly body?: ErrorResponse,
   ) {
     super(message);
     this.name = "ApiError";
@@ -31,7 +33,7 @@ export class ApiError extends Error {
     for (const { field, message } of body.fieldErrors) {
       fieldErrors[field] ??= message;
     }
-    return new ApiError(body.message, status, body.code, fieldErrors);
+    return new ApiError(body.message, status, body.code, fieldErrors, body);
   }
 
   /** 서버에 보낼 수 없는 칸 — 보낼 대상을 고르지 않은 것처럼 요청이 되지 않을 때 */

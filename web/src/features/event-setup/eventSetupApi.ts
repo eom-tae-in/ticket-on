@@ -1,5 +1,6 @@
 import { api, call } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
+import type { ChangeNotice } from "./changeNotice";
 import type { EventPath, EventSchedule, EventWizard, Seat, StaffSeats } from "@/shared/event/organizerEventApi";
 
 export * from "@/shared/event/organizerEventApi";
@@ -45,6 +46,10 @@ export function getEventList(organizerId: number): Promise<EventListData> {
   return call(api.GET("/api/organizer/organizers/{organizerId}/events", { params: { path: { organizerId } } }));
 }
 
+export async function deleteEvent(path: EventPath): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}", { params: { path } }));
+}
+
 export function duplicateEvent(path: EventPath): Promise<EventWizard> {
   return call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/duplication", { params: { path } }));
 }
@@ -57,16 +62,19 @@ export function createEvent(organizerId: number, body: BasicInformation): Promis
   return call(api.POST("/api/organizer/organizers/{organizerId}/events", { params: { path: { organizerId } }, body }));
 }
 
-export function saveBasicInformation(path: EventPath, body: BasicInformation): Promise<EventWizard> {
-  return call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/basic-information", { params: { path }, body }));
+/** 큰 변경인데 changeNotice가 없으면 저장하지 않고 알릴지 고르라고 거절한다 */
+export function saveBasicInformation(path: EventPath, body: BasicInformation, changeNotice?: ChangeNotice): Promise<EventWizard> {
+  return call(
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/basic-information", { params: { path, query: { changeNotice } }, body }),
+  );
 }
 
-export function uploadPoster(path: EventPath, poster: Blob): Promise<EventWizard> {
+export function uploadPoster(path: EventPath, poster: Blob, changeNotice?: ChangeNotice): Promise<EventWizard> {
   const form = new FormData();
   form.append("poster", poster, "poster.jpg");
   return call(
     api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/poster", {
-      params: { path },
+      params: { path, query: { changeNotice } },
       // 명세에는 파일이 글자로 적혀 있다. 실제로는 폼 데이터를 그대로 보낸다
       body: { poster: "" },
       bodySerializer: () => form,
@@ -153,9 +161,12 @@ export async function addSeatBlock(path: EventPath, body: Schemas["AddSeatBlockR
   await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks", { params: { path }, body }));
 }
 
-export async function renameSeatBlock(path: EventPath & { blockId: number }, name: string): Promise<void> {
+export async function renameSeatBlock(path: EventPath & { blockId: number }, name: string, changeNotice?: ChangeNotice): Promise<void> {
   await call(
-    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}/name", { params: { path }, body: { name } }),
+    api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/blocks/{blockId}/name", {
+      params: { path, query: { changeNotice } },
+      body: { name },
+    }),
   );
 }
 

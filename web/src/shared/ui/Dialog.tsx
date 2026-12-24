@@ -8,8 +8,8 @@ type DialogProps = {
   children?: ReactNode;
   /** 왼쪽 취소, 오른쪽 확인 순서의 Button(medium) 둘. 확인 글자는 동사로 쓴다(발권하기, 회차 취소하기) */
   actions: ReactNode;
-  /** Esc를 눌렀을 때도 부른다 */
-  onClose: () => void;
+  /** Esc를 눌렀을 때도 부른다. 없으면 버튼으로 골라야만 닫힌다 */
+  onClose?: () => void;
 };
 
 /** Figma Dialog — 확인 창. 열려 있는 동안 뒤 화면은 누를 수 없고 초점이 창 안에 머문다 */
@@ -33,7 +33,13 @@ export function Dialog({ open, title, children, actions, onClose }: DialogProps)
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        onClose?.();
+      }}
+      onKeyDown={(event) => {
+        // cancel만 막으면 Esc를 이어 눌렀을 때 브라우저가 창을 닫는다
+        if (!onClose && event.key === "Escape") {
+          event.preventDefault();
+        }
       }}
       className="m-auto w-[320px] max-w-full rounded-lg bg-bg-surface-raised text-text-primary shadow-modal backdrop:bg-bg-scrim md:w-[480px]"
     >
