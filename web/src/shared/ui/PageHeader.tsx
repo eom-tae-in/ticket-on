@@ -18,7 +18,7 @@ export function PageHeader({ title, description, breadcrumb, actions }: PageHead
         <h1 className="text-heading-xl text-text-primary">{title}</h1>
         {description && <p className="text-body-medium text-text-secondary">{description}</p>}
       </div>
-      {actions && <div className="flex gap-xs">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-xs">{actions}</div>}
     </header>
   );
 }

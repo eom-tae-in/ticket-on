@@ -9,6 +9,7 @@ export type SessionEntryStatus = Schemas["SessionEntryStatusResponse"];
 export type BookingStatus = Schemas["BookingStatusResponse"];
 export type SessionSales = Schemas["SessionSalesResponse"];
 export type BookerAgeGroups = Schemas["BookerAgeGroupsResponse"];
+export type PendingChange = Schemas["PendingEventChangeResponse"];
 export type EventSales = Schemas["EventSalesResponse"];
 
 /** 회차를 고르지 않으면 서버가 지금 볼 회차를 고른다 */
@@ -40,4 +41,13 @@ export async function pauseSales(path: EventPath, reason: string | null): Promis
 
 export async function resumeSales(path: EventPath): Promise<void> {
   await call(api.POST("/api/organizer/organizers/{organizerId}/events/{eventId}/sales/resume", { params: { path } }));
+}
+
+/** 관리자의 승인을 기다리는 연기 · 장소 변경 */
+export async function getPendingChanges(path: EventPath): Promise<PendingChange[]> {
+  return (await call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/change-requests", { params: { path } }))).requests;
+}
+
+export async function withdrawChange(path: EventPath, requestId: number): Promise<void> {
+  await call(api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/change-requests/{requestId}", { params: { path: { ...path, requestId } } }));
 }

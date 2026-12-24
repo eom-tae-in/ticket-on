@@ -38,6 +38,7 @@ type EventPart =
   | "sales-start"
   | "preview"
   | "invitations"
+  | "changes"
   | "invitable-places"
   | "recommended-seats";
 

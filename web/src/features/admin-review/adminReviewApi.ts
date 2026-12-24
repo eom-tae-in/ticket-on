@@ -7,6 +7,7 @@ export type WorkItem = Schemas["AdminWorkItem"];
 export type WorkKind = WorkItem["kind"];
 export type ApplicationReview = Schemas["OrganizerApplicationReviewResponse"];
 export type QrReissueReview = Schemas["QrReissueRequestResponse"];
+export type EventChangeReview = Schemas["EventChangeReviewResponse"];
 export type ForceMajeureReview = Schemas["ForceMajeureReviewResponse"];
 
 export const WORK_QUEUE_KEY = ["admin", "work-queue"];
@@ -67,6 +68,22 @@ export async function exemptCompensation(cancellationId: number): Promise<void> 
 
 export async function payCompensation(cancellationId: number): Promise<void> {
   await call(api.POST("/api/admin/force-majeure-reviews/{cancellationId}/payment", { params: { path: { cancellationId } } }));
+}
+
+export function eventChangeKey(requestId: number) {
+  return ["admin", "event-change", requestId];
+}
+
+export function getEventChangeReview(requestId: number): Promise<EventChangeReview> {
+  return call(api.GET("/api/admin/event-change-requests/{requestId}", { params: { path: { requestId } } }));
+}
+
+export async function approveEventChange(requestId: number): Promise<void> {
+  await call(api.POST("/api/admin/event-change-requests/{requestId}/approval", { params: { path: { requestId } } }));
+}
+
+export async function rejectEventChange(requestId: number, reason: string): Promise<void> {
+  await call(api.POST("/api/admin/event-change-requests/{requestId}/rejection", { params: { path: { requestId } }, body: { reason } }));
 }
 
 export async function logOutAdmin(): Promise<void> {

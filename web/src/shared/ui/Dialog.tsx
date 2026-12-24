@@ -6,7 +6,7 @@ type DialogProps = {
   open: boolean;
   title: string;
   children?: ReactNode;
-  /** 왼쪽 취소, 오른쪽 확인 순서의 Button(medium) 둘. 확인 글자는 동사로 쓴다(발권하기, 회차 취소하기) */
+  /** 왼쪽 취소, 오른쪽 확인 순서의 Button(medium) 둘. 확인 글자는 동사로 쓴다(발권하기, 회차 취소하기). 본문에 버튼이 있으면 비운다 */
   actions: ReactNode;
   /** Esc를 눌렀을 때도 부른다. 없으면 버튼으로 골라야만 닫힌다 */
   onClose?: () => void;
@@ -48,7 +48,7 @@ export function Dialog({ open, title, children, actions, onClose }: DialogProps)
           {title}
         </h2>
         {children && <div className="text-body-medium text-text-secondary">{children}</div>}
-        <div className="flex gap-xs *:flex-1 md:justify-end md:*:flex-none">{actions}</div>
+        <div className="flex gap-xs empty:hidden *:flex-1 md:justify-end md:*:flex-none">{actions}</div>
       </div>
     </dialog>
   );
