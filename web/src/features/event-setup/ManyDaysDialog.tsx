@@ -5,7 +5,7 @@ import { ApiError } from "@/shared/api/ApiError";
 import { textOf } from "@/shared/lib/fieldValues";
 import { Chip } from "@/shared/ui/Chip";
 import { TextField } from "@/shared/ui/TextField";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { daysBetween, MAX_DAYS, WEEKDAYS } from "./scheduleDays";
 
 type ManyDaysDialogProps = {

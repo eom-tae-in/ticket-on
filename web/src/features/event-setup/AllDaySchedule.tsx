@@ -21,7 +21,7 @@ import {
   type OperatingHours,
   type ScheduleDate,
 } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { ManyDaysDialog } from "./ManyDaysDialog";
 import { StepSection } from "./SetupFrame";
 import type { ScheduleProps } from "./TimedSchedule";

@@ -12,7 +12,7 @@ import { RadioGroup } from "@/shared/ui/RadioGroup";
 import { Table, TableCell, TableRow } from "@/shared/ui/Table";
 import { TextField } from "@/shared/ui/TextField";
 import { textOf } from "@/shared/lib/fieldValues";
-import { CheckboxGroup } from "./CheckboxGroup";
+import { CheckboxGroup } from "@/shared/ui/CheckboxGroup";
 import {
   changeStaffReservation,
   eventKey,
@@ -23,12 +23,12 @@ import {
   type SessionStaffSeats,
   type Zone,
 } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
-import { formatSession } from "./prices";
+import { FormDialog } from "@/shared/ui/FormDialog";
+import { formatSession } from "@/shared/lib/sessionTime";
 import { SectionNote, StepSection } from "./SetupFrame";
 
 /** 수량형 구역의 관계자석 — 좌석이 없어 배치도에서 고르지 못하므로 수로 정한다. 수량형 구역이 없으면 보이지 않는다 */
-export function StaffReservationSection({ path, zones }: { path: EventPath; zones: FloorPlan["zones"] }) {
+export function StaffReservationSection({ path, zones, description }: { path: EventPath; zones: FloorPlan["zones"]; description: string }) {
   const quantityZones = zones.filter(({ kind }) => kind === "QUANTITY");
   const queryClient = useQueryClient();
   const staffSeats = useQuery({
@@ -42,7 +42,7 @@ export function StaffReservationSection({ path, zones }: { path: EventPath; zone
     return null;
   }
   return (
-    <StepSection title="관계자석" description="관객에게 팔지 않고 초대권으로만 쓸 자리입니다. 지정석은 3단계 배치도에서 좌석을 골라 뺍니다.">
+    <StepSection title="관계자석" description={description}>
       <QueryView query={staffSeats}>
         {({ sessions }) =>
           sessions.length === 0 ? (

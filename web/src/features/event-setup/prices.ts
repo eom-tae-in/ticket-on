@@ -1,4 +1,4 @@
-import { addDays, formatMonthDay, formatMonthDayWeekday } from "@/shared/lib/koreanTime";
+import { addDays, formatMonthDay } from "@/shared/lib/koreanTime";
 import { formatNumber, formatWon } from "@/shared/lib/money";
 import type { BundleProduct, Discount, DiscountPeriod, PriceAdjustment, Pricing, SessionPrices } from "./eventSetupApi";
 
@@ -33,11 +33,6 @@ export function formatAdjustment({ kind, amount, percent }: PriceAdjustment): st
 /** 10%, 5,000원 */
 export function formatDiscount({ method, value }: Discount): string {
   return method === "RATE" ? `${value}%` : formatWon(value);
-}
-
-/** 9/17 (목) 19:30. 종일형이면 날짜만 */
-export function formatSession({ date, startTime }: Pick<SessionPrices, "date" | "startTime">): string {
-  return [formatMonthDayWeekday(date), startTime?.slice(0, 5)].filter(Boolean).join(" ");
 }
 
 /** 할인 기간은 날짜로 고른다 — 시작일 0시부터 종료일이 끝날 때까지 */

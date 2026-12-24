@@ -11,7 +11,7 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { TextField } from "@/shared/ui/TextField";
 import type { StepProps } from "./EventSetup";
 import { addEntrance, eventKey, eventPartKey, getEntrances, removeEntrance, renameEntrance, type Entrance } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { SectionNote, SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 
 /** 6단계 입구 */

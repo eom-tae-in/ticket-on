@@ -6,7 +6,7 @@ import { textOf } from "@/shared/lib/fieldValues";
 import { Select } from "@/shared/ui/Select";
 import { useToast } from "@/shared/ui/Toast";
 import { duplicateEvent, eventListKey, type EventListData } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { setupPage } from "./setupSteps";
 
 type DuplicateDialogProps = {

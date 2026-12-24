@@ -19,7 +19,7 @@ import {
   type EventSchedule,
   type ScheduleSession,
 } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { ManyDaysDialog } from "./ManyDaysDialog";
 import { StepSection } from "./SetupFrame";
 

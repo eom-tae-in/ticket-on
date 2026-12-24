@@ -7,9 +7,9 @@ import {
   defaultBundleRate,
   formatAdjustment,
   formatDiscountPeriod,
-  formatSession,
   toDiscountPeriod,
 } from "./prices";
+import { formatSession } from "@/shared/lib/sessionTime";
 
 const session = (sessionId: number, dateId: number, date: string, price: number | null): SessionPrices => ({
   sessionId,

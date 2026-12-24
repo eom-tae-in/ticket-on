@@ -2,7 +2,7 @@
 
 import { CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
-import { CheckboxField } from "@/shared/ui/CheckboxField";
+import { CheckboxField } from "./CheckboxField";
 
 type CheckboxGroupProps = {
   label: string;

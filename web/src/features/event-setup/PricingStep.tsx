@@ -105,7 +105,11 @@ function PricingForm({ path, wizard, pricing, zones }: PricingFormProps) {
           )}
         </StepSection>
         <PriceAdjustmentSection path={path} pricing={pricing} onSaved={reload} />
-        <StaffReservationSection path={path} zones={zones} />
+        <StaffReservationSection
+          path={path}
+          zones={zones}
+          description="관객에게 팔지 않고 초대권으로만 쓸 자리입니다. 지정석은 3단계 배치도에서 좌석을 골라 뺍니다."
+        />
         <EarlyBirdSection path={path} pricing={pricing} onSaved={reload} />
         <CouponSection path={path} pricing={pricing} onSaved={reload} />
         <BundleSection path={path} pricing={pricing} onSaved={reload} />

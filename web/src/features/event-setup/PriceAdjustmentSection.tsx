@@ -12,11 +12,12 @@ import { Menu } from "@/shared/ui/Menu";
 import { RadioField } from "@/shared/ui/RadioField";
 import { RadioGroup } from "@/shared/ui/RadioGroup";
 import { Table, TableCell, TableRow } from "@/shared/ui/Table";
-import { CheckboxGroup } from "./CheckboxGroup";
+import { formatSession } from "@/shared/lib/sessionTime";
+import { CheckboxGroup } from "@/shared/ui/CheckboxGroup";
 import { changePriceAdjustment, type EventPath, type PriceAdjustment, type Pricing, type SessionPrices } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { MoneyField } from "./MoneyField";
-import { adjustedPrice, formatAdjustment, formatSession } from "./prices";
+import { adjustedPrice, formatAdjustment } from "./prices";
 import { SectionNote, StepSection } from "./SetupFrame";
 
 type PriceAdjustmentSectionProps = { path: EventPath; pricing: Pricing; onSaved: () => Promise<unknown> };
