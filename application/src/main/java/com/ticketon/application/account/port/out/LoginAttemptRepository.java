@@ -1,13 +1,12 @@
 package com.ticketon.application.account.port.out;
 
 import com.ticketon.domain.account.AccountKind;
-import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.LoginAttemptKey;
 import com.ticketon.domain.account.LoginAttempts;
 import java.time.Instant;
 
 /**
- * 로그인 시도 기록 저장소 — 나가는 포트(docs/01 "로그인 시도 제한"). 이메일은 대소문자를 가리지 않고, 적은 그대로 남기지 않는다.
+ * 로그인 시도 기록 저장소 — 나가는 포트(docs/01 "로그인 시도 제한"). 로그인 아이디는 대소문자를 가리지 않고, 적은 그대로 남기지 않는다.
  */
 public interface LoginAttemptRepository {
 
@@ -23,8 +22,8 @@ public interface LoginAttemptRepository {
     /** 그 계정과 접속 주소의 기록을 지운다 — 로그인에 성공했을 때. */
     void delete(LoginAttemptKey key);
 
-    /** 모든 접속 주소에서 그 계정의 기록을 지운다 — 비밀번호를 재설정했을 때. */
-    void deleteAllOf(AccountKind accountKind, EmailAddress email);
+    /** 모든 접속 주소에서 그 계정의 기록을 지운다 — 비밀번호를 재설정하거나 재발급했을 때. */
+    void deleteAllOf(AccountKind accountKind, String loginId);
 
     /**
      * 마지막 시도가 그 일시보다 앞선 기록을 지운다.

@@ -4,7 +4,6 @@ import static com.ticketon.persistence.jooq.Tables.LOGIN_ATTEMPT;
 
 import com.ticketon.application.account.port.out.LoginAttemptRepository;
 import com.ticketon.domain.account.AccountKind;
-import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.LoginAttemptKey;
 import com.ticketon.domain.account.LoginAttempts;
 import java.nio.charset.StandardCharsets;
@@ -22,7 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * 로그인 시도 기록 저장소(login_attempt — V32) 어댑터.
  * <p>
- * 이메일은 소문자로 바꾼 값의 SHA-256만 저장한다 — 가입하지 않은 사람의 이메일이 적힐 수 있다.
+ * 로그인 아이디(이메일 · 검표 아이디)는 소문자로 바꾼 값의 SHA-256만 저장한다 — 가입하지 않은 사람의 이메일이 적힐 수 있다.
  */
 @Component
 public class LoginAttemptPersistenceAdapter implements LoginAttemptRepository {
@@ -40,7 +39,7 @@ public class LoginAttemptPersistenceAdapter implements LoginAttemptRepository {
     public LoginAttempts lock(LoginAttemptKey key, Instant now) {
         return dsl.insertInto(LOGIN_ATTEMPT)
                 .set(LOGIN_ATTEMPT.ACCOUNT_KIND, key.accountKind().name())
-                .set(LOGIN_ATTEMPT.EMAIL_HASH, hashOf(key.email()))
+                .set(LOGIN_ATTEMPT.EMAIL_HASH, hashOf(key.loginId()))
                 .set(LOGIN_ATTEMPT.CLIENT_ADDRESS, key.clientAddress().value())
                 .set(LOGIN_ATTEMPT.FAILURE_COUNT, 0)
                 .set(LOGIN_ATTEMPT.LAST_ATTEMPTED_AT, toDatabaseTime(now))
@@ -67,8 +66,8 @@ public class LoginAttemptPersistenceAdapter implements LoginAttemptRepository {
     }
 
     @Override
-    public void deleteAllOf(AccountKind accountKind, EmailAddress email) {
-        dsl.deleteFrom(LOGIN_ATTEMPT).where(isAccount(accountKind, email)).execute();
+    public void deleteAllOf(AccountKind accountKind, String loginId) {
+        dsl.deleteFrom(LOGIN_ATTEMPT).where(isAccount(accountKind, loginId)).execute();
     }
 
     @Override
@@ -79,18 +78,18 @@ public class LoginAttemptPersistenceAdapter implements LoginAttemptRepository {
     }
 
     private static Condition matches(LoginAttemptKey key) {
-        return isAccount(key.accountKind(), key.email())
+        return isAccount(key.accountKind(), key.loginId())
                 .and(LOGIN_ATTEMPT.CLIENT_ADDRESS.eq(key.clientAddress().value()));
     }
 
-    private static Condition isAccount(AccountKind accountKind, EmailAddress email) {
-        return LOGIN_ATTEMPT.ACCOUNT_KIND.eq(accountKind.name()).and(LOGIN_ATTEMPT.EMAIL_HASH.eq(hashOf(email)));
+    private static Condition isAccount(AccountKind accountKind, String loginId) {
+        return LOGIN_ATTEMPT.ACCOUNT_KIND.eq(accountKind.name()).and(LOGIN_ATTEMPT.EMAIL_HASH.eq(hashOf(loginId)));
     }
 
-    private static String hashOf(EmailAddress email) {
+    private static String hashOf(String loginId) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(email.value().toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
+                    .digest(loginId.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256을 쓸 수 없습니다", exception);
