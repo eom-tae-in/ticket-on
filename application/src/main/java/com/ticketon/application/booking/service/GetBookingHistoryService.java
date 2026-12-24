@@ -87,7 +87,7 @@ public class GetBookingHistoryService implements GetBookingHistoryUseCase {
         List<TicketLine> lines = tickets.stream()
                 .sorted(Comparator.comparing(Ticket::isCancelled).thenComparing(Ticket::sequence))
                 .map(ticket -> ticketOf(texts, ticket, now)).toList();
-        return new BookingLine(bookingId, booking.number().shown(), booking.paidAt().orElseThrow(), bundleNameOf(texts.sale(), booking), lines,
+        return new BookingLine(bookingId, booking.number().shown(), booking.paidAt().orElseThrow(), texts.sale().bundleNameOf(booking), lines,
                 paymentHistoryRepository.findByBooking(bookingId).orElseThrow().netPaidAmount().won());
     }
 
@@ -95,15 +95,5 @@ public class GetBookingHistoryService implements GetBookingHistoryUseCase {
         TicketDisplay display = texts.displayOf(ticket, now);
         return new TicketLine(ticket.id().orElseThrow(), texts.labelOf(ticket), ticket.number().shortValue(), ticket.paidAmount().won(),
                 ticket.appliedDiscountKind(), display.status(), display.label(), display.showsQrAndShareButtons(), texts.sessionsOf(ticket));
-    }
-
-    /** 주최자가 상품을 지웠으면 이름을 알 수 없다. */
-    private static String bundleNameOf(EventForSale sale, Booking booking) {
-        if (booking.bundleProductId().isEmpty()) {
-            return null;
-        }
-        long productId = booking.bundleProductId().getAsLong();
-        return sale.bundleProducts().stream().filter(product -> product.id().orElseThrow() == productId)
-                .map(product -> product.terms().name().value()).findFirst().orElse("묶음권");
     }
 }

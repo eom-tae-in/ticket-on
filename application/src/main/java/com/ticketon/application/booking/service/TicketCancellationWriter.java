@@ -1,0 +1,150 @@
+package com.ticketon.application.booking.service;
+
+import com.ticketon.application.booking.port.in.CancelTicketsCommand;
+import com.ticketon.application.booking.port.out.BookingRepository;
+import com.ticketon.application.booking.service.CancellationChoice.RefundableTicket;
+import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
+import com.ticketon.application.payment.port.out.PaymentRefundRepository;
+import com.ticketon.application.pricing.port.out.CouponRepository;
+import com.ticketon.application.ticket.port.out.TicketRepository;
+import com.ticketon.domain.booking.Booking;
+import com.ticketon.domain.booking.BookingErrorCode;
+import com.ticketon.domain.error.ConflictException;
+import com.ticketon.domain.error.RuleViolationException;
+import com.ticketon.domain.payment.PaymentHistory;
+import com.ticketon.domain.payment.PaymentRefund;
+import com.ticketon.domain.pricing.Money;
+import com.ticketon.domain.pricing.TicketCancellationKind;
+import com.ticketon.domain.ticket.Ticket;
+import com.ticketon.domain.ticket.TicketCancellationReason;
+import com.ticketon.domain.ticket.TicketParentKind;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 티켓을 취소하는 트랜잭션 — 티켓을 취소하고, 자리를 풀고, 쿠폰을 돌려주고, 내역과 돌려줄 돈을 남긴다. 결제 업체에는 끝난 뒤에 요청한다
+ * ({@link RefundSender}).
+ * <p>
+ * <b>잠금 순서</b> — 예매 건 줄(id 순) → 티켓 줄 → 재고 줄 → 쿠폰 줄.
+ */
+@Component
+class TicketCancellationWriter {
+
+    private final BookingRepository bookingRepository;
+    private final TicketRepository ticketRepository;
+    private final PaymentHistoryRepository paymentHistoryRepository;
+    private final PaymentRefundRepository paymentRefundRepository;
+    private final CouponRepository couponRepository;
+    private final SoldStock soldStock;
+    private final Clock clock;
+
+    TicketCancellationWriter(BookingRepository bookingRepository, TicketRepository ticketRepository,
+            PaymentHistoryRepository paymentHistoryRepository, PaymentRefundRepository paymentRefundRepository,
+            CouponRepository couponRepository, SoldStock soldStock, Clock clock) {
+        this.bookingRepository = bookingRepository;
+        this.ticketRepository = ticketRepository;
+        this.paymentHistoryRepository = paymentHistoryRepository;
+        this.paymentRefundRepository = paymentRefundRepository;
+        this.couponRepository = couponRepository;
+        this.soldStock = soldStock;
+        this.clock = clock;
+    }
+
+    /**
+     * 예매 건 하나에서 취소한 것.
+     *
+     * @param refund 결제 업체에 요청할 환불. 돌려줄 돈이 0원이면 비어 있다
+     */
+    record CancelledTickets(Booking booking, List<Ticket> tickets, Money refundAmount, Optional<PaymentRefund> refund) {
+    }
+
+    /** 잠근 예매 건의 티켓 중 이번에 취소할 것. */
+    private record Selected(Booking booking, int liveTicketCount, List<RefundableTicket> tickets) {
+    }
+
+    /** 관객이 고른 티켓을 취소한다. 고른 것이 하나라도 막히면 던져 모두 되돌린다. */
+    @Transactional
+    public List<CancelledTickets> cancelByAudience(EventForSale sale, CancelTicketsCommand command) {
+        Instant now = clock.instant();
+        List<CancelTicketsCommand.Choice> remaining = new ArrayList<>(command.choices());
+        List<Selected> selected = new ArrayList<>();
+        for (long bookingId : bookingRepository.findPaidIds(sale.eventId(), command.account().id())) {
+            Booking booking = bookingRepository.findByIdForUpdate(bookingId).orElseThrow();
+            select(sale, booking, remaining, now).ifPresent(selected::add);
+        }
+        if (!remaining.isEmpty()) {
+            throw new ConflictException(BookingErrorCode.CANCELLATION_CHOICE_OUTDATED,
+                    "계정 " + command.account().id() + "의 취소되지 않은 티켓이 아님: " + remaining);
+        }
+        requireExpectedAmount(command, selected);
+        return cancel(sale, selected, TicketCancellationReason.AUDIENCE_CANCELLATION, now);
+    }
+
+    /** 이 예매 건에서 고른 것을 찾아 남은 선택에서 뺀다. */
+    private Optional<Selected> select(EventForSale sale, Booking booking, List<CancelTicketsCommand.Choice> remaining, Instant now) {
+        List<Ticket> tickets = ticketRepository.findByParentForUpdate(TicketParentKind.BOOKING, booking.id().orElseThrow());
+        List<CancellationChoice> choices = new ArrayList<>(CancellationChoice.of(sale, booking, tickets, now));
+        List<RefundableTicket> cancelling = new ArrayList<>();
+        for (CancelTicketsCommand.Choice requested : List.copyOf(remaining)) {
+            Optional<CancellationChoice> found = CancellationChoice.find(choices, requested.ticketId());
+            if (found.isEmpty()) {
+                continue;
+            }
+            CancellationChoice choice = found.get();
+            choice.refusal().ifPresent(reason -> {
+                throw new RuleViolationException(reason, "티켓 " + requested.ticketId());
+            });
+            if (requested.count() > choice.cancellable().size()) {
+                throw new ConflictException(BookingErrorCode.CANCELLATION_CHOICE_OUTDATED,
+                        "티켓 " + requested.ticketId() + ": " + requested.count() + "매 > " + choice.cancellable().size() + "매");
+            }
+            cancelling.addAll(choice.cancellable().subList(0, requested.count()));
+            choices.remove(choice);
+            remaining.remove(requested);
+        }
+        return cancelling.isEmpty() ? Optional.empty()
+                : Optional.of(new Selected(booking, (int) tickets.stream().filter(ticket -> !ticket.isCancelled()).count(), cancelling));
+    }
+
+    private static void requireExpectedAmount(CancelTicketsCommand command, List<Selected> selected) {
+        Money returned = Money.sum(selected.stream().flatMap(booking -> booking.tickets().stream())
+                .map(ticket -> ticket.refund().totalReturned()).toList());
+        if (returned.won() != command.expectedReturnAmount()) {
+            throw new ConflictException(BookingErrorCode.CANCELLATION_REFUND_CHANGED,
+                    "화면 " + command.expectedReturnAmount() + "원, 지금 " + returned);
+        }
+    }
+
+    private List<CancelledTickets> cancel(EventForSale sale, List<Selected> selected, TicketCancellationReason reason, Instant now) {
+        List<Ticket> all = selected.stream().flatMap(booking -> booking.tickets().stream()).map(RefundableTicket::ticket).toList();
+        for (Ticket ticket : all) {
+            ticket.cancel(reason, now);
+            ticketRepository.update(ticket);
+        }
+        soldStock.giveBack(sale.schedule(), all);
+        return selected.stream().map(booking -> settle(booking, reason, now)).toList();
+    }
+
+    /** 쿠폰을 돌려주고 내역과 환불을 남긴다. 배상 지급은 출연자 변경(#103)에서 붙는다 — 그 전에는 배상이 붙은 티켓이 없다. */
+    private CancelledTickets settle(Selected selected, TicketCancellationReason reason, Instant now) {
+        long bookingId = selected.booking().id().orElseThrow();
+        List<Ticket> tickets = selected.tickets().stream().map(RefundableTicket::ticket).toList();
+        Money refundAmount = Money.sum(selected.tickets().stream().map(ticket -> ticket.refund().refundAmount()).toList());
+        if (TicketCancellationKind.ofCancellation(selected.liveTicketCount(), tickets.size()).returnsCoupon()) {
+            couponRepository.returnUse(bookingId, now);
+        }
+        if (refundAmount.isZero()) {
+            return new CancelledTickets(selected.booking(), tickets, refundAmount, Optional.empty());
+        }
+        PaymentHistory history = paymentHistoryRepository.findByBooking(bookingId).orElseThrow();
+        history.recordCancellationRefund(tickets, refundAmount, now);
+        paymentHistoryRepository.appendNew(history);
+        PaymentRefund refund = paymentRefundRepository.add(PaymentRefund.request(bookingId, refundAmount, reason.label(), now));
+        return new CancelledTickets(selected.booking(), tickets, refundAmount, Optional.of(refund));
+    }
+}
