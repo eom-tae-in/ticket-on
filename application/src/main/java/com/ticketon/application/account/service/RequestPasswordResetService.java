@@ -61,7 +61,7 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
     public void requestReset(RequestPasswordResetCommand command) {
         Instant now = clock.instant();
         resettableAccount(command.accountKind(), command.email())
-                .ifPresent(recipient -> issueAndSend(recipient, now));
+                .ifPresent(recipient -> issueAndSend(recipient, command.returnPath(), now));
     }
 
     /** 고른 쪽에서 그 이메일로 가입한, 비밀번호 찾기를 할 수 있는 계정과 그 계정에 저장된 이메일. */
@@ -80,13 +80,13 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
     }
 
     /** 잠금 순서는 계정 → 링크다(PasswordResetTokenRepository "잠금 순서") — 재설정과 같은 순서라 서로 교착되지 않는다. */
-    private void issueAndSend(ResetMailRecipient recipient, Instant now) {
+    private void issueAndSend(ResetMailRecipient recipient, Optional<String> returnPath, Instant now) {
         tokenRepository.lockAccount(recipient.account());
         tokenRepository.replaceUnusedTokensOf(recipient.account(), now);
         PasswordResetToken token = PasswordResetToken.issue(tokenGenerator.urlSafe(PasswordResetToken.LENGTH),
                 recipient.account(), now);
         tokenRepository.add(token);
-        SendResult result = emailSendPort.send(PasswordResetMail.to(recipient.email(), token, webAddress));
+        SendResult result = emailSendPort.send(PasswordResetMail.to(recipient.email(), token, returnPath, webAddress));
         if (result instanceof SendResult.Failure failure) {
             throw new IllegalStateException("비밀번호 재설정 메일을 보내지 못해 새 링크를 되돌립니다 ("
                     + recipient.account().principalName() + "): " + failure.reason());

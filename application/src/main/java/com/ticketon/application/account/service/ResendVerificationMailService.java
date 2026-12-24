@@ -20,6 +20,7 @@ import com.ticketon.domain.notification.EmailMessage;
 import com.ticketon.domain.notification.SendResult;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -61,44 +62,46 @@ public class ResendVerificationMailService implements ResendVerificationMailUseC
     @Transactional
     public void resend(ResendVerificationMailCommand command) {
         switch (command.accountKind()) {
-            case AUDIENCE -> resendToAudience(command.email());
-            case STAFF -> resendToStaff(command.email());
+            case AUDIENCE -> resendToAudience(command.email(), command.returnPath());
+            case STAFF -> resendToStaff(command.email(), command.returnPath());
             case ADMIN, CHECKIN -> throw new IllegalArgumentException("이메일 인증을 하지 않는 계정 종류입니다: " + command.accountKind());
         }
     }
 
-    private void resendToAudience(EmailAddress email) {
+    private void resendToAudience(EmailAddress email, Optional<String> returnPath) {
         audienceAccountRepository.findRegisteredByEmail(email)
                 .flatMap(account -> audienceAccountRepository.findByIdForUpdate(idOf(account.id())))
                 .filter(account -> account.status() == AudienceAccountStatus.PENDING_VERIFICATION)
-                .ifPresent(this::issueAndSend);
+                .ifPresent(account -> issueAndSend(account, returnPath));
     }
 
-    private void resendToStaff(EmailAddress email) {
+    private void resendToStaff(EmailAddress email, Optional<String> returnPath) {
         staffAccountRepository.findRegisteredByEmail(email)
                 .flatMap(account -> staffAccountRepository.findByIdForUpdate(idOf(account.id())))
                 .filter(account -> account.status() == StaffAccountStatus.PENDING_VERIFICATION)
-                .ifPresent(this::issueAndSend);
+                .ifPresent(account -> issueAndSend(account, returnPath));
     }
 
-    private void issueAndSend(AudienceAccount account) {
+    private void issueAndSend(AudienceAccount account, Optional<String> returnPath) {
         Instant now = clock.instant();
         long accountId = idOf(account.id());
         EmailVerificationToken token = EmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         audienceTokenRepository.replaceTokensOf(accountId, now);
         audienceTokenRepository.add(token);
-        send(EmailVerificationMail.toAudience(account.personalInformation().email(), token, webAddress), "계정 " + accountId);
+        send(EmailVerificationMail.toAudience(account.personalInformation().email(), token, returnPath, webAddress),
+                "계정 " + accountId);
     }
 
-    private void issueAndSend(StaffAccount account) {
+    private void issueAndSend(StaffAccount account, Optional<String> returnPath) {
         Instant now = clock.instant();
         long accountId = idOf(account.id());
         StaffEmailVerificationToken token = StaffEmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         staffTokenRepository.replaceTokensOf(accountId, now);
         staffTokenRepository.add(token);
-        send(EmailVerificationMail.toStaff(account.personalInformation().email(), token, webAddress), "운영진 계정 " + accountId);
+        send(EmailVerificationMail.toStaff(account.personalInformation().email(), token, returnPath, webAddress),
+                "운영진 계정 " + accountId);
     }
 
     private void send(EmailMessage mail, String recipientForLog) {

@@ -25,6 +25,7 @@ import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -121,7 +122,8 @@ class ResetPasswordServiceTest {
         @DisplayName("운영진 — 주최자 쪽 링크로 새 비밀번호를 정하면 새 비밀번호로 로그인된다")
         void staffPasswordIsReset() {
             staffAccounts.active(JUNGHOON_EMAIL, "조용한고래");
-            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL)));
+            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL),
+                    Optional.empty()));
 
             service.resetPassword(staffReset(FIRST_TOKEN));
 
@@ -181,7 +183,8 @@ class ResetPasswordServiceTest {
         void staffLocksAccountFirst() {
             long id = staffAccounts.active(JUNGHOON_EMAIL, "조용한고래");
             staffAccountRepository.recordPasswordSavesIn(writeLog);
-            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL)));
+            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL),
+                    Optional.empty()));
             writeLog.clear();
 
             service.resetPassword(staffReset(FIRST_TOKEN));
@@ -211,7 +214,8 @@ class ResetPasswordServiceTest {
         void terminatesOnlyStaffSessions() {
             audienceAccounts.active(JUNGHOON_EMAIL, "010-2345-6789");
             long staffId = staffAccounts.active(JUNGHOON_EMAIL, "조용한고래");
-            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL)));
+            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL),
+                    Optional.empty()));
 
             service.resetPassword(staffReset(FIRST_TOKEN));
 
@@ -253,7 +257,8 @@ class ResetPasswordServiceTest {
         void staffLinkOnAudienceSide() {
             long audienceId = audienceAccounts.active(JUNGHOON_EMAIL, "010-2345-6789");
             staffAccounts.active(JUNGHOON_EMAIL, "조용한고래");
-            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL)));
+            requestService.requestReset(new RequestPasswordResetCommand(AccountKind.STAFF, EmailAddress.of(JUNGHOON_EMAIL),
+                    Optional.empty()));
 
             assertThatExceptionOfType(NotFoundException.class)
                     .isThrownBy(() -> service.resetPassword(audienceReset(FIRST_TOKEN)));
@@ -332,7 +337,7 @@ class ResetPasswordServiceTest {
     }
 
     private void requestAudienceReset(String email) {
-        requestService.requestReset(new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of(email)));
+        requestService.requestReset(new RequestPasswordResetCommand(AccountKind.AUDIENCE, EmailAddress.of(email), Optional.empty()));
     }
 
     private static ResetPasswordCommand audienceReset(String token) {

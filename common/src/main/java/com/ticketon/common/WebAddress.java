@@ -4,6 +4,7 @@ import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * 화면(웹)의 기준 주소 — 메일·문자에 넣을 링크와, 서버가 브라우저를 화면으로 되돌려 보낼 주소를 만든다.
@@ -60,10 +61,21 @@ public record WebAddress(URI baseUri) {
      * @param path 화면 경로. '/'로 시작한다.
      */
     public String link(String path, String queryName, String queryValue) {
-        requirePath(path);
         Objects.requireNonNull(queryName, "queryName");
         Objects.requireNonNull(queryValue, "queryValue");
-        return baseUri + path + "?" + encode(queryName) + "=" + encode(queryValue);
+        return page(path) + "?" + encode(queryName) + "=" + encode(queryValue);
+    }
+
+    /**
+     * 기준 주소 뒤에 경로와 쿼리 둘을 붙인 링크. 두 번째 쿼리 값이 없으면 첫 번째만 붙인다. 쿼리 값은 URL 인코딩한다.
+     *
+     * @param path 화면 경로. '/'로 시작한다.
+     */
+    public String link(String path, String queryName, String queryValue, String optionalQueryName,
+            Optional<String> optionalQueryValue) {
+        Objects.requireNonNull(optionalQueryName, "optionalQueryName");
+        String link = link(path, queryName, queryValue);
+        return optionalQueryValue.map(value -> link + "&" + encode(optionalQueryName) + "=" + encode(value)).orElse(link);
     }
 
     private static void requirePath(String path) {

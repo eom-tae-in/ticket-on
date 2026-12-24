@@ -32,6 +32,7 @@ import com.ticketon.domain.notification.NotificationRecipient;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -133,7 +134,7 @@ class SignUpWithOAuthServiceTest {
         }
 
         @Test
-        @DisplayName("적은 이메일로 관객 화면의 인증 페이지 링크가 든 메일을 보낸다")
+        @DisplayName("적은 이메일로 관객 화면의 인증 페이지 링크가 든 메일을 보낸다. 링크에 돌아갈 화면이 실린다")
         void sendsVerificationMail() {
             SignUpWithOAuthResult result = service.signUp(command(SEOYUN_KAKAO, SEOYUN_EMAIL, false, false));
 
@@ -142,7 +143,8 @@ class SignUpWithOAuthServiceTest {
             EmailMessage message = emailSendPort.sentMessages().getFirst();
             assertThat(emailSendPort.sentMessages()).hasSize(1);
             assertThat(message.recipientAddress()).isEqualTo(SEOYUN_EMAIL);
-            assertThat(message.body()).contains("https://ticket-on.example/verify-email?token=" + TOKEN_VALUE);
+            assertThat(message.body()).contains("https://ticket-on.example/verify-email?token=" + TOKEN_VALUE
+                    + "&returnPath=%2Fevents%2F12");
         }
 
         @Test
@@ -169,7 +171,7 @@ class SignUpWithOAuthServiceTest {
                     WebAddress.of("https://ticket-on.example"), dayBeforeBirthday);
             SignUpWithOAuthCommand command = new SignUpWithOAuthCommand(SEOYUN_GOOGLE,
                     AudiencePersonalInformation.of("한서윤", LocalDate.of(2012, 10, 15), SEOYUN_EMAIL, SEOYUN_PHONE), true,
-                    SignupConsentChoices.agreeingToAllRequired(false));
+                    SignupConsentChoices.agreeingToAllRequired(false), Optional.empty());
 
             assertRejected(() -> serviceOnDayBefore.signUp(command), AccountErrorCode.AUDIENCE_UNDER_MINIMUM_AGE);
             assertNothingSaved();
@@ -180,7 +182,8 @@ class SignUpWithOAuthServiceTest {
         void requiredConsentMissing() {
             SignUpWithOAuthCommand command = new SignUpWithOAuthCommand(SEOYUN_GOOGLE,
                     personalInformation(SEOYUN_EMAIL, SEOYUN_PHONE), true,
-                    SignupConsentChoices.agreeingTo(ConsentItem.TERMS_OF_SERVICE, ConsentItem.MARKETING));
+                    SignupConsentChoices.agreeingTo(ConsentItem.TERMS_OF_SERVICE, ConsentItem.MARKETING),
+                    Optional.empty());
 
             assertRejected(() -> service.signUp(command), AccountErrorCode.SIGNUP_REQUIRED_CONSENT_MISSING);
             assertNothingSaved();
@@ -249,7 +252,7 @@ class SignUpWithOAuthServiceTest {
     private static SignUpWithOAuthCommand command(OAuthIdentity identity, String email, boolean emailVerifiedByProvider,
             boolean marketingAgreed) {
         return new SignUpWithOAuthCommand(identity, personalInformation(email, SEOYUN_PHONE), emailVerifiedByProvider,
-                SignupConsentChoices.agreeingToAllRequired(marketingAgreed));
+                SignupConsentChoices.agreeingToAllRequired(marketingAgreed), Optional.of("/events/12"));
     }
 
     private static AudiencePersonalInformation personalInformation(String email, String phoneNumber) {

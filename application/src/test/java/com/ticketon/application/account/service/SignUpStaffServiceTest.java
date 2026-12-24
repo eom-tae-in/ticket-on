@@ -26,6 +26,7 @@ import com.ticketon.domain.notification.EmailMessage;
 import java.text.Normalizer;
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -118,8 +119,18 @@ class SignUpStaffServiceTest {
             assertThat(message.recipientAddress()).isEqualTo("Junghoon@Example.com");
             assertThat(message.subject().value()).isEqualTo("[주최] 이메일 인증을 마쳐 주세요");
             assertThat(message.body())
-                    .contains("https://ticket-on.example/organizer/verify-email?token=" + TOKEN_VALUE)
+                    .contains("https://ticket-on.example/organizer/verify-email?token=" + TOKEN_VALUE + "\n")
                     .contains("24시간");
+        }
+
+        @Test
+        @DisplayName("보던 화면이 있으면 링크에 그 경로를 싣는다")
+        void mailLinkCarriesReturnPath() {
+            service.signUp(new SignUpStaffCommand(StaffPersonalInformation.of("박정훈", "junghoon@example.com"),
+                    Nickname.of("조용한고래"), new NewPassword(RAW_PASSWORD), Optional.of("/organizer/3/events")));
+
+            assertThat(emailSendPort.sentMessages().getFirst().body())
+                    .contains("/organizer/verify-email?token=" + TOKEN_VALUE + "&returnPath=%2Forganizer%2F3%2Fevents\n");
         }
 
         @Test
@@ -195,6 +206,6 @@ class SignUpStaffServiceTest {
 
     static SignUpStaffCommand command(String email, String nickname) {
         return new SignUpStaffCommand(StaffPersonalInformation.of("박정훈", email), Nickname.of(nickname),
-                new NewPassword(RAW_PASSWORD));
+                new NewPassword(RAW_PASSWORD), Optional.empty());
     }
 }

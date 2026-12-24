@@ -8,6 +8,7 @@ import com.ticketon.domain.notification.EmailMessage;
 import com.ticketon.domain.notification.EmailSubject;
 import com.ticketon.domain.notification.RecipientSide;
 import com.ticketon.domain.policy.TimePolicy;
+import java.util.Optional;
 
 /**
  * 비밀번호 재설정 메일 — 관객 계정과 운영진 로그인이 같은 내용을 쓰고, 링크가 가리키는 쪽에 따라 제목과 링크가 다르다.
@@ -18,6 +19,8 @@ import com.ticketon.domain.policy.TimePolicy;
  *       ({@value #STAFF_PAGE_PATH}).</li>
  * </ul>
  * 링크는 화면의 재설정 페이지(…?{@value #TOKEN_PARAMETER}=…)를 연다. 그 페이지가 새 비밀번호와 링크 값을 그쪽 재설정 API로 보낸다.
+ * 보던 화면이 있으면 그 경로({@value #RETURN_PATH_PARAMETER})도 실어 로그인하면
+ * 보던 행사로 돌아온다(docs/06 "전체 흐름").
  */
 final class PasswordResetMail {
 
@@ -30,6 +33,9 @@ final class PasswordResetMail {
     /** 링크 값을 담는 쿼리 이름. */
     static final String TOKEN_PARAMETER = "token";
 
+    /** 로그인한 뒤 돌아갈 경로를 담는 쿼리 이름. 화면의 로그인 주소가 쓰는 이름과 같다. */
+    static final String RETURN_PATH_PARAMETER = "returnPath";
+
     static final String TITLE = "비밀번호 재설정 안내";
 
     private PasswordResetMail() {
@@ -40,18 +46,19 @@ final class PasswordResetMail {
      *
      * @param recipient 그 계정에 저장된 이메일(가입할 때 적은 그대로)
      */
-    static EmailMessage to(EmailAddress recipient, PasswordResetToken token, WebAddress webAddress) {
+    static EmailMessage to(EmailAddress recipient, PasswordResetToken token, Optional<String> returnPath,
+            WebAddress webAddress) {
         AccountKind kind = token.account().kind();
         return switch (kind) {
-            case AUDIENCE -> of(RecipientSide.AUDIENCE, AUDIENCE_PAGE_PATH, recipient, token, webAddress);
-            case STAFF -> of(RecipientSide.ORGANIZER, STAFF_PAGE_PATH, recipient, token, webAddress);
+            case AUDIENCE -> of(RecipientSide.AUDIENCE, AUDIENCE_PAGE_PATH, recipient, token, returnPath, webAddress);
+            case STAFF -> of(RecipientSide.ORGANIZER, STAFF_PAGE_PATH, recipient, token, returnPath, webAddress);
             case ADMIN, CHECKIN -> throw new IllegalArgumentException("비밀번호 재설정 메일을 보내지 않는 계정 종류입니다: " + kind);
         };
     }
 
     private static EmailMessage of(RecipientSide side, String pagePath, EmailAddress recipient, PasswordResetToken token,
-            WebAddress webAddress) {
-        String link = webAddress.link(pagePath, TOKEN_PARAMETER, token.value());
+            Optional<String> returnPath, WebAddress webAddress) {
+        String link = webAddress.link(pagePath, TOKEN_PARAMETER, token.value(), RETURN_PATH_PARAMETER, returnPath);
         return new EmailMessage(recipient.value(), EmailSubject.notice(side, TITLE), body(link));
     }
 

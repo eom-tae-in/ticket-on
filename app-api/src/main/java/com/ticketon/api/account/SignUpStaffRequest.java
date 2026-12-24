@@ -1,7 +1,9 @@
 package com.ticketon.api.account;
 
+import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.NOT_REQUIRED;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
+import com.ticketon.api.security.ReturnPath;
 import com.ticketon.api.validation.FilledText;
 import com.ticketon.application.account.port.in.SignUpStaffCommand;
 import com.ticketon.domain.account.NewPassword;
@@ -36,11 +38,14 @@ public record SignUpStaffRequest(
         @Schema(description = "비밀번호", requiredMode = REQUIRED)
         @NotNull(message = "비밀번호를 입력해 주세요.")
         @NewPasswordRule
-        String password) {
+        String password,
+
+        @Schema(description = "로그인한 뒤 돌아갈 화면 경로 — 같은 사이트 안의 경로('/'로 시작)만 메일의 링크에 싣는다", example = "/organizer/3/events", requiredMode = NOT_REQUIRED)
+        String returnPath) {
 
     SignUpStaffCommand toCommand() {
         return new SignUpStaffCommand(StaffPersonalInformation.of(name, email), Nickname.of(nickname),
-                new NewPassword(password));
+                new NewPassword(password), ReturnPath.sameSiteOf(returnPath));
     }
 
     @Override

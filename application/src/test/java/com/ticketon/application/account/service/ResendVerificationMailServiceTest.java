@@ -15,6 +15,7 @@ import com.ticketon.domain.account.StaffEmailVerificationToken;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -47,7 +48,7 @@ class ResendVerificationMailServiceTest {
             WebAddress.of("https://ticket-on.example"), clock);
 
     @Test
-    @DisplayName("인증 대기 관객이면 앞의 링크를 대체하고, 지금부터 24시간짜리 새 링크를 관객 메일로 보낸다")
+    @DisplayName("인증 대기 관객이면 앞의 링크를 대체하고, 지금부터 24시간짜리 새 링크를 관객 메일로 보낸다. 링크에 돌아갈 화면이 실린다")
     void resendsToPendingAudience() {
         long id = audienceAccounts.pending(EMAIL, PHONE);
         audienceTokens.add(EmailVerificationToken.issue(FIRST_TOKEN, id, StoredAudienceAccounts.SIGNUP_TIME));
@@ -59,7 +60,8 @@ class ResendVerificationMailServiceTest {
         assertThat(audienceTokens.findByValue(NEW_TOKEN)).contains(EmailVerificationToken.issue(NEW_TOKEN, id, now));
         assertThat(emailSendPort.sentMessages()).singleElement().satisfies(mail -> {
             assertThat(mail.recipientAddress()).isEqualTo(EMAIL);
-            assertThat(mail.body()).contains("https://ticket-on.example/verify-email?token=" + NEW_TOKEN);
+            assertThat(mail.body()).contains("https://ticket-on.example/verify-email?token=" + NEW_TOKEN
+                    + "&returnPath=%2Fevents%2F12");
         });
     }
 
@@ -77,7 +79,7 @@ class ResendVerificationMailServiceTest {
         assertThat(audienceTokens.findByValue(FIRST_TOKEN).orElseThrow().replacedAt()).isEmpty();
         assertThat(emailSendPort.sentMessages()).singleElement().satisfies(mail -> {
             assertThat(mail.subject().value()).startsWith("[주최]");
-            assertThat(mail.body()).contains("/organizer/verify-email?token=" + NEW_TOKEN);
+            assertThat(mail.body()).contains("/organizer/verify-email?token=" + NEW_TOKEN + "&returnPath=%2Fevents%2F12");
         });
     }
 
@@ -124,6 +126,6 @@ class ResendVerificationMailServiceTest {
     }
 
     private static ResendVerificationMailCommand command(AccountKind kind, String email) {
-        return new ResendVerificationMailCommand(kind, EmailAddress.of(email));
+        return new ResendVerificationMailCommand(kind, EmailAddress.of(email), Optional.of("/events/12"));
     }
 }

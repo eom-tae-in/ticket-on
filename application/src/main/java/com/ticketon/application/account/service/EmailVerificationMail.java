@@ -8,6 +8,7 @@ import com.ticketon.domain.notification.EmailMessage;
 import com.ticketon.domain.notification.EmailSubject;
 import com.ticketon.domain.notification.RecipientSide;
 import com.ticketon.domain.policy.TimePolicy;
+import java.util.Optional;
 
 /**
  * 가입 이메일 인증 메일 — 관객 계정과 운영진 로그인이 같은 내용을 쓰고, 받는 쪽에 따라 제목과 링크가 다르다.
@@ -17,6 +18,8 @@ import com.ticketon.domain.policy.TimePolicy;
  *       이메일로 양쪽에 가입하면 같은 메일함에 두 메일이 오기 때문이다. 링크는 주최 화면의 인증 페이지({@value #STAFF_PAGE_PATH}).</li>
  * </ul>
  * 링크는 화면의 이메일 인증 페이지(…?{@value #TOKEN_PARAMETER}=…)를 연다. 그 페이지가 링크 값을 그쪽 인증 확인 API로 보낸다.
+ * 보던 화면이 있으면 그 경로({@value #RETURN_PATH_PARAMETER})도 실어 로그인하면
+ * 보던 행사로 돌아온다(docs/06 "전체 흐름").
  */
 final class EmailVerificationMail {
 
@@ -29,24 +32,29 @@ final class EmailVerificationMail {
     /** 링크 값을 담는 쿼리 이름. */
     static final String TOKEN_PARAMETER = "token";
 
+    /** 로그인한 뒤 돌아갈 경로를 담는 쿼리 이름. 화면의 로그인 주소가 쓰는 이름과 같다. */
+    static final String RETURN_PATH_PARAMETER = "returnPath";
+
     static final String TITLE = "이메일 인증을 마쳐 주세요";
 
     private EmailVerificationMail() {
     }
 
     /** 관객 계정 가입 인증 메일 — 접두사 없는 제목. */
-    static EmailMessage toAudience(EmailAddress recipient, EmailVerificationToken token, WebAddress webAddress) {
-        return of(RecipientSide.AUDIENCE, AUDIENCE_PAGE_PATH, recipient, token.value(), webAddress);
+    static EmailMessage toAudience(EmailAddress recipient, EmailVerificationToken token, Optional<String> returnPath,
+            WebAddress webAddress) {
+        return of(RecipientSide.AUDIENCE, AUDIENCE_PAGE_PATH, recipient, token.value(), returnPath, webAddress);
     }
 
     /** 운영진 로그인 가입 인증 메일 — [주최] 접두사가 붙은 제목. */
-    static EmailMessage toStaff(EmailAddress recipient, StaffEmailVerificationToken token, WebAddress webAddress) {
-        return of(RecipientSide.ORGANIZER, STAFF_PAGE_PATH, recipient, token.value(), webAddress);
+    static EmailMessage toStaff(EmailAddress recipient, StaffEmailVerificationToken token, Optional<String> returnPath,
+            WebAddress webAddress) {
+        return of(RecipientSide.ORGANIZER, STAFF_PAGE_PATH, recipient, token.value(), returnPath, webAddress);
     }
 
     private static EmailMessage of(RecipientSide side, String pagePath, EmailAddress recipient, String tokenValue,
-            WebAddress webAddress) {
-        String link = webAddress.link(pagePath, TOKEN_PARAMETER, tokenValue);
+            Optional<String> returnPath, WebAddress webAddress) {
+        String link = webAddress.link(pagePath, TOKEN_PARAMETER, tokenValue, RETURN_PATH_PARAMETER, returnPath);
         return new EmailMessage(recipient.value(), EmailSubject.notice(side, TITLE), body(link));
     }
 
