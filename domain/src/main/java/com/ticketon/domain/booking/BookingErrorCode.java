@@ -137,7 +137,16 @@ public enum BookingErrorCode implements ErrorCode {
     CHANGE_TICKET_COUNT_DIFFERS("바꿀 티켓 수만큼 새 자리를 골라 주세요."),
 
     /** 화면이 보인 환불 · 결제 금액과 지금 계산이 다르다 — 화면을 보는 사이 날짜가 바뀌었다. */
-    CHANGE_AMOUNT_CHANGED("환불 또는 결제 금액이 바뀌었습니다. 금액을 다시 확인해 주세요.");
+    CHANGE_AMOUNT_CHANGED("환불 또는 결제 금액이 바뀌었습니다. 금액을 다시 확인해 주세요."),
+
+    /** 묶음권에서 출연자가 바뀌지 않은 날이거나, 바뀐 것을 알고 샀거나, 주최자가 이미 취소한 날이다(docs/04 "묶음권은 바뀐 날만 포기합니다"). */
+    FORFEIT_NOT_AVAILABLE("포기할 수 있는 날이 아닙니다."),
+
+    /** 그날 입장한 뒤다. 다른 날 입장한 것은 막지 않는다. */
+    FORFEIT_AFTER_ENTRY("이미 입장한 날은 포기할 수 없습니다."),
+
+    /** 그날 공연이 시작했거나(회차형) 운영이 끝났다(종일형). */
+    FORFEIT_CLOSED("포기할 수 있는 기한이 지났습니다.");
 
     private final String message;
 
