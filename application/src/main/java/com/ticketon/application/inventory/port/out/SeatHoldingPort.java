@@ -38,6 +38,12 @@ public interface SeatHoldingPort {
     /** 잡은 자리를 판다 — 선점 수에서 판매 수로 옮긴다. @return 팔았는지 */
     boolean sellQuantity(long sessionId, long zoneId, int count);
 
+    /**
+     * 그 회차의 재고 줄을 좌석 · 구역 id 순서로 미리 잠근다. 새 자리를 팔고 옛 자리를 푸는 변경이 여러 줄을 오가며 고쳐도 다른 흐름과 서로 기다리지 않게
+     * 한다 — 회차 id 순서로 부른 뒤 고친다.
+     */
+    void lock(long sessionId, Set<Long> seatIds, Set<Long> quantityZoneIds);
+
     /** 취소된 티켓이 산 좌석을 빈자리로 돌린다 — 바로 다시 팔린다(docs/08 "취소 직후"). @return 돌렸는지 — 그 티켓이 산 좌석이 아니면 false */
     boolean returnSoldSeat(long sessionId, long seatId, long ticketId);
 

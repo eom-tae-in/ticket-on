@@ -2,6 +2,7 @@ package com.ticketon.persistence.booking;
 
 import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD;
+import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_REPLACED_TICKET;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_SESSION;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_SPARE_EARLY_BIRD;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_TICKET;
@@ -15,6 +16,7 @@ import com.ticketon.domain.booking.SeatHold;
 import com.ticketon.domain.booking.SeatHoldStatus;
 import com.ticketon.domain.booking.SeatHoldTimer;
 import com.ticketon.domain.booking.SeatHoldTimerStage;
+import com.ticketon.domain.booking.TicketReplacement;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.persistence.jooq.tables.records.SeatHoldRecord;
 import com.ticketon.persistence.jooq.tables.records.SeatHoldTicketRecord;
@@ -35,7 +37,7 @@ import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
- * 선점 저장소(seat_hold · seat_hold_session · seat_hold_ticket · seat_hold_spare_early_bird — V35) 어댑터. 담긴 티켓과 남은 몫은 값의 묶음이라 고칠 때
+ * 선점 저장소(seat_hold · seat_hold_session · seat_hold_ticket · seat_hold_spare_early_bird — V35, seat_hold_replaced_ticket — V40) 어댑터. 담긴 티켓과 남은 몫은 값의 묶음이라 고칠 때
  * 줄을 지우고 지금 값으로 다시 넣는다(많아야 1회 선택 매수만큼이다). 고치는 흐름은 선점 줄을 잠그고 읽은 뒤 부른다.
  */
 @Component
@@ -56,6 +58,7 @@ public class SeatHoldPersistenceAdapter implements SeatHoldRepository {
                 .set(SEAT_HOLD.EVENT_ID, newHold.eventId())
                 .set(SEAT_HOLD.AUDIENCE_ACCOUNT_ID, newHold.audienceAccountId())
                 .set(SEAT_HOLD.BUNDLE_PRODUCT_ID, newHold.bundleProductId().isPresent() ? newHold.bundleProductId().getAsLong() : null)
+                .set(SEAT_HOLD.CHANGED_BOOKING_ID, newHold.replacement().map(TicketReplacement::bookingId).orElse(null))
                 .set(SEAT_HOLD.STATUS, newHold.status().name())
                 .set(SEAT_HOLD.TIMER_STAGE, newHold.timer().stage().name())
                 .set(SEAT_HOLD.EXPIRES_AT, expiresAt(newHold.timer()))
@@ -70,10 +73,19 @@ public class SeatHoldPersistenceAdapter implements SeatHoldRepository {
                     .set(SEAT_HOLD_SESSION.EVENT_ID, newHold.eventId())
                     .execute();
         }
+        List<Long> replacedTicketIds = newHold.replacement().map(TicketReplacement::ticketIds).orElse(List.of());
+        for (int index = 0; index < replacedTicketIds.size(); index++) {
+            dsl.insertInto(SEAT_HOLD_REPLACED_TICKET)
+                    .set(SEAT_HOLD_REPLACED_TICKET.HOLD_ID, holdId)
+                    .set(SEAT_HOLD_REPLACED_TICKET.POSITION, index + 1)
+                    .set(SEAT_HOLD_REPLACED_TICKET.EVENT_ID, newHold.eventId())
+                    .set(SEAT_HOLD_REPLACED_TICKET.TICKET_ID, replacedTicketIds.get(index))
+                    .execute();
+        }
         insertTicketsAndSpares(holdId, newHold);
         return SeatHold.restore(holdId, newHold.eventId(), newHold.audienceAccountId(), newHold.sessionIds(),
                 newHold.bundleProductId().isPresent() ? newHold.bundleProductId().getAsLong() : null, newHold.status(), newHold.timer(),
-                newHold.tickets(), newHold.spareEarlyBirds());
+                newHold.tickets(), newHold.spareEarlyBirds(), newHold.replacement().orElse(null));
     }
 
     @Override
@@ -167,7 +179,19 @@ public class SeatHoldPersistenceAdapter implements SeatHoldRepository {
         SeatHoldTimer timer = new SeatHoldTimer(SeatHoldTimerStage.valueOf(row.getTimerStage()), row.getExpiresAt().toInstant(),
                 Optional.ofNullable(row.getSelectionTimeLeftMillis()).map(Duration::ofMillis));
         return SeatHold.restore(holdId, row.getEventId(), row.getAudienceAccountId(), sessionIds, row.getBundleProductId(),
-                SeatHoldStatus.valueOf(row.getStatus()), timer, tickets, spares);
+                SeatHoldStatus.valueOf(row.getStatus()), timer, tickets, spares, toReplacement(row));
+    }
+
+    /** 새 예매의 선점이면 null이다. */
+    private TicketReplacement toReplacement(SeatHoldRecord row) {
+        if (row.getChangedBookingId() == null) {
+            return null;
+        }
+        return new TicketReplacement(row.getChangedBookingId(), dsl.select(SEAT_HOLD_REPLACED_TICKET.TICKET_ID)
+                .from(SEAT_HOLD_REPLACED_TICKET)
+                .where(SEAT_HOLD_REPLACED_TICKET.HOLD_ID.eq(row.getId()))
+                .orderBy(SEAT_HOLD_REPLACED_TICKET.POSITION)
+                .fetch(SEAT_HOLD_REPLACED_TICKET.TICKET_ID));
     }
 
     private static HeldTicket toHeldTicket(SeatHoldTicketRecord row) {

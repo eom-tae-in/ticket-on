@@ -3,8 +3,8 @@ package com.ticketon.application.booking.service;
 import com.ticketon.application.booking.port.in.CancelTicketsCommand;
 import com.ticketon.application.booking.port.out.BookingRepository;
 import com.ticketon.application.booking.service.CancellationChoice.RefundableTicket;
+import com.ticketon.application.booking.service.RefundWriter.TicketRefundAmount;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
-import com.ticketon.application.payment.port.out.PaymentRefundRepository;
 import com.ticketon.application.pricing.port.out.CouponRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.booking.Booking;
@@ -38,19 +38,21 @@ class TicketCancellationWriter {
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
-    private final PaymentRefundRepository paymentRefundRepository;
+    private final RefundWriter refundWriter;
+    private final ChangingTickets changingTickets;
     private final CouponRepository couponRepository;
     private final SoldStock soldStock;
     private final EnteredTickets enteredTickets;
     private final Clock clock;
 
     TicketCancellationWriter(BookingRepository bookingRepository, TicketRepository ticketRepository,
-            PaymentHistoryRepository paymentHistoryRepository, PaymentRefundRepository paymentRefundRepository,
+            PaymentHistoryRepository paymentHistoryRepository, RefundWriter refundWriter, ChangingTickets changingTickets,
             CouponRepository couponRepository, SoldStock soldStock, EnteredTickets enteredTickets, Clock clock) {
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
-        this.paymentRefundRepository = paymentRefundRepository;
+        this.refundWriter = refundWriter;
+        this.changingTickets = changingTickets;
         this.couponRepository = couponRepository;
         this.soldStock = soldStock;
         this.enteredTickets = enteredTickets;
@@ -60,13 +62,13 @@ class TicketCancellationWriter {
     /**
      * 예매 건 하나에서 취소한 것.
      *
-     * @param refund 결제 업체에 요청할 환불. 돌려줄 돈이 0원이면 비어 있다
+     * @param refunds 결제 업체에 요청할 환불 — 돈을 받은 결제마다 하나. 돌려줄 돈이 0원이면 비어 있다
      */
-    record CancelledTickets(Booking booking, List<Ticket> tickets, Money refundAmount, Optional<PaymentRefund> refund) {
+    record CancelledTickets(Booking booking, List<Ticket> tickets, Money refundAmount, List<PaymentRefund> refunds) {
     }
 
     /** 잠근 예매 건의 티켓 중 이번에 취소할 것. */
-    private record Selected(Booking booking, int liveTicketCount, List<RefundableTicket> tickets) {
+    private record Selected(TicketPayments payments, int liveTicketCount, List<RefundableTicket> tickets) {
     }
 
     /** 관객이 고른 티켓을 취소한다. 고른 것이 하나라도 막히면 던져 모두 되돌린다. */
@@ -90,8 +92,9 @@ class TicketCancellationWriter {
     /** 이 예매 건에서 고른 것을 찾아 남은 선택에서 뺀다. */
     private Optional<Selected> select(EventForSale sale, Booking booking, List<CancelTicketsCommand.Choice> remaining, Instant now) {
         List<Ticket> tickets = ticketRepository.findByParentForUpdate(TicketParentKind.BOOKING, booking.id().orElseThrow());
+        TicketPayments payments = changingTickets.paymentsOf(booking);
         List<CancellationChoice> choices = new ArrayList<>(
-                CancellationChoice.of(sale, booking, tickets, enteredTickets.idsAmong(tickets), now));
+                CancellationChoice.of(sale, payments, tickets, enteredTickets.idsAmong(tickets), now));
         List<RefundableTicket> cancelling = new ArrayList<>();
         for (CancelTicketsCommand.Choice requested : List.copyOf(remaining)) {
             Optional<CancellationChoice> found = CancellationChoice.find(choices, requested.ticketId());
@@ -111,7 +114,7 @@ class TicketCancellationWriter {
             remaining.remove(requested);
         }
         return cancelling.isEmpty() ? Optional.empty()
-                : Optional.of(new Selected(booking, (int) tickets.stream().filter(ticket -> !ticket.isCancelled()).count(), cancelling));
+                : Optional.of(new Selected(payments, (int) tickets.stream().filter(ticket -> !ticket.isCancelled()).count(), cancelling));
     }
 
     private static void requireExpectedAmount(CancelTicketsCommand command, List<Selected> selected) {
@@ -135,19 +138,21 @@ class TicketCancellationWriter {
 
     /** 쿠폰을 돌려주고 내역과 환불을 남긴다. 배상 지급은 출연자 변경(#103)에서 붙는다 — 그 전에는 배상이 붙은 티켓이 없다. */
     private CancelledTickets settle(Selected selected, TicketCancellationReason reason, Instant now) {
-        long bookingId = selected.booking().id().orElseThrow();
+        Booking booking = selected.payments().booking();
+        long bookingId = booking.id().orElseThrow();
         List<Ticket> tickets = selected.tickets().stream().map(RefundableTicket::ticket).toList();
         Money refundAmount = Money.sum(selected.tickets().stream().map(ticket -> ticket.refund().refundAmount()).toList());
         if (TicketCancellationKind.ofCancellation(selected.liveTicketCount(), tickets.size()).returnsCoupon()) {
             couponRepository.returnUse(bookingId, now);
         }
         if (refundAmount.isZero()) {
-            return new CancelledTickets(selected.booking(), tickets, refundAmount, Optional.empty());
+            return new CancelledTickets(booking, tickets, refundAmount, List.of());
         }
         PaymentHistory history = paymentHistoryRepository.findByBooking(bookingId).orElseThrow();
         history.recordCancellationRefund(tickets, refundAmount, now);
         paymentHistoryRepository.appendNew(history);
-        PaymentRefund refund = paymentRefundRepository.add(PaymentRefund.request(bookingId, refundAmount, reason.label(), now));
-        return new CancelledTickets(selected.booking(), tickets, refundAmount, Optional.of(refund));
+        List<PaymentRefund> refunds = refundWriter.add(selected.payments(), selected.tickets().stream()
+                .map(ticket -> new TicketRefundAmount(ticket.ticket(), ticket.refund().refundAmount())).toList(), reason.label(), now);
+        return new CancelledTickets(booking, tickets, refundAmount, refunds);
     }
 }

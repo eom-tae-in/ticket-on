@@ -18,6 +18,9 @@ import java.util.Set;
  * 예매 건이 생긴다. 주문 id(예매번호)가 결제 시도마다 하나라 결제 업체에 조회한 결과가 어느 시도의 것인지 헷갈리지 않고, 예전 결제창에서 늦게 결제해도
  * 끝난 예매 건이라 승인하지 않는다.
  * <p>
+ * <b>변경의 새 결제도 예매 건 하나다</b>({@link #replacement}) — 결제 업체에는 따로 승인받는 결제라 주문 id와 결제 열쇠, 결제 상태를 따로 갖는다. 새 티켓은
+ * 바꾼 예매 건에 이어서 발급하므로 이 예매 건에는 티켓이 없고, 관객에게도 따로 보이지 않는다.
+ * <p>
  * 취소는 여기 적지 않는다 — 티켓마다 취소 시각과 사유가 있다. 저장소에서 다시 읽을 때는 {@link #restore}를 쓴다. 현재 시각은 인자로 받는다.
  */
 public final class Booking {
@@ -32,6 +35,7 @@ public final class Booking {
     private final List<BookedTicket> tickets;
     private final Set<BookingConsentItem> consents;
     private final Instant requestedAt;
+    private final TicketReplacement replacement;
     private BookingPaymentStatus status;
     private BookingPaymentFailure failure;
     private ApprovalRequest approvalRequest;
@@ -39,7 +43,8 @@ public final class Booking {
 
     private Booking(Long id, BookingNumber number, long eventId, long audienceAccountId, long seatHoldId, Long bundleProductId,
             BookerAgeGroup ageGroup, List<BookedTicket> tickets, Set<BookingConsentItem> consents, Instant requestedAt,
-            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt) {
+            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt,
+            TicketReplacement replacement) {
         this.id = id;
         this.number = Objects.requireNonNull(number, "number");
         this.eventId = eventId;
@@ -54,6 +59,7 @@ public final class Booking {
         this.failure = failure;
         this.approvalRequest = approvalRequest;
         this.paidAt = paidAt;
+        this.replacement = replacement;
         if (this.tickets.isEmpty()) {
             throw new IllegalArgumentException("예매 건에는 티켓이 하나 이상 있습니다");
         }
@@ -74,7 +80,7 @@ public final class Booking {
     /**
      * 결제창을 열기 직전 — 결제 대기 예매 건을 만든다. 확인을 모두 받았는지는 {@link BookingConsents#requireAllIn}이 먼저 본다.
      *
-     * @param hold     결제창을 연 선점
+     * @param hold     결제창을 연 선점. 변경이면 바꿀 티켓도 이 선점이 갖고 있다
      * @param tickets  티켓 순번대로
      * @param consents 받은 확인
      */
@@ -82,7 +88,7 @@ public final class Booking {
             Set<BookingConsentItem> consents, Instant now) {
         return new Booking(null, number, hold.eventId(), hold.audienceAccountId(), hold.id().orElseThrow(),
                 hold.bundleProductId().isPresent() ? hold.bundleProductId().getAsLong() : null, ageGroup, tickets, consents, now,
-                BookingPaymentStatus.AWAITING_PAYMENT, null, null, null);
+                BookingPaymentStatus.AWAITING_PAYMENT, null, null, null, hold.replacement().orElse(null));
     }
 
     /**
@@ -90,15 +96,17 @@ public final class Booking {
      *
      * @param bundleProductId 묶음권이면 그 상품. 아니면 null
      * @param failure         결제 실패면 그 까닭. 아니면 null
+     * @param replacement     변경의 새 결제면 바꿀 티켓. 새 예매면 null
      */
     public static Booking restore(long id, BookingNumber number, long eventId, long audienceAccountId, long seatHoldId, Long bundleProductId,
             BookerAgeGroup ageGroup, List<BookedTicket> tickets, Set<BookingConsentItem> consents, Instant requestedAt,
-            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt) {
+            BookingPaymentStatus status, BookingPaymentFailure failure, ApprovalRequest approvalRequest, Instant paidAt,
+            TicketReplacement replacement) {
         if (id < 1) {
             throw new IllegalArgumentException("예매 건 id는 1 이상이어야 합니다: " + id);
         }
         return new Booking(id, number, eventId, audienceAccountId, seatHoldId, bundleProductId, ageGroup, tickets, consents, requestedAt,
-                status, failure, approvalRequest, paidAt);
+                status, failure, approvalRequest, paidAt, replacement);
     }
 
     /**
@@ -184,6 +192,11 @@ public final class Booking {
     /** 묶음권이면 그 상품. */
     public OptionalLong bundleProductId() {
         return bundleProductId == null ? OptionalLong.empty() : OptionalLong.of(bundleProductId);
+    }
+
+    /** 변경의 새 결제면 바꿀 티켓. 새 예매면 비어 있다. */
+    public Optional<TicketReplacement> replacement() {
+        return Optional.ofNullable(replacement);
     }
 
     public BookerAgeGroup ageGroup() {

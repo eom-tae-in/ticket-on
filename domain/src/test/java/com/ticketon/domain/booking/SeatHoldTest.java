@@ -33,6 +33,7 @@ import com.ticketon.domain.pricing.Money;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.DisplayName;
@@ -297,8 +298,8 @@ class SeatHoldTest {
         @DisplayName("같은 회차로 다시 들어오면 같은 선점이고, 다른 회차를 고르면 앞의 것이 풀린다")
         void replacedByAnotherSession() {
             SeatHold hold = holdWithSeat(NO_EARLY_BIRDS);
-            assertThat(hold.isFor(BookingSelection.session(MARCH_14_19H))).isTrue();
-            assertThat(hold.isFor(BookingSelection.session(MARCH_15_19H))).isFalse();
+            assertThat(hold.isFor(BookingSelection.session(MARCH_14_19H), Optional.empty())).isTrue();
+            assertThat(hold.isFor(BookingSelection.session(MARCH_15_19H), Optional.empty())).isFalse();
 
             assertThat(hold.replace()).hasSize(1);
 
@@ -322,6 +323,41 @@ class SeatHoldTest {
         }
     }
 
+    @Nested
+    @DisplayName("변경하려고 잡은 선점")
+    class ForChange {
+
+        private static final TicketReplacement TWO_TICKETS = new TicketReplacement(77, List.of(501L, 502L));
+
+        @Test
+        @DisplayName("바꿀 장수까지만 담기고, 그만큼 골라야 결제로 간다")
+        void asManyAsReplaced() {
+            SeatHold hold = changeHold();
+            hold.addSeat(1, PLAY_ZONE_R, REGULAR, NO_EARLY_BIRDS, FOUR, NOW);
+
+            assertThat(hold.maxTickets(FOUR)).isEqualTo(2);
+            assertRejected(() -> hold.openPayment(NOW), BookingErrorCode.CHANGE_TICKET_COUNT_DIFFERS);
+
+            hold.addSeat(2, PLAY_ZONE_R, REGULAR, NO_EARLY_BIRDS, FOUR, NOW);
+            assertRejected(() -> hold.addSeat(3, PLAY_ZONE_R, REGULAR, NO_EARLY_BIRDS, FOUR, NOW), BookingErrorCode.SEATS_PER_SELECTION_EXCEEDED);
+            hold.openPayment(NOW);
+        }
+
+        @Test
+        @DisplayName("같은 회차라도 새 예매나 다른 티켓의 변경과는 다른 선점이다")
+        void notSharedWithNewBooking() {
+            BookingSelection march14 = BookingSelection.session(MARCH_14_19H);
+
+            assertThat(changeHold().isFor(march14, Optional.of(TWO_TICKETS))).isTrue();
+            assertThat(changeHold().isFor(march14, Optional.empty())).isFalse();
+            assertThat(changeHold().isFor(march14, Optional.of(new TicketReplacement(77, List.of(501L))))).isFalse();
+        }
+
+        private static SeatHold changeHold() {
+            return SeatHold.startForChange(PLAY_EVENT_ID, AUDIENCE_ID, BookingSelection.session(MARCH_14_19H), TWO_TICKETS, NOW);
+        }
+    }
+
     private static SeatHold playHold() {
         return SeatHold.start(PLAY_EVENT_ID, AUDIENCE_ID, BookingSelection.session(MARCH_14_19H), NOW);
     }
@@ -334,7 +370,7 @@ class SeatHoldTest {
 
     private static SeatHold festivalPassHold() {
         return SeatHold.restore(HOLD_ID, FESTIVAL_EVENT_ID, AUDIENCE_ID, List.of(SESSION_MAY_3, SESSION_MAY_4, SESSION_MAY_5), THREE_DAY_PASS_ID,
-                SeatHoldStatus.ACTIVE, SeatHoldTimer.start(NOW), List.of(), List.of());
+                SeatHoldStatus.ACTIVE, SeatHoldTimer.start(NOW), List.of(), List.of(), null);
     }
 
     private static EarlyBirds earlyBirds(int quantity, int claimed) {

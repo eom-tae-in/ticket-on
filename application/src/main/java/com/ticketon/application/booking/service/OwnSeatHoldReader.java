@@ -26,4 +26,14 @@ class OwnSeatHoldReader {
                 .filter(hold -> hold.audienceAccountId() == account.id())
                 .orElseThrow(() -> new NotFoundException(BookingErrorCode.SEAT_HOLD_NOT_FOUND, "선점 " + holdId + ", 계정 " + account.id()));
     }
+
+    /** 새 예매의 선점만 읽는다 — 변경하려고 잡은 선점은 결제 화면이 따로 있어 없는 것으로 답한다. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public SeatHold readForNewBooking(AccountRef account, long holdId) {
+        SeatHold hold = read(account, holdId);
+        if (hold.replacement().isPresent()) {
+            throw new NotFoundException(BookingErrorCode.SEAT_HOLD_NOT_FOUND, "변경하려고 잡은 선점 " + holdId);
+        }
+        return hold;
+    }
 }

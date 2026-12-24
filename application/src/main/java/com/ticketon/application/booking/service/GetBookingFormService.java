@@ -44,7 +44,7 @@ public class GetBookingFormService implements GetBookingFormUseCase {
     public BookingFormResult get(GetBookingFormQuery query) {
         Instant now = clock.instant();
         long accountId = query.account().id();
-        SeatHold hold = ownSeatHoldReader.read(query.account(), query.holdId());
+        SeatHold hold = ownSeatHoldReader.readForNewBooking(query.account(), query.holdId());
         hold.requireReadyToPayAt(now);
         EventForSale sale = eventForSaleReader.read(hold.eventId());
         Optional<Coupon> coupon = couponEntry.find(hold.eventId(), accountId, query.couponCode(), now);

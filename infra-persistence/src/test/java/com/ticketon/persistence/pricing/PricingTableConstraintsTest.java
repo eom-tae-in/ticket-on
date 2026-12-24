@@ -278,6 +278,8 @@ class PricingTableConstraintsTest {
                 .set(COUPON_USE.AUDIENCE_ACCOUNT_ID, seoyoon)
                 .set(COUPON_USE.BOOKING_ID, bookingId)
                 .set(COUPON_USE.USED_AT, APRIL_1)
+                .set(COUPON_USE.DISCOUNT_KIND, "RATE")
+                .set(COUPON_USE.DISCOUNT_VALUE, 10L)
                 .set(COUPON_USE.RETURNED_AT, returnedAt)
                 .execute();
     }

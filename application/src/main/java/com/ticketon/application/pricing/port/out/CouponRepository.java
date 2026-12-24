@@ -3,6 +3,7 @@ package com.ticketon.application.pricing.port.out;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.domain.pricing.Coupon;
 import com.ticketon.domain.pricing.CouponCode;
+import com.ticketon.domain.pricing.Discount;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -56,9 +57,13 @@ public interface CouponRepository {
     /**
      * 예매 건 하나가 쿠폰을 쓴다 — 남은 횟수가 있을 때만 사용 수를 하나 늘리고 쓴 줄을 남긴다. 동시에 마지막 한 번을 쓰려는 두 사람 가운데 한 명만 된다.
      *
+     * @param discount 가격을 계산한 할인 — 쓴 때의 할인으로 남긴다
      * @return 썼는지 — 그 사이 횟수를 다 썼거나 주최자가 지웠으면 false
      */
-    boolean use(long couponId, long audienceAccountId, long bookingId, Instant now);
+    boolean use(long couponId, Discount discount, long audienceAccountId, long bookingId, Instant now);
+
+    /** 그 예매 건이 쓴 쿠폰의, 쓴 때의 할인 — 돌려줬거나 쓰지 않았으면 비어 있다. 주최자가 그 뒤 쿠폰 할인을 바꿔도 그대로다. */
+    Optional<Discount> findUsedDiscount(long bookingId);
 
     /** 그 예매 건이 쓴 쿠폰을 돌려준다 — 사용 수를 하나 줄이고 쓴 줄에 돌려준 시각을 적는다. 쓴 쿠폰이 없거나 이미 돌려줬으면 그대로 둔다. */
     void returnUse(long bookingId, Instant now);

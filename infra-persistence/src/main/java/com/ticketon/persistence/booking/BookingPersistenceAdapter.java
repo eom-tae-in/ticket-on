@@ -2,6 +2,7 @@ package com.ticketon.persistence.booking;
 
 import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.BOOKING_CONSENT;
+import static com.ticketon.persistence.jooq.Tables.BOOKING_REPLACED_TICKET;
 import static com.ticketon.persistence.jooq.Tables.BOOKING_TICKET;
 import static com.ticketon.persistence.jooq.Tables.BOOKING_TICKET_SESSION;
 
@@ -15,6 +16,7 @@ import com.ticketon.domain.booking.BookingConsentItem;
 import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.booking.BookingPaymentFailure;
 import com.ticketon.domain.booking.BookingPaymentStatus;
+import com.ticketon.domain.booking.TicketReplacement;
 import com.ticketon.domain.pricing.DiscountKind;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.pricing.SessionPrice;
@@ -24,6 +26,7 @@ import com.ticketon.persistence.jooq.tables.records.BookingTicketRecord;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +36,7 @@ import org.jooq.DSLContext;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
-/** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V36 · V37) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
+/** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V45 · V37, booking_replaced_ticket — V45) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
 @Component
 public class BookingPersistenceAdapter implements BookingRepository {
 
@@ -54,6 +57,7 @@ public class BookingPersistenceAdapter implements BookingRepository {
                 .set(BOOKING.AUDIENCE_ACCOUNT_ID, newBooking.audienceAccountId())
                 .set(BOOKING.SEAT_HOLD_ID, newBooking.seatHoldId())
                 .set(BOOKING.BUNDLE_PRODUCT_ID, toNullable(newBooking.bundleProductId()))
+                .set(BOOKING.CHANGED_BOOKING_ID, newBooking.replacement().map(TicketReplacement::bookingId).orElse(null))
                 .set(BOOKING.AGE_GROUP, newBooking.ageGroup().name())
                 .set(BOOKING.REQUESTED_AT, toDatabaseTime(newBooking.requestedAt()))
                 .set(BOOKING.STATUS, newBooking.status().name())
@@ -70,9 +74,18 @@ public class BookingPersistenceAdapter implements BookingRepository {
                     .set(BOOKING_CONSENT.AGREED_AT, toDatabaseTime(newBooking.requestedAt()))
                     .execute();
         }
+        List<Long> replacedTicketIds = newBooking.replacement().map(TicketReplacement::ticketIds).orElse(List.of());
+        for (int index = 0; index < replacedTicketIds.size(); index++) {
+            dsl.insertInto(BOOKING_REPLACED_TICKET)
+                    .set(BOOKING_REPLACED_TICKET.BOOKING_ID, bookingId)
+                    .set(BOOKING_REPLACED_TICKET.POSITION, index + 1)
+                    .set(BOOKING_REPLACED_TICKET.EVENT_ID, newBooking.eventId())
+                    .set(BOOKING_REPLACED_TICKET.TICKET_ID, replacedTicketIds.get(index))
+                    .execute();
+        }
         return Booking.restore(bookingId, newBooking.number(), newBooking.eventId(), newBooking.audienceAccountId(), newBooking.seatHoldId(),
                 toNullable(newBooking.bundleProductId()), newBooking.ageGroup(), newBooking.tickets(), newBooking.consents(),
-                newBooking.requestedAt(), newBooking.status(), null, null, null);
+                newBooking.requestedAt(), newBooking.status(), null, null, null, newBooking.replacement().orElse(null));
     }
 
     private void addTicket(long eventId, long bookingId, int sequence, BookedTicket ticket) {
@@ -140,6 +153,7 @@ public class BookingPersistenceAdapter implements BookingRepository {
         return dsl.selectFrom(BOOKING)
                 .where(BOOKING.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))
                 .and(BOOKING.STATUS.eq(BookingPaymentStatus.PAID.name()))
+                .and(BOOKING.CHANGED_BOOKING_ID.isNull())
                 .orderBy(BOOKING.PAID_AT.desc(), BOOKING.ID.desc())
                 .fetch(this::toBooking);
     }
@@ -165,8 +179,39 @@ public class BookingPersistenceAdapter implements BookingRepository {
                 .where(BOOKING.EVENT_ID.eq(eventId))
                 .and(BOOKING.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId))
                 .and(BOOKING.STATUS.eq(BookingPaymentStatus.PAID.name()))
+                .and(BOOKING.CHANGED_BOOKING_ID.isNull())
                 .orderBy(BOOKING.ID)
                 .fetch(BOOKING.ID);
+    }
+
+    @Override
+    public void recordChangeIssued(long changeBookingId, List<Long> newTicketIds) {
+        for (int index = 0; index < newTicketIds.size(); index++) {
+            int updated = dsl.update(BOOKING_REPLACED_TICKET)
+                    .set(BOOKING_REPLACED_TICKET.NEW_TICKET_ID, newTicketIds.get(index))
+                    .where(BOOKING_REPLACED_TICKET.BOOKING_ID.eq(changeBookingId))
+                    .and(BOOKING_REPLACED_TICKET.POSITION.eq(index + 1))
+                    .execute();
+            if (updated == 0) {
+                throw new IllegalArgumentException("바꿀 티켓보다 새 티켓이 많습니다: 예매 건 " + changeBookingId + ", " + newTicketIds);
+            }
+        }
+    }
+
+    @Override
+    public Map<Long, Booking> findChangePaymentsByNewTicket(long changedBookingId) {
+        Map<Long, List<Long>> newTicketIds = dsl.select(BOOKING.ID, BOOKING_REPLACED_TICKET.NEW_TICKET_ID)
+                .from(BOOKING)
+                .join(BOOKING_REPLACED_TICKET).on(BOOKING_REPLACED_TICKET.BOOKING_ID.eq(BOOKING.ID))
+                .where(BOOKING.CHANGED_BOOKING_ID.eq(changedBookingId))
+                .and(BOOKING_REPLACED_TICKET.NEW_TICKET_ID.isNotNull())
+                .fetchGroups(BOOKING.ID, BOOKING_REPLACED_TICKET.NEW_TICKET_ID);
+        Map<Long, Booking> payments = new HashMap<>();
+        newTicketIds.forEach((changeBookingId, ticketIds) -> {
+            Booking change = findById(changeBookingId).orElseThrow();
+            ticketIds.forEach(ticketId -> payments.put(ticketId, change));
+        });
+        return payments;
     }
 
     private Booking toBooking(BookingRecord row) {
@@ -189,7 +234,19 @@ public class BookingPersistenceAdapter implements BookingRepository {
                 row.getRequestedAt().toInstant(), BookingPaymentStatus.valueOf(row.getStatus()),
                 row.getFailureCode() == null ? null : new BookingPaymentFailure(row.getFailureCode(), row.getFailureMessage()),
                 row.getPaymentKey() == null ? null : new ApprovalRequest(row.getPaymentKey(), row.getApprovalRequestedAt().toInstant()),
-                row.getPaidAt() == null ? null : row.getPaidAt().toInstant());
+                row.getPaidAt() == null ? null : row.getPaidAt().toInstant(), toReplacement(row));
+    }
+
+    /** 새 예매면 null이다. */
+    private TicketReplacement toReplacement(BookingRecord row) {
+        if (row.getChangedBookingId() == null) {
+            return null;
+        }
+        return new TicketReplacement(row.getChangedBookingId(), dsl.select(BOOKING_REPLACED_TICKET.TICKET_ID)
+                .from(BOOKING_REPLACED_TICKET)
+                .where(BOOKING_REPLACED_TICKET.BOOKING_ID.eq(row.getId()))
+                .orderBy(BOOKING_REPLACED_TICKET.POSITION)
+                .fetch(BOOKING_REPLACED_TICKET.TICKET_ID));
     }
 
     private static BookedTicket toTicket(BookingTicketRecord row, List<BookedSession> sessions) {

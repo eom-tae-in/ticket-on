@@ -7,6 +7,7 @@ import com.ticketon.application.pricing.port.out.CouponRepository;
 import com.ticketon.domain.pricing.Coupon;
 import com.ticketon.domain.pricing.CouponCode;
 import com.ticketon.domain.pricing.CouponTerms;
+import com.ticketon.domain.pricing.Discount;
 import com.ticketon.domain.pricing.DiscountPeriod;
 import com.ticketon.persistence.jooq.tables.records.CouponRecord;
 import java.time.Instant;
@@ -112,7 +113,7 @@ public class CouponPersistenceAdapter implements CouponRepository {
     }
 
     @Override
-    public boolean use(long couponId, long audienceAccountId, long bookingId, Instant now) {
+    public boolean use(long couponId, Discount discount, long audienceAccountId, long bookingId, Instant now) {
         int increased = dsl.update(COUPON)
                 .set(COUPON.USED_COUNT, COUPON.USED_COUNT.plus(1))
                 .where(COUPON.ID.eq(couponId))
@@ -126,9 +127,19 @@ public class CouponPersistenceAdapter implements CouponRepository {
                 .set(COUPON_USE.COUPON_ID, couponId)
                 .set(COUPON_USE.AUDIENCE_ACCOUNT_ID, audienceAccountId)
                 .set(COUPON_USE.BOOKING_ID, bookingId)
+                .set(COUPON_USE.DISCOUNT_KIND, DiscountColumns.kindOf(discount))
+                .set(COUPON_USE.DISCOUNT_VALUE, DiscountColumns.valueOf(discount))
                 .set(COUPON_USE.USED_AT, DiscountColumns.toDatabaseTime(now))
                 .execute();
         return true;
+    }
+
+    @Override
+    public Optional<Discount> findUsedDiscount(long bookingId) {
+        return dsl.selectFrom(COUPON_USE)
+                .where(COUPON_USE.BOOKING_ID.eq(bookingId))
+                .and(COUPON_USE.RETURNED_AT.isNull())
+                .fetchOptional(used -> DiscountColumns.toDiscount(used.getDiscountKind(), used.getDiscountValue()));
     }
 
     @Override
