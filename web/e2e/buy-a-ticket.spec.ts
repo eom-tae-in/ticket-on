@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { holdUpToCamera, useFakeCamera } from "./support/camera";
 import { FIRST_ADMIN } from "./support/environment";
 import { linkInLastMail } from "./support/mail";
 import { readQr } from "./support/qr";
@@ -14,7 +15,7 @@ const audience = { name: "한서윤", email: `seoyun-${run}@example.com`, phoneN
 const organizerName = `극단 새벽 ${run}`;
 const eventTitle = `열두 번째 달 ${run}`;
 
-test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나눈다", async ({ browser }) => {
+test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와 나누고, 입구에서 QR을 읽는다", async ({ browser }) => {
   const organizerPage = await open(browser, { viewport: DESKTOP });
 
   await test.step("주최자가 가입하고 단체를 신청한다", async () => {
@@ -26,9 +27,9 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await approveOrganizer(await open(browser, { viewport: DESKTOP }));
   });
 
-  await test.step("주최자가 행사를 만들어 판매를 시작한다", async () => {
+  const checkinAccount = await test.step("주최자가 행사를 만들어 판매를 시작한다", async () => {
     await organizerPage.goto("/organizer");
-    await createEvent(organizerPage);
+    return createEvent(organizerPage);
   });
 
   const audiencePage = await open(browser, PHONE);
@@ -51,12 +52,25 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await expect(audiencePage.getByText("2장 중 1번째")).toBeVisible();
   });
 
-  await test.step("친구가 로그인하지 않고 공유 링크로 같은 QR을 연다", async () => {
+  const qrKey = await test.step("친구가 로그인하지 않고 공유 링크로 같은 QR을 연다", async () => {
     const qrKey = await readQr(audiencePage.getByRole("img", { name: /QR/ }).first());
     const friendPage = await open(browser, PHONE);
     await friendPage.goto(`/t/${qrKey}`);
     await expect(friendPage.getByText(eventTitle)).toBeVisible();
     expect(await readQr(friendPage.getByRole("img", { name: /QR/ }))).toBe(qrKey);
+    return qrKey;
+  });
+
+  await test.step("검표하는 사람이 로그인해 QR을 찍으면 아직 그날이 아니라고 막는다", async () => {
+    const gatePage = await open(browser, PHONE);
+    await useFakeCamera(gatePage);
+    await gatePage.goto("/checkin/login");
+    await gatePage.getByRole("textbox", { name: "검표 아이디" }).fill(checkinAccount.loginId);
+    await gatePage.getByRole("textbox", { name: "비밀번호" }).fill(checkinAccount.password);
+    await gatePage.getByRole("button", { name: "로그인" }).click();
+    await gatePage.getByRole("button", { name: "스캔 시작" }).click();
+    await holdUpToCamera(gatePage, qrKey);
+    await expect(gatePage.getByText("다른 날짜 티켓")).toBeVisible();
   });
 
   await test.step("주최자의 내 행사에 두 장이 팔린 것으로 보인다", async () => {
@@ -131,7 +145,8 @@ async function approveOrganizer(page: Page) {
   await expect(page.getByText(`${organizerName}을(를) 승인했습니다`)).toBeVisible();
 }
 
-async function createEvent(page: Page) {
+/** 판매를 시작하고 검표 계정을 돌려준다 */
+async function createEvent(page: Page): Promise<{ loginId: string; password: string }> {
   const next = (step: string) => page.getByRole("button", { name: `다음: ${step}` }).click();
 
   await page.getByRole("link", { name: "행사 만들기" }).click();
@@ -174,12 +189,19 @@ async function createEvent(page: Page) {
   await entranceDialog.getByLabel("입구 이름").fill("정문");
   await entranceDialog.getByRole("button", { name: "추가하기" }).click();
   await expect(page.getByText("정문", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "검표 계정 만들기" }).click();
+  await expect(page.getByText("비밀번호는 지금만 보입니다")).toBeVisible();
+  const checkinAccount = {
+    loginId: await page.getByRole("textbox", { name: "아이디" }).inputValue(),
+    password: await page.getByRole("textbox", { name: "비밀번호" }).inputValue(),
+  };
   await next("검토");
 
   await expect(page.getByText("빠진 것이 없습니다")).toBeVisible();
   await page.getByRole("button", { name: "판매 시작", exact: true }).click();
   await page.getByRole("button", { name: "판매 시작하기" }).click();
   await expect(page.getByRole("row", { name: eventTitle })).toContainText("판매 중");
+  return checkinAccount;
 }
 
 async function signUpAudienceAndLogIn(page: Page) {
