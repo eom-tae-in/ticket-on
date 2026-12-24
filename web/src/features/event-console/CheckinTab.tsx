@@ -16,7 +16,7 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { Menu } from "@/shared/ui/Menu";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
 import { getTodayEntrances } from "./eventConsoleApi";
-import { EventConsoleFrame } from "./EventConsoleFrame";
+import { EventConsoleFrame } from "@/shared/layout/EventConsoleFrame";
 
 const COLUMNS: readonly Column[] = [
   { label: "입구" },

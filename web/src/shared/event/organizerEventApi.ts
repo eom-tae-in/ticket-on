@@ -25,6 +25,8 @@ export function eventKey({ eventId }: { eventId: number }) {
 
 type EventPart =
   | "wizard"
+  | "booking-status"
+  | "sales"
   | "schedule"
   | "floor-plan"
   | "staff-seats"

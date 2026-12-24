@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { textOf } from "@/shared/lib/fieldValues";
 import { koreanToday } from "@/shared/lib/koreanTime";
-import { formatNumber } from "@/shared/lib/money";
+import { formatDiscount, formatNumber } from "@/shared/lib/money";
 import { useAction } from "@/shared/lib/useAction";
 import { Badge } from "@/shared/ui/Badge";
 import { Banner } from "@/shared/ui/Banner";
@@ -16,7 +16,7 @@ import { DiscountFields, discountOf, PeriodFields, periodOf } from "./DiscountFi
 import { addEarlyBird, changeEarlyBird, removeEarlyBird, type EarlyBird, type EventPath, type NewEarlyBird, type Pricing } from "./eventSetupApi";
 import { FormDialog } from "@/shared/ui/FormDialog";
 import { amountOf, MoneyField } from "./MoneyField";
-import { formatDiscount, formatDiscountPeriod, toDiscountPeriod } from "./prices";
+import { formatDiscountPeriod, toDiscountPeriod } from "./prices";
 import { SectionNote, StepSection } from "./SetupFrame";
 
 type EarlyBirdSectionProps = { path: EventPath; pricing: Pricing; onSaved: () => Promise<unknown> };

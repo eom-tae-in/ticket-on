@@ -146,10 +146,19 @@ describe("행사 만들기", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/organizer/12/events"));
   });
 
-  it("판매를 시작한 행사는 이 화면에서 고치지 않는다", async () => {
+  it("판매를 시작한 행사는 회차를 따로 열어 고치고 설정으로 돌아간다", async () => {
     vi.mocked(setupApi.getEventWizard).mockResolvedValue({ ...WIZARD, status: "ON_SALE" });
     renderWithQuery(<EventSetup organizerId="12" eventId="7" step="SCHEDULE" />);
 
-    expect(await screen.findByText("판매를 시작한 행사입니다")).toBeVisible();
+    await userEvent.click(await screen.findByRole("button", { name: "설정으로 돌아가기" }));
+    expect(screen.queryByRole("button", { name: /다음:/ })).not.toBeInTheDocument();
+    expect(router.push).toHaveBeenCalledWith("/organizer/12/events/7/settings");
+  });
+
+  it("판매를 시작한 행사의 기본 정보는 설정에서 고친다", async () => {
+    vi.mocked(setupApi.getEventWizard).mockResolvedValue({ ...WIZARD, status: "ON_SALE" });
+    renderWithQuery(<EventSetup organizerId="12" eventId="7" step="BASIC_INFORMATION" />);
+
+    expect(await screen.findByRole("link", { name: "설정으로 가기" })).toHaveAttribute("href", "/organizer/12/events/7/settings");
   });
 });

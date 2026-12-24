@@ -2,7 +2,6 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
-import { withScheme } from "@/shared/lib/links";
 import { useAction } from "@/shared/lib/useAction";
 import { Banner } from "@/shared/ui/Banner";
 import { Chip } from "@/shared/ui/Chip";
@@ -11,6 +10,7 @@ import { Select } from "@/shared/ui/Select";
 import { TextArea } from "@/shared/ui/TextArea";
 import { TextField } from "@/shared/ui/TextField";
 import { useToast } from "@/shared/ui/Toast";
+import { categoryNamesOf, EMPTY_INFORMATION, isOtherCategory, toBasicForm, toBasicInformation } from "./basicForm";
 import { EVENT_TYPE_NAMES } from "./eventNames";
 import {
   createEvent,
@@ -28,18 +28,6 @@ import { PosterField } from "./PosterField";
 import { SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 import { useAutoSave } from "./useAutoSave";
 
-const EMPTY: BasicInformation = {
-  title: "",
-  type: "PERFORMANCE",
-  categoryName: "",
-  genreName: "",
-  introduction: "",
-  venueName: "",
-  venueAddress: "",
-  venueDetails: "",
-  mapLink: "",
-  publicContact: "",
-};
 const REQUIRED = ["title", "categoryName", "introduction", "venueName", "venueAddress"] as const;
 
 type BasicStepProps = {
@@ -52,7 +40,7 @@ type BasicStepProps = {
 export function BasicStep({ path: { organizerId, eventId }, wizard }: BasicStepProps) {
   const queryClient = useQueryClient();
   const showToast = useToast();
-  const [information, setInformation] = useState<BasicInformation>(() => ({ ...EMPTY, ...wizard?.basicInformation }));
+  const [information, setInformation] = useState<BasicInformation>(() => toBasicForm(wizard));
   const [poster, setPoster] = useState<Blob>();
   const savedEventId = useRef(eventId);
   const categories = useQuery({ queryKey: EVENT_CATEGORIES_KEY, queryFn: getEventCategories, staleTime: Infinity });
@@ -71,7 +59,7 @@ export function BasicStep({ path: { organizerId, eventId }, wizard }: BasicStepP
     if (!values) {
       return;
     }
-    const body = { ...values, mapLink: values.mapLink?.trim() ? withScheme(values.mapLink.trim()) : null };
+    const body = toBasicInformation(values);
     if (savedEventId.current !== undefined) {
       keep(await saveBasicInformation({ organizerId, eventId: savedEventId.current }, body));
       return;
@@ -83,8 +71,9 @@ export function BasicStep({ path: { organizerId, eventId }, wizard }: BasicStepP
     }
   });
 
-  const isUntouched = JSON.stringify(information) === JSON.stringify(EMPTY) && !poster;
-  const isFilled = REQUIRED.every((name) => information[name].trim() !== "") && (!isOther(information) || !!information.genreName?.trim());
+  const isOther = isOtherCategory(information, categories.data);
+  const isUntouched = JSON.stringify(information) === JSON.stringify(EMPTY_INFORMATION) && !poster;
+  const isFilled = REQUIRED.every((name) => information[name].trim() !== "") && (!isOther || !!information.genreName?.trim());
 
   function change(patch: Partial<BasicInformation>): BasicInformation {
     const changed = { ...information, ...patch };
@@ -109,15 +98,6 @@ export function BasicStep({ path: { organizerId, eventId }, wizard }: BasicStepP
       onChange: (event: { target: { value: string } }) => change({ [name]: event.target.value }),
     };
   }
-
-  function isOther({ categoryName }: BasicInformation): boolean {
-    return categoryName !== "" && categoryName === categories.data?.otherCategoryName;
-  }
-
-  const categoryNames = [
-    ...(categories.data?.types.find(({ type }) => type === information.type)?.categoryNames ?? []),
-    ...(categories.data ? [categories.data.otherCategoryName] : []),
-  ];
 
   return (
     <SetupFrame
@@ -156,10 +136,10 @@ export function BasicStep({ path: { organizerId, eventId }, wizard }: BasicStepP
               size="medium"
               label="카테고리"
               placeholder="카테고리 선택"
-              options={categoryNames.map((name) => ({ value: name, label: name }))}
+              options={categoryNamesOf(information.type, categories.data).map((name) => ({ value: name, label: name }))}
               {...textField("categoryName")}
             />
-            {isOther(information) && (
+            {isOther && (
               <TextField size="medium" label="장르명" maxLength={20} placeholder="낭독극" {...textField("genreName")} />
             )}
           </div>

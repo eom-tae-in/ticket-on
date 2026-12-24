@@ -10,6 +10,7 @@ import { IconButton } from "@/shared/ui/IconButton";
 import { Menu } from "@/shared/ui/Menu";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
 import { TextField } from "@/shared/ui/TextField";
+import type { EditPhase } from "./editPhase";
 import {
   addTimedSession,
   changePerformers,
@@ -23,7 +24,14 @@ import { FormDialog } from "@/shared/ui/FormDialog";
 import { ManyDaysDialog } from "./ManyDaysDialog";
 import { StepSection } from "./SetupFrame";
 
-export type ScheduleProps = { path: EventPath; schedule: EventSchedule; onChange: () => Promise<unknown> };
+/** 예매가 열린 뒤에는 산 사람에게 알림과 공제 면제가 함께 나가야 해서 회차 시간을 여기서 바꾸지 않는다 */
+export const TIMES_LOCKED_REASON = "예매가 열린 뒤에는 지금 바꿀 수 없습니다";
+
+export function areTimesLocked(phase: EditPhase): boolean {
+  return phase === "open" || phase === "closed";
+}
+
+export type ScheduleProps = { path: EventPath; schedule: EventSchedule; phase: EditPhase; onChange: () => Promise<unknown> };
 
 type DatedSession = ScheduleSession & { date: string };
 
@@ -36,7 +44,7 @@ const COLUMNS: readonly Column[] = [
 ];
 
 /** 회차형 — 시작 시각이 있는 회차의 목록 */
-export function TimedSchedule({ path, schedule, onChange }: ScheduleProps) {
+export function TimedSchedule({ path, schedule, phase, onChange }: ScheduleProps) {
   const [dialog, setDialog] = useState<"add" | "add-many" | DatedSession>();
   const sessions = schedule.dates.flatMap(({ date, sessions: ofDate }) => ofDate.map((session) => ({ ...session, date })));
   const close = () => setDialog(undefined);
@@ -67,7 +75,7 @@ export function TimedSchedule({ path, schedule, onChange }: ScheduleProps) {
                     align="end"
                     items={[
                       { label: "고치기", onSelect: () => setDialog(session) },
-                      { label: "지우기", onSelect: () => remove.run(session) },
+                      ...(phase === "closed" ? [] : [{ label: "지우기", onSelect: () => remove.run(session) }]),
                     ]}
                     trigger={(button) => (
                       <IconButton
@@ -84,14 +92,16 @@ export function TimedSchedule({ path, schedule, onChange }: ScheduleProps) {
           })}
         </Table>
       )}
-      <div className="flex flex-wrap gap-xs">
-        <Button variant="secondary" size="medium" leadingIcon={<Plus aria-hidden className="size-icon-md" />} onClick={() => setDialog("add")}>
-          회차 추가
-        </Button>
-        <Button variant="tertiary" size="medium" onClick={() => setDialog("add-many")}>
-          같은 시간으로 여러 날 추가
-        </Button>
-      </div>
+      {phase !== "closed" && (
+        <div className="flex flex-wrap gap-xs">
+          <Button variant="secondary" size="medium" leadingIcon={<Plus aria-hidden className="size-icon-md" />} onClick={() => setDialog("add")}>
+            회차 추가
+          </Button>
+          <Button variant="tertiary" size="medium" onClick={() => setDialog("add-many")}>
+            같은 시간으로 여러 날 추가
+          </Button>
+        </div>
+      )}
       {dialog === "add-many" && (
         <ManyDaysDialog
           title="여러 날 추가"
@@ -108,6 +118,7 @@ export function TimedSchedule({ path, schedule, onChange }: ScheduleProps) {
           path={path}
           session={dialog === "add" ? undefined : dialog}
           lastSession={sessions.at(-1)}
+          phase={phase}
           onChange={onChange}
           onClose={close}
         />
@@ -122,17 +133,26 @@ type SessionDialogProps = {
   session?: DatedSession;
   /** 새 회차의 시각을 미리 채울 때 본뜬다 */
   lastSession?: DatedSession;
+  phase: EditPhase;
   onChange: () => Promise<unknown>;
   onClose: () => void;
 };
 
-function SessionDialog({ path, session, lastSession, onChange, onClose }: SessionDialogProps) {
+function SessionDialog({ path, session, lastSession, phase, onChange, onClose }: SessionDialogProps) {
   const initial = session ?? lastSession;
+  const timesLocked = !!session && areTimesLocked(phase);
+  // 비어 있던 종료 시각은 판매가 끝난 뒤에도 적을 수 있다. 행사가 끝났는지를 그것으로 안다
+  const endTimeLocked = timesLocked && !!session.endTime;
 
   async function save(values: FormData) {
-    const date = textOf(values, "date");
-    const times = timesOf(values);
-    const performers = textOf(values, "performers").trim() || null;
+    // 잠긴 칸은 폼에 실리지 않는다
+    const entered = timesOf(values);
+    const date = timesLocked ? session.date : textOf(values, "date");
+    const times = {
+      startTime: timesLocked ? (session.startTime ?? "") : entered.startTime,
+      endTime: endTimeLocked ? (session.endTime ?? null) : entered.endTime,
+    };
+    const performers = phase === "closed" ? (session?.performers ?? null) : textOf(values, "performers").trim() || null;
     let sessionId = session?.sessionId;
     if (session) {
       if (date !== session.date || times.startTime !== session.startTime || times.endTime !== (session.endTime ?? null)) {
@@ -161,8 +181,14 @@ function SessionDialog({ path, session, lastSession, onChange, onClose }: Sessio
     >
       {(fieldErrors) => (
         <>
-          <TextField size="medium" type="date" label="날짜" name="date" defaultValue={initial?.date} error={fieldErrors.date} />
-          <TimeFields fieldErrors={fieldErrors} startTime={initial?.startTime} endTime={initial?.endTime} />
+          <TextField size="medium" type="date" label="날짜" name="date" defaultValue={initial?.date} disabled={timesLocked} error={fieldErrors.date} />
+          <TimeFields
+            fieldErrors={fieldErrors}
+            startTime={initial?.startTime}
+            endTime={initial?.endTime}
+            startTimeLocked={timesLocked}
+            endTimeLocked={endTimeLocked}
+          />
           <TextField
             size="medium"
             label="출연 (선택)"
@@ -170,6 +196,7 @@ function SessionDialog({ path, session, lastSession, onChange, onClose }: Sessio
             maxLength={100}
             placeholder="김배우 · 박배우"
             defaultValue={session?.performers ?? ""}
+            disabled={phase === "closed"}
             error={fieldErrors.performers}
           />
         </>
@@ -178,13 +205,36 @@ function SessionDialog({ path, session, lastSession, onChange, onClose }: Sessio
   );
 }
 
-type TimeFieldsProps = { fieldErrors: Readonly<Record<string, string>>; startTime?: string | null; endTime?: string | null };
+type TimeFieldsProps = {
+  fieldErrors: Readonly<Record<string, string>>;
+  startTime?: string | null;
+  endTime?: string | null;
+  startTimeLocked?: boolean;
+  endTimeLocked?: boolean;
+};
 
-function TimeFields({ fieldErrors, startTime, endTime }: TimeFieldsProps) {
+function TimeFields({ fieldErrors, startTime, endTime, startTimeLocked, endTimeLocked }: TimeFieldsProps) {
   return (
     <div className="grid items-start gap-md md:grid-cols-2">
-      <TextField size="medium" type="time" label="시작" name="startTime" defaultValue={startTime ?? ""} error={fieldErrors.startTime} />
-      <TextField size="medium" type="time" label="종료 (선택)" name="endTime" defaultValue={endTime ?? ""} error={fieldErrors.endTime} />
+      <TextField
+        size="medium"
+        type="time"
+        label="시작"
+        name="startTime"
+        defaultValue={startTime ?? ""}
+        disabled={startTimeLocked}
+        helper={startTimeLocked ? TIMES_LOCKED_REASON : undefined}
+        error={fieldErrors.startTime}
+      />
+      <TextField
+        size="medium"
+        type="time"
+        label="종료 (선택)"
+        name="endTime"
+        defaultValue={endTime ?? ""}
+        disabled={endTimeLocked}
+        error={fieldErrors.endTime}
+      />
     </div>
   );
 }

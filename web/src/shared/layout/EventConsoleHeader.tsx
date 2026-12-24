@@ -4,16 +4,18 @@ import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import type { EventSchedule, EventWizard } from "@/shared/event/organizerEventApi";
 import { formatMonthDay, formatPeriod, formatTime } from "@/shared/lib/koreanTime";
 import { formatSession } from "@/shared/lib/sessionTime";
-import { checkinSetupPage, entryStatusPage, eventsPage, invitationsPage } from "@/shared/navigation/organizerPages";
+import { bookingStatusPage, checkinSetupPage, entryStatusPage, eventSettingsPage, eventsPage, invitationsPage } from "@/shared/navigation/organizerPages";
 import { ButtonLink } from "@/shared/ui/Button";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Tabs } from "@/shared/ui/Tabs";
 
 /** 행사 운영 화면의 탭. 만든 화면만 넣는다 */
 const TABS = [
+  { key: "bookings", label: "예매 현황", page: bookingStatusPage },
   { key: "entries", label: "입장 현황", page: entryStatusPage },
   { key: "invitations", label: "관계자석 · 초대권", page: invitationsPage },
   { key: "checkin", label: "검표", page: checkinSetupPage },
+  { key: "settings", label: "설정", page: eventSettingsPage },
 ] as const;
 
 type EventConsoleHeaderProps = {

@@ -11,6 +11,8 @@ type FormDialogProps = {
   title: string;
   /** 보내기 버튼 글자 — 동사로 쓴다 */
   submitLabel: string;
+  /** 처음 창을 연 까닭이 [취소]와 헷갈리면 다른 글자를 쓴다 */
+  cancelLabel?: string;
   /** 되돌릴 수 없는 일이면 danger */
   submitVariant?: "primary" | "danger";
   /** 성공하면 창이 닫힌다 */
@@ -23,7 +25,7 @@ type FormDialogProps = {
 };
 
 /** 입력 칸이 있는 창. 여는 동안만 그린다 — 다시 열면 처음 값에서 시작한다 */
-export function FormDialog({ title, submitLabel, submitVariant, onSubmit, onClose, onValuesChange, fieldOfCode, children }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, cancelLabel = "취소", submitVariant, onSubmit, onClose, onValuesChange, fieldOfCode, children }: FormDialogProps) {
   const formId = useId();
   const { submit, pending, fieldErrors, formError } = useSubmit(
     async (values: FormData) => {
@@ -41,7 +43,7 @@ export function FormDialog({ title, submitLabel, submitVariant, onSubmit, onClos
       actions={
         <>
           <Button variant="secondary" size="medium" onClick={onClose}>
-            취소
+            {cancelLabel}
           </Button>
           <Button type="submit" form={formId} variant={submitVariant} size="medium" pending={pending}>
             {submitLabel}

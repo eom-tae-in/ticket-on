@@ -4,7 +4,7 @@ import { EllipsisVertical, Plus } from "lucide-react";
 import { useState } from "react";
 import { textOf } from "@/shared/lib/fieldValues";
 import { koreanToday } from "@/shared/lib/koreanTime";
-import { formatNumber } from "@/shared/lib/money";
+import { formatDiscount, formatNumber } from "@/shared/lib/money";
 import { useAction } from "@/shared/lib/useAction";
 import { Button } from "@/shared/ui/Button";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
@@ -16,7 +16,7 @@ import { DiscountFields, discountOf, PeriodFields, periodOf } from "./DiscountFi
 import { changeCoupon, issueCoupon, removeCoupon, type Coupon, type EventPath, type NewCoupon, type Pricing } from "./eventSetupApi";
 import { FormDialog } from "@/shared/ui/FormDialog";
 import { amountOf, MoneyField } from "./MoneyField";
-import { formatDiscount, formatDiscountPeriod, toDiscountPeriod } from "./prices";
+import { formatDiscountPeriod, toDiscountPeriod } from "./prices";
 import { StepSection } from "./SetupFrame";
 
 type CouponSectionProps = { path: EventPath; pricing: Pricing; onSaved: () => Promise<unknown> };

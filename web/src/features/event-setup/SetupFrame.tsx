@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { formatRecentTime } from "@/shared/lib/koreanTime";
 import { classNames } from "@/shared/lib/classNames";
-import { eventsPage } from "@/shared/navigation/organizerPages";
+import { eventSettingsPage, eventsPage } from "@/shared/navigation/organizerPages";
+import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { Dialog } from "@/shared/ui/Dialog";
 import { WizardSteps } from "@/shared/ui/WizardSteps";
+import { editPhaseOf } from "./editPhase";
 import type { EventWizard } from "./eventSetupApi";
 import { SETUP_STEPS, setupPage, stepIndexOf, type SetupStep } from "./setupSteps";
 
@@ -37,7 +39,18 @@ const WIDTHS = {
   full: "flex min-h-0 flex-1 flex-col",
 };
 
-/** 행사 만들기 화면의 틀 — 위에 저장 상태와 단계, 아래에 이전과 다음 */
+/** 예매가 열린 뒤 그 화면에서 지켜야 하는 것. 어긋나면 서버가 거절하고 까닭을 알려 준다 */
+const RULES_AFTER_OPENING: Partial<Record<SetupStep, string>> = {
+  SCHEDULE: "회차는 더할 수 있고, 티켓이 있는 회차는 지울 수 없습니다. 이미 있는 회차의 날짜와 시간은 지금 바꿀 수 없습니다.",
+  SEATING:
+    "티켓이 걸린 좌석은 옮기거나 지울 수 없고, 티켓이 있는 구역도 지울 수 없습니다. 정원은 늘리기만 합니다. 빈 블록은 더할 수 있습니다.",
+  PRICING: "바꾼 가격과 할인은 새 예매부터 적용됩니다. 이미 산 표는 그대로입니다.",
+};
+
+/**
+ * 행사 만들기 화면의 틀 — 위에 저장 상태와 단계, 아래에 이전과 다음.
+ * 판매를 시작한 행사는 단계를 차례로 밟지 않고 한 화면만 고친 뒤 설정으로 돌아간다.
+ */
 export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false, nothingToSave = false, footnote, finish, width = "wide", children }: SetupFrameProps) {
   const router = useRouter();
   const [moving, setMoving] = useState(false);
@@ -45,6 +58,10 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
   const index = stepIndexOf(step);
   const previous = SETUP_STEPS[index - 1];
   const next = SETUP_STEPS[index + 1];
+  const phase = wizard ? editPhaseOf(wizard) : "draft";
+  const isDraft = phase === "draft";
+  const exitPage = wizard && !isDraft ? eventSettingsPage(organizerId, wizard.eventId) : eventsPage(organizerId);
+  const rule = phase === "open" ? RULES_AFTER_OPENING[step] : undefined;
 
   /** 옮길 수 있으면 행사 번호를, 저장하지 못했으면 undefined를 준다 */
   async function saveBeforeLeaving(): Promise<number | undefined> {
@@ -74,7 +91,7 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
     if (!nothingToSave && (await saveBeforeLeaving()) === undefined) {
       setAskingToDiscard(true);
     } else {
-      router.push(eventsPage(organizerId));
+      router.push(exitPage);
     }
   }
 
@@ -82,34 +99,48 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
     <div className="flex min-h-dvh flex-col bg-bg-surface">
       <header className="flex min-h-[68px] items-center justify-between gap-md border-b border-border-default px-md py-xs md:px-2xl">
         <div className="min-w-0">
-          <p className="text-caption text-text-secondary">행사 만들기</p>
+          <p className="text-caption text-text-secondary">{isDraft ? "행사 만들기" : `행사 설정 · ${SETUP_STEPS[index].label}`}</p>
           <h1 className="truncate text-heading-small text-text-primary">{wizard?.basicInformation.title ?? "새 행사"}</h1>
         </div>
         <div className="flex shrink-0 items-center gap-md">
           <SaveState wizard={wizard} saving={saving} />
-          <Button variant="tertiary" size="medium" pending={moving} onClick={exit}>
-            나가기
-          </Button>
+          {isDraft && (
+            <Button variant="tertiary" size="medium" pending={moving} onClick={exit}>
+              나가기
+            </Button>
+          )}
         </div>
       </header>
-      <WizardSteps
-        label="행사 만들기 단계"
-        steps={SETUP_STEPS.map((candidate, candidateIndex) => ({
-          label: candidate.label,
-          state: candidateIndex === index ? "current" : isDone(candidateIndex, index, wizard) ? "done" : "upcoming",
-          onSelect: wizard && candidateIndex !== index ? () => moveTo(candidate.step) : undefined,
-        }))}
-      />
+      {isDraft && (
+        <WizardSteps
+          label="행사 만들기 단계"
+          steps={SETUP_STEPS.map((candidate, candidateIndex) => ({
+            label: candidate.label,
+            state: candidateIndex === index ? "current" : isDone(candidateIndex, index, wizard) ? "done" : "upcoming",
+            onSelect: wizard && candidateIndex !== index ? () => moveTo(candidate.step) : undefined,
+          }))}
+        />
+      )}
+      {rule && (
+        <div className={classNames("px-md pt-md md:px-2xl", width === "full" && "pb-md")}>
+          <Banner title="판매 중인 행사입니다">{rule}</Banner>
+        </div>
+      )}
       <main className={classNames("flex-1", WIDTHS[width])}>{children}</main>
       <footer className="sticky bottom-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-md border-t border-border-default bg-bg-surface px-md py-sm md:px-2xl">
-        <p className="text-caption text-text-secondary">{footnote}</p>
+        <p className="text-caption text-text-secondary">{isDraft ? footnote : "바꾼 것은 바로 저장됩니다"}</p>
         <div className="ms-auto flex gap-xs">
-          {previous && (
+          {!isDraft && (
+            <Button size="medium" pending={moving} onClick={exit}>
+              설정으로 돌아가기
+            </Button>
+          )}
+          {isDraft && previous && (
             <Button variant="secondary" size="medium" disabled={moving} onClick={() => moveTo(previous.step)}>
               이전: {previous.label}
             </Button>
           )}
-          {next && (
+          {isDraft && next && (
             <Button
               size="medium"
               pending={moving}
@@ -119,7 +150,7 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
               다음: {next.label}
             </Button>
           )}
-          {finish}
+          {isDraft && finish}
         </div>
       </footer>
       <Dialog
@@ -128,7 +159,7 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
         onClose={() => setAskingToDiscard(false)}
         actions={
           <>
-            <Button variant="secondary" size="medium" onClick={() => router.push(eventsPage(organizerId))}>
+            <Button variant="secondary" size="medium" onClick={() => router.push(exitPage)}>
               저장하지 않고 나가기
             </Button>
             <Button size="medium" onClick={() => setAskingToDiscard(false)}>

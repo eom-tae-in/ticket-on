@@ -48,6 +48,7 @@ import { rowsOfZone } from "@/shared/seatmap/describeSeats";
 import { SetupFrame } from "./SetupFrame";
 import { exclusionOf, type StaffSession } from "./staffSeats";
 import { TemplatePicker } from "./TemplatePicker";
+import { useChangeNotice } from "./useChangeNotice";
 import { useFloorPlanEdit } from "./useFloorPlanEdit";
 import { ZoneDialog } from "./ZoneDialog";
 import { ZonePanel } from "./ZonePanel";
@@ -87,6 +88,7 @@ type SeatMapEditorProps = { path: EventPath; wizard: EventWizard; plan: FloorPla
 
 function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
   const { edit, save, pending } = useFloorPlanEdit(path);
+  const { saveWithNotice, dialog: changeNoticeDialog } = useChangeNotice();
   const [selectedSeats, setSelectedSeats] = useState<ReadonlySet<number>>(new Set());
   const [selectedBlockId, setSelectedBlockId] = useState<number>();
   const [staffSession, setStaffSession] = useState<StaffSession>("all");
@@ -288,7 +290,9 @@ function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
             <BlockPanel
               key={selectedBlock.blockId}
               block={selectedBlock}
-              onRename={(name) => save(() => renameSeatBlock({ ...path, blockId: selectedBlock.blockId }, name))}
+              onRename={(name) =>
+                save(() => saveWithNotice((notice) => renameSeatBlock({ ...path, blockId: selectedBlock.blockId }, name, notice)))
+              }
               onRotate={(degrees) => rotate(selectedBlock.blockId, degrees)}
               onSelectSeats={() => selectSeats(new Set(selectedBlock.seats.map(({ seatId }) => seatId)))}
               onRemove={() => setDialog({ kind: "remove-block", blockId: selectedBlock.blockId })}
@@ -396,6 +400,7 @@ function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
             : "이 구역의 정원과 가격이 사라집니다."}
         </ConfirmDialog>
       )}
+      {changeNoticeDialog}
     </SetupFrame>
   );
 }

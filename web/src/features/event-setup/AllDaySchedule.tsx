@@ -24,7 +24,7 @@ import {
 import { FormDialog } from "@/shared/ui/FormDialog";
 import { ManyDaysDialog } from "./ManyDaysDialog";
 import { StepSection } from "./SetupFrame";
-import type { ScheduleProps } from "./TimedSchedule";
+import { areTimesLocked, type ScheduleProps } from "./TimedSchedule";
 
 const COLUMNS: readonly Column[] = [
   { label: "날짜", width: "w-[140px]" },
@@ -36,8 +36,9 @@ const COLUMNS: readonly Column[] = [
 type DialogKind = { kind: "default-hours" } | { kind: "add" } | { kind: "hours" | "performers"; day: ScheduleDate };
 
 /** 종일형 — 하루에 회차 하나. 운영 시간은 모든 날이 같고, 다른 날만 따로 정한다 */
-export function AllDaySchedule({ path, schedule, onChange }: ScheduleProps) {
+export function AllDaySchedule({ path, schedule, phase, onChange }: ScheduleProps) {
   const [dialog, setDialog] = useState<DialogKind>();
+  const timesLocked = areTimesLocked(phase);
   const close = () => setDialog(undefined);
   const change = useAction(async (action: () => Promise<unknown>) => {
     await action();
@@ -47,8 +48,8 @@ export function AllDaySchedule({ path, schedule, onChange }: ScheduleProps) {
   function menuOf(day: ScheduleDate): MenuItem[] {
     const datePath = { ...path, date: day.date };
     return [
-      { label: "운영 시간 따로 정하기", onSelect: () => setDialog({ kind: "hours", day }) },
-      ...(day.operatingHoursOverride
+      ...(timesLocked ? [] : [{ label: "운영 시간 따로 정하기", onSelect: () => setDialog({ kind: "hours" as const, day }) }]),
+      ...(!timesLocked && day.operatingHoursOverride
         ? [{ label: "기본 운영 시간으로", onSelect: () => void change.run(() => followDefaultOperatingHours(datePath)) }]
         : []),
       { label: "출연 적기", onSelect: () => setDialog({ kind: "performers", day }) },
@@ -62,9 +63,11 @@ export function AllDaySchedule({ path, schedule, onChange }: ScheduleProps) {
         title="기본 운영 시간"
         description="따로 정하지 않은 날은 모두 이 시간입니다."
         action={
-          <Button variant="secondary" size="medium" onClick={() => setDialog({ kind: "default-hours" })}>
-            바꾸기
-          </Button>
+          !timesLocked && (
+            <Button variant="secondary" size="medium" onClick={() => setDialog({ kind: "default-hours" })}>
+              바꾸기
+            </Button>
+          )
         }
       >
         <p className="text-body-medium text-text-primary">{hoursText(schedule.defaultOperatingHours)}</p>
