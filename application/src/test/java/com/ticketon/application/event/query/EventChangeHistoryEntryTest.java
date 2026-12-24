@@ -20,7 +20,7 @@ class EventChangeHistoryEntryTest {
     private static final Instant CHANGED_AT = KoreanTime.toInstant(LocalDateTime.of(2026, 3, 10, 14, 0));
 
     private static EventChangeHistoryEntry entry(EventChangeHistoryTarget target, String previousContent, String newContent) {
-        return new EventChangeHistoryEntry(2, target, null, null, null, previousContent, newContent, CHANGED_AT, null, 7, "푸른바람",
+        return new EventChangeHistoryEntry(2, target, null, null, null, previousContent, newContent, CHANGED_AT, null, 7L, "푸른바람",
                 false);
     }
 
@@ -50,7 +50,7 @@ class EventChangeHistoryEntryTest {
     @DisplayName("유효 기간은 [시작, 끝)이다 — 3/10 14:00에 닫힌 첫 버전은 3/5에 보였고 3/10 14:00에는 보이지 않았다")
     void validPeriod() {
         EventChangeHistoryEntry first = new EventChangeHistoryEntry(1, EventChangeHistoryTarget.PUBLIC_CONTACT, null, null, null, null,
-                "twelve-months@example.com", PUBLISHED_AT, CHANGED_AT, 7, "푸른바람", false);
+                "twelve-months@example.com", PUBLISHED_AT, CHANGED_AT, 7L, "푸른바람", false);
 
         assertThat(first.isValidAt(KoreanTime.toInstant(LocalDateTime.of(2026, 3, 5, 20, 0)))).isTrue();
         assertThat(first.isValidAt(CHANGED_AT)).isFalse();
