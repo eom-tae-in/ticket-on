@@ -3,7 +3,6 @@
 import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { eventBookingHref } from "@/shared/event/eventPages";
 import { Loading } from "@/shared/layout/QueryView";
 import { formatWon } from "@/shared/lib/money";
 import { useAction } from "@/shared/lib/useAction";
@@ -12,12 +11,13 @@ import { Dialog } from "@/shared/ui/Dialog";
 import { EmptyState } from "@/shared/ui/EmptyState";
 import { Timer } from "@/shared/ui/Timer";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
+import { bookingStartHref, type BookingTarget } from "./bookingTarget";
 import { cancelRegularPrice, confirmRegularPrice, type SeatHold } from "./seatHoldApi";
 import type { useSeatHold } from "./useSeatHold";
 
 type SeatHoldFrameProps = {
   title: string;
-  publicAddress: string;
+  target: BookingTarget;
   seatHold: ReturnType<typeof useSeatHold>;
   /** 타이머 왼쪽 글 — 고른 회차 */
   caption: string;
@@ -31,11 +31,11 @@ type SeatHoldFrameProps = {
 };
 
 /** 좌석 선택과 매수 선택이 함께 쓰는 틀 — 남은 시간, 시간 초과, 조기예매 마감 확인 */
-export function SeatHoldFrame({ title, publicAddress, seatHold, caption, backHref, reselectHref, cancelLabel, children }: SeatHoldFrameProps) {
+export function SeatHoldFrame({ title, target, seatHold, caption, backHref, reselectHref, cancelLabel, children }: SeatHoldFrameProps) {
   const router = useRouter();
   const { query, hold, secondsLeft, lostMessage, change } = seatHold;
   const { run: restart, pending: restarting } = useAction(seatHold.restart);
-  const sessionsHref = eventBookingHref(publicAddress);
+  const sessionsHref = bookingStartHref(target);
   const awaiting = hold?.tickets.filter((ticket) => ticket.awaitsRegularPriceConfirmation) ?? [];
 
   return (

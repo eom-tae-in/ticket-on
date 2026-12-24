@@ -18,14 +18,14 @@ import { FormError } from "@/shared/ui/FormError";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
 import { TextField } from "@/shared/ui/TextField";
 import { bookingStepHref, firstStepOf, type BookingTarget } from "./bookingTarget";
-import { getPaymentForm, requestBooking, settlePayment, type ConsentItem, type PaymentForm } from "./paymentApi";
-import { forgetPaymentFailure, keptPaymentFailure } from "./paymentFailure";
-import { PaymentWindowError, preparePaymentWindow } from "./paymentWindow";
+import { getPaymentForm, requestBooking, type ConsentItem, type PaymentForm } from "./paymentApi";
+import { payInWindow } from "./payInWindow";
 import { pricedGroupsOf } from "./pricedGroups";
 import { SeatHoldFrame } from "./SeatHoldFrame";
 import type { SeatHold } from "./seatHoldApi";
 import { sessionLabelOf } from "./sessionLabel";
 import type { TossConfig } from "./tossConfig";
+import { usePaymentFailure } from "./usePaymentFailure";
 import { useSeatHold } from "./useSeatHold";
 
 /** 쿠폰 때문에 난 오류는 쿠폰 칸 아래에 보인다 */
@@ -54,7 +54,7 @@ export function PaymentScreen({ event, target, toss }: ScreenProps) {
   return (
     <SeatHoldFrame
       title="결제"
-      publicAddress={event.publicAddress}
+      target={target}
       seatHold={seatHold}
       caption="좌석을 잡아 두는 남은 시간"
       backHref={selectionHref}
@@ -72,15 +72,7 @@ function PaymentContent({ event, target, toss, hold, seatHold }: ContentProps) {
   const client = useQueryClient();
   const [couponCode, setCouponCode] = useState<string>();
   const [agreed, setAgreed] = useState<ConsentItem[]>([]);
-  const [failure, setFailure] = useState(keptPaymentFailure);
-  useEffect(forgetPaymentFailure, []);
-
-  // 결제창에서 브라우저의 뒤로 가기로 돌아오면 누르던 순간의 화면이 되살아난다. 남은 시간과 버튼이 맞지 않아 새로 부른다
-  useEffect(() => {
-    const reload = (shown: PageTransitionEvent) => shown.persisted && window.location.reload();
-    window.addEventListener("pageshow", reload);
-    return () => window.removeEventListener("pageshow", reload);
-  }, []);
+  const [failure, setFailure] = usePaymentFailure();
 
   // 조기예매가 마감돼 정가로 바꾸거나 티켓을 놓으면 금액이 달라진다
   const formKey = (coupon?: string) => ["payment-form", hold.holdId, hold.tickets.length, hold.totalPrice, coupon];
@@ -105,23 +97,8 @@ function PaymentContent({ event, target, toss, hold, seatHold }: ContentProps) {
     async () => {
       setFailure(undefined);
       try {
-        const openWindow = await preparePaymentWindow(toss);
-        const request = await requestBooking(hold.holdId, agreed, couponCode);
-        try {
-          await openWindow(request, new URL(bookingStepHref("payment", target), window.location.origin).toString());
-        } catch (error) {
-          if (!(error instanceof PaymentWindowError)) {
-            throw error;
-          }
-          const { status, failureMessage } = await settlePayment({
-            result: "fail",
-            bookingNumber: request.bookingNumber,
-            code: error.code,
-            message: error.message,
-          });
-          setFailure(status === "FAILED" ? (failureMessage ?? error.message) : undefined);
-          await seatHold.query.refetch();
-        }
+        setFailure(await payInWindow(toss, bookingStepHref("payment", target), () => requestBooking(hold.holdId, agreed, couponCode)));
+        await seatHold.query.refetch();
       } catch (error) {
         if (error instanceof ApiError && error.code in COUPON_ERRORS) {
           // 그사이 쿠폰을 쓸 수 없게 됐다. 쿠폰 없는 금액을 다시 보인다

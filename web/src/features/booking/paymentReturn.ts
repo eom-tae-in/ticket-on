@@ -1,4 +1,3 @@
-import { eventBookingHref } from "@/shared/event/eventPages";
 import { singleValue } from "@/shared/navigation/searchParams";
 
 /** 결제창에서 돌아온 결과 — 토스가 주소 뒤에 붙여 준 값 */
@@ -34,14 +33,14 @@ export function paymentReturnOf(values: Record<string, string | string[] | undef
   return undefined;
 }
 
-/** 결과를 뺀 결제 화면 주소. 고른 회차만 남긴다 */
-export function paymentHrefWithoutResult(publicAddress: string, values: Record<string, string | string[] | undefined>): string {
+/** 결과를 뺀 결제 화면 주소. 고른 회차와 바꿀 티켓만 남긴다 */
+export function paymentHrefWithoutResult(path: string, values: Record<string, string | string[] | undefined>): string {
   const params = new URLSearchParams();
-  for (const name of ["sessions", "bundle"]) {
+  for (const name of ["sessions", "bundle", "tickets"]) {
     const value = singleValue(values[name]);
     if (value) {
       params.set(name, value);
     }
   }
-  return `${eventBookingHref(publicAddress)}/payment?${params}`;
+  return `${path}?${params}`;
 }

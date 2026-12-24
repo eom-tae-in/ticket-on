@@ -124,7 +124,7 @@ describe("결제창에서 돌아온 뒤", () => {
   const returned = { result: "success", bookingNumber: "0091", paymentKey: "key", amount: 100000 } as const;
   const comeBack = (result: Partial<PaymentOutcome>) => {
     vi.mocked(settlePayment).mockResolvedValue(outcome(result));
-    renderWithQuery(<PaymentReturned publicAddress="abc" returned={returned} paymentHref="/pay" />);
+    renderWithQuery(<PaymentReturned reselectHref="/events/abc/booking" returned={returned} paymentHref="/pay" />);
   };
 
   it("승인되면 완료 화면으로 간다", async () => {

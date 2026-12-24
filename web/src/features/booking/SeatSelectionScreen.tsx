@@ -12,7 +12,7 @@ import type { SeatState } from "@/shared/ui/Seat";
 import { SelectionBar } from "@/shared/ui/SelectionBar";
 import { useToast } from "@/shared/ui/Toast";
 import { ZoneLegendItem } from "@/shared/ui/ZoneLegendItem";
-import { bookingStepHref, type BookingTarget } from "./bookingTarget";
+import { bookingStepHref, choseEnough, maxTicketsOf, type BookingTarget } from "./bookingTarget";
 import { getSeatSelection, holdSeat, releaseSeat, type SeatChoice, type SeatHold, type SeatSelection, type ZoneChoice } from "./seatHoldApi";
 import { SeatHoldFrame } from "./SeatHoldFrame";
 import { SeatMap } from "./SeatMap";
@@ -33,7 +33,7 @@ export function SeatSelectionScreen({ event, target }: ScreenProps) {
   return (
     <SeatHoldFrame
       title="좌석 선택"
-      publicAddress={event.publicAddress}
+      target={target}
       seatHold={seatHold}
       caption={sessionLabelOf(event, target)}
       cancelLabel="좌석 취소"
@@ -71,14 +71,17 @@ function SeatSelectionContent({ hold, target, seatHold: { change, noticeLoss, lo
     hold.tickets.filter((ticket) => ticket.seatId == null || isSelected(ticket.seatId)).length +
     [...pending].filter(([seatId, { selected }]) => selected && !heldSeatIds.has(seatId)).length;
 
+  const maxTickets = maxTicketsOf(target, hold.maxTickets);
+  const enough = choseEnough(target, selectedCount);
+
   function press(seat: SeatChoice) {
     const { seatId } = seat;
     const state = stateOf(seat);
     if (state === "unavailable") {
       return;
     }
-    if (state === "available" && selectedCount >= hold.maxTickets) {
-      showToast(`한 번에 최대 ${hold.maxTickets}매까지 고를 수 있습니다`);
+    if (state === "available" && selectedCount >= maxTickets) {
+      showToast(target.change ? `바꿀 티켓 ${maxTickets}장만큼만 고를 수 있습니다` : `한 번에 최대 ${maxTickets}매까지 고를 수 있습니다`);
       return;
     }
     const request = { selected: state === "available" };
@@ -160,15 +163,15 @@ function SeatSelectionContent({ hold, target, seatHold: { change, noticeLoss, lo
             </div>
             <div className="sticky bottom-0 z-10">
               <SelectionBar
-                title={selectedCount > 0 ? `선택한 좌석 ${selectedCount}석` : "좌석을 골라 주세요"}
+                title={selectedCount === 0 ? "좌석을 골라 주세요" : `선택한 좌석 ${selectedCount}${target.change ? ` / ${maxTickets}` : ""}석`}
                 total={selectedCount > 0 ? formatWon(hold.totalPrice) : undefined}
                 action={
-                  selectedCount > 0 && pending.size === 0 && !hold.awaitsRegularPriceConfirmation ? (
+                  enough && pending.size === 0 && !hold.awaitsRegularPriceConfirmation ? (
                     <ButtonLink href={bookingStepHref("payment", target)} fullWidth>
                       다음 ({selectedCount}석)
                     </ButtonLink>
                   ) : (
-                    <Button fullWidth disabled={selectedCount === 0} pending={selectedCount > 0}>
+                    <Button fullWidth disabled={!enough} pending={enough}>
                       다음{selectedCount > 0 && ` (${selectedCount}석)`}
                     </Button>
                   )
