@@ -113,7 +113,16 @@ public enum BookingErrorCode implements ErrorCode {
     CANCELLATION_AFTER_ENTRY("이미 입장한 티켓은 취소할 수 없습니다."),
 
     /** 취소 마감이 지났다 — 회차형은 회차 시작, 종일형은 전날 자정이다(docs/08 "취소 마감"). */
-    CANCELLATION_CLOSED("취소할 수 있는 기한이 지났습니다.");
+    CANCELLATION_CLOSED("취소할 수 있는 기한이 지났습니다."),
+
+    /** 묶음권을 변경하려 했다(docs/08 "예매 변경 — 규칙"). */
+    BUNDLE_NOT_CHANGEABLE("묶음권은 변경할 수 없습니다. 취소는 가능합니다."),
+
+    /** 입장 기록이 있는 티켓을 변경하려 했다 — 취소할 수 없는 티켓은 변경할 수도 없다. */
+    CHANGE_AFTER_ENTRY("이미 입장한 티켓은 변경할 수 없습니다."),
+
+    /** 변경 기한이 지났다 — 가진 티켓의 회차가 예매를 닫았다. 취소 마감보다 짧다(docs/08 "예매 변경 — 규칙"). */
+    CHANGE_CLOSED("변경할 수 있는 기한이 지났습니다.");
 
     private final String message;
 
