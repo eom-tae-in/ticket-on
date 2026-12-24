@@ -89,6 +89,15 @@ test("주최자가 신청해 공연을 열고, 관객이 표를 사서 친구와
     await renameEvent(organizerPage, `${eventTitle} 앙코르`);
   });
 
+  await test.step("관객이 행사를 신고하면 관리자가 수정을 요청하고, 주최자가 고친 것을 확인해 끝낸다", async () => {
+    await reportEvent(audiencePage);
+    await requestCorrection(adminPage);
+    await organizerPage.getByRole("link", { name: "예매 현황" }).click();
+    await organizerPage.getByRole("button", { name: "수정 완료" }).click();
+    await expect(organizerPage.getByText("소개 수정을 관리자가 확인하고 있습니다")).toBeVisible();
+    await confirmCorrection(adminPage);
+  });
+
   const invitationLink = await test.step("주최자가 남은 자리를 관계자석으로 빼고 초대권을 발권한다", async () => {
     await organizerPage.getByRole("link", { name: "관계자석 · 초대권" }).click();
     // 설정 탭에도 같은 이름의 링크가 있다. 화면이 바뀐 뒤에 누른다
@@ -324,6 +333,33 @@ async function renameEvent(page: Page, title: string) {
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "알리기" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
+}
+
+async function reportEvent(page: Page) {
+  await page.goto("/");
+  await page.getByRole("link", { name: new RegExp(eventTitle) }).click();
+  await page.getByRole("link", { name: "이 행사 신고하기" }).click();
+  await page.getByRole("radio", { name: "허위 정보" }).check();
+  await page.getByRole("button", { name: "신고하기" }).click();
+  await expect(page.getByText("신고를 접수했습니다")).toBeVisible();
+}
+
+async function requestCorrection(page: Page) {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: new RegExp(eventTitle) }).click();
+  await page.getByRole("radio", { name: "수정 요청" }).check();
+  await page.getByRole("combobox", { name: "고칠 곳" }).selectOption("소개");
+  await page.getByRole("textbox", { name: "요청 내용" }).fill("출연 배우 이름을 고쳐 주세요");
+  await page.getByRole("button", { name: "수정 요청 보내기" }).click();
+  await expect(page.getByText("주최자에게 수정을 요청했습니다")).toBeVisible();
+}
+
+async function confirmCorrection(page: Page) {
+  await page.goto("/admin");
+  await page.getByRole("link", { name: new RegExp(eventTitle) }).click();
+  await page.getByRole("checkbox", { name: "요청한 내용이 고쳐졌습니다" }).check();
+  await page.getByRole("button", { name: "확인 완료" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
 }
 
 /** 맨 뒤 열은 관객이 아직 사지 않았다 */
