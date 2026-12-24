@@ -112,8 +112,8 @@ class NotificationValuesTest {
         @Test
         @DisplayName("관객 쪽 이메일은 제목 그대로, 주최자 쪽 이메일은 [주최]로 시작한다")
         void emailSubjectPrefix() {
-            EmailMessage toAudience = content.emailTo(EmailAddress.of("seoyun@example.com"), RecipientSide.AUDIENCE);
-            EmailMessage toOrganizer = content.emailTo(OWNER, RecipientSide.ORGANIZER);
+            EmailMessage toAudience = content.emailTo(EmailAddress.of("seoyun@example.com"), NotificationKind.BOOKING_COMPLETED);
+            EmailMessage toOrganizer = content.emailTo(OWNER, NotificationKind.SETTLEMENT_COMPLETED);
 
             assertThat(toAudience.subject().value()).isEqualTo("회차가 취소되었습니다");
             assertThat(toOrganizer.subject().value()).isEqualTo("[주최] 회차가 취소되었습니다");

@@ -17,6 +17,7 @@ import { StatCard } from "@/shared/ui/StatCard";
 import { AgeGroupCard } from "./AgeGroupCard";
 import { percentOf } from "./bookingStatusText";
 import { eventChangeItems } from "./changeMenus";
+import { CorrectionBanners } from "./CorrectionBanners";
 import { DiscountUse } from "./DiscountUse";
 import { getBookingStatus, getEventSales, type BookingStatus } from "./eventConsoleApi";
 import { PauseSalesDialog } from "./PauseSalesDialog";
@@ -36,12 +37,18 @@ export function BookingStatusTab({ event }: { event: EventPath }) {
     queryFn: () => getBookingStatus(event),
     refetchInterval: REFRESH_MILLISECONDS,
   });
-  const sales = useQuery({ queryKey: eventPartKey(event, "sales"), queryFn: () => getEventSales(event), refetchInterval: REFRESH_MILLISECONDS });
+  const sales = useQuery({
+    queryKey: eventPartKey(event, "sales"),
+    queryFn: () => getEventSales(event),
+    refetchInterval: REFRESH_MILLISECONDS,
+  });
   const [pausing, setPausing] = useState(false);
   const isOwner = useIsOwner(event.organizerId);
   const changes: MenuItem[] = sales.data
     ? [
-        ...(sales.data.pausable ? [{ label: "판매 중단", description: "잠시 멈추고 다시 열 수 있습니다", onSelect: () => setPausing(true) }] : []),
+        ...(sales.data.pausable
+          ? [{ label: "판매 중단", description: "잠시 멈추고 다시 열 수 있습니다", onSelect: () => setPausing(true) }]
+          : []),
         ...eventChangeItems(event, sales.data.status, isOwner),
       ]
     : [];
@@ -75,6 +82,7 @@ export function BookingStatusTab({ event }: { event: EventPath }) {
       }
     >
       <div className="flex flex-col gap-xl">
+        <CorrectionBanners event={event} />
         <PendingChangeBanners event={event} />
         {sales.data && <SalesHoldBanner event={event} sales={sales.data} />}
         <QueryView query={status}>{(loaded) => <Status event={event} status={loaded} />}</QueryView>

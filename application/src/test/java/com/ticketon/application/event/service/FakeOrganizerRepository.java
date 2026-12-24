@@ -76,6 +76,11 @@ final class FakeOrganizerRepository implements OrganizerRepository {
     }
 
     @Override
+    public void savePermanentSuspension(Organizer suspendedOrganizer) {
+        throw new UnsupportedOperationException("행사 유스케이스는 정지를 저장하지 않습니다");
+    }
+
+    @Override
     public void saveName(Organizer renamedOrganizer) {
         throw new UnsupportedOperationException("행사 유스케이스는 주최자명을 저장하지 않습니다");
     }

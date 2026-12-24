@@ -38,7 +38,7 @@ public record TicketSessionResponse(
         @Schema(description = "이 회차에 입장했는지. 입장 기록은 행사가 끝나고 30일 뒤 지워진다", requiredMode = REQUIRED)
         boolean entered) {
 
-    static TicketSessionResponse from(TicketSessionResult result) {
+    public static TicketSessionResponse from(TicketSessionResult result) {
         return new TicketSessionResponse(result.date(), result.startTime(), result.endTime(), result.forfeited(), result.cancelled(),
                 result.entered());
     }

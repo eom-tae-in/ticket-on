@@ -13,6 +13,9 @@ public enum EventErrorCode implements ErrorCode {
      */
     EVENT_CATEGORY_NOT_IN_TYPE("고른 유형에서 쓸 수 없는 카테고리입니다. 카테고리를 다시 골라 주세요."),
 
+    /** 관리자가 이미 있는 이름으로 카테고리를 더하려 했다. */
+    EVENT_CATEGORY_ALREADY_EXISTS("이미 있는 카테고리입니다."),
+
     /** "기타"를 골랐는데 장르명을 적지 않았다 — 기타는 장르명을 자유 입력받는다(docs/03 "카테고리"). */
     EVENT_GENRE_NAME_REQUIRED("카테고리 '기타'를 고르면 장르명을 입력해 주세요."),
 

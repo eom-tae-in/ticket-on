@@ -112,7 +112,7 @@ public class SendNotificationService implements SendNotificationUseCase {
     private void deliver(NotificationKind kind, NotificationContent content, Delivery delivery, Instant now) {
         ContactPoint contact = delivery.contact();
         SendResult result = switch (delivery.channel()) {
-            case EMAIL -> emailSendPort.send(content.emailTo(contact.email().orElseThrow(), kind.side()));
+            case EMAIL -> emailSendPort.send(content.emailTo(contact.email().orElseThrow(), kind));
             case SMS -> smsSendPort.send(content.smsTo(contact.phoneNumber().orElseThrow()));
         };
         sendRecordRepository.add(new NotificationSendRecord(kind, delivery.channel(),

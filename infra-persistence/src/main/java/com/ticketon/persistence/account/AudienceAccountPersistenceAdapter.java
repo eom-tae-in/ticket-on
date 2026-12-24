@@ -3,12 +3,14 @@ package com.ticketon.persistence.account;
 import static com.ticketon.persistence.jooq.Tables.AUDIENCE_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.AUDIENCE_BLOCKED_PHONE_NUMBER;
 import static com.ticketon.persistence.jooq.Tables.AUDIENCE_CONSENT_RECORD;
+import static com.ticketon.persistence.jooq.Tables.AUDIENCE_SUSPENSION;
 
 import com.ticketon.application.account.port.out.AudienceAccountRepository;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AudienceAccount;
 import com.ticketon.domain.account.AudienceAccountStatus;
 import com.ticketon.domain.account.AudiencePersonalInformation;
+import com.ticketon.domain.account.AudienceSuspension;
 import com.ticketon.domain.account.ConsentItem;
 import com.ticketon.domain.account.ConsentRecord;
 import com.ticketon.domain.account.EmailAddress;
@@ -49,9 +51,6 @@ import org.springframework.stereotype.Component;
  * <h2>이메일 대소문자</h2>
  * email 칸은 적은 그대로 두고, 비교는 PostgreSQL lower()로 소문자로 바꾼 email_lowercase로 한다. 저장할 때도 같은 lower()로 채워
  * 두 칸이 어긋나지 않는다(표의 CHECK도 같은 식이다). 가입할 때 겹치는지 볼 때와 로그인할 때 계정을 찾을 때 모두 이 칸을 본다.
- *
- * <h2>아직 저장하지 않는 것</h2>
- * 이용 정지 이력은 관객 이용 정지(#125)가 표와 함께 더한다. 그때까지는 정지 이력 없이 되살린다.
  */
 @Component
 public class AudienceAccountPersistenceAdapter implements AudienceAccountRepository {
@@ -178,6 +177,38 @@ public class AudienceAccountPersistenceAdapter implements AudienceAccountReposit
         insertConsentRecords(audienceAccountId, List.of(consentRecord));
     }
 
+    @Override
+    public Optional<AudienceAccount> findRegisteredByPhoneNumber(PhoneNumber phoneNumber) {
+        return dsl.selectFrom(AUDIENCE_ACCOUNT)
+                .where(AUDIENCE_ACCOUNT.PHONE_NUMBER.eq(phoneNumber.digits()).and(notWithdrawn()))
+                .fetchOptional()
+                .map(this::toAccount);
+    }
+
+    /** 마지막 이력 한 줄만 바뀐다 — 정지하면 새 줄이 생기고, 해제하면 그 줄에 해제 시각이 찬다. */
+    @Override
+    public void saveSuspension(AudienceAccount changedAccount) {
+        long id = changedAccount.id().orElseThrow(() -> new IllegalArgumentException("저장하지 않은 계정입니다"));
+        AudienceSuspension latest = changedAccount.suspensions().getLast();
+        dsl.update(AUDIENCE_ACCOUNT)
+                .set(AUDIENCE_ACCOUNT.STATUS, changedAccount.status().name())
+                .where(AUDIENCE_ACCOUNT.ID.eq(id))
+                .execute();
+        if (latest.isLifted()) {
+            dsl.update(AUDIENCE_SUSPENSION)
+                    .set(AUDIENCE_SUSPENSION.LIFTED_AT, toDatabaseTime(latest.liftedAt()))
+                    .where(AUDIENCE_SUSPENSION.AUDIENCE_ACCOUNT_ID.eq(id))
+                    .and(AUDIENCE_SUSPENSION.LIFTED_AT.isNull())
+                    .execute();
+        } else {
+            dsl.insertInto(AUDIENCE_SUSPENSION)
+                    .set(AUDIENCE_SUSPENSION.AUDIENCE_ACCOUNT_ID, id)
+                    .set(AUDIENCE_SUSPENSION.REASON, latest.reason())
+                    .set(AUDIENCE_SUSPENSION.SUSPENDED_AT, toDatabaseTime(latest.suspendedAt()))
+                    .execute();
+        }
+    }
+
     /**
      * 활동 중인 계정의 번호만 바꾼다 — 이용 정지 중에는 바꿀 수 없다(정지 회피 방지, docs/01 "관객 이용 정지"). 번호 유일 색인에 막히면 번호
      * 문구의 충돌로 바꾼다 — 바꾸는 칸이 번호 하나라 겹친 칸을 다시 볼 필요가 없다. 그 밖의 오류는 그대로 내보낸다.
@@ -252,7 +283,16 @@ public class AudienceAccountPersistenceAdapter implements AudienceAccountReposit
         PasswordHash passwordHash = account.getPasswordHash() == null ? null : new PasswordHash(account.getPasswordHash());
         return AudienceAccount.restore(account.getId(), personalInformation, passwordHash,
                 account.getSignedUpAt().toInstant(), consentRecordsOf(account.getId()),
-                AudienceAccountStatus.valueOf(account.getStatus()), emailVerifiedAt, List.of());
+                AudienceAccountStatus.valueOf(account.getStatus()), emailVerifiedAt, suspensionsOf(account.getId()));
+    }
+
+    /** 일어난 순서대로. */
+    private List<AudienceSuspension> suspensionsOf(long accountId) {
+        return dsl.selectFrom(AUDIENCE_SUSPENSION)
+                .where(AUDIENCE_SUSPENSION.AUDIENCE_ACCOUNT_ID.eq(accountId))
+                .orderBy(AUDIENCE_SUSPENSION.ID)
+                .fetch(row -> new AudienceSuspension(row.getReason(), row.getSuspendedAt().toInstant(),
+                        row.getLiftedAt() == null ? null : row.getLiftedAt().toInstant()));
     }
 
     /** 일어난 순서대로 — 일시가 같으면 먼저 넣은 줄이 앞이다. */

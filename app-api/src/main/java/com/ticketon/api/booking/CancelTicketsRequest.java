@@ -51,8 +51,11 @@ public record CancelTicketsRequest(
     }
 
     CancelTicketsCommand toCommand(AccountRef account, EventPublicAddress publicAddress) {
-        return new CancelTicketsCommand(account, publicAddress,
-                choices.stream().map(choice -> new CancelTicketsCommand.Choice(choice.ticketId(), choice.count())).toList(),
-                expectedReturnAmount);
+        return new CancelTicketsCommand(account, publicAddress, toChoices(), expectedReturnAmount);
+    }
+
+    /** 관리자의 대신 취소도 같은 것을 받는다. */
+    public List<CancelTicketsCommand.Choice> toChoices() {
+        return choices.stream().map(choice -> new CancelTicketsCommand.Choice(choice.ticketId(), choice.count())).toList();
     }
 }

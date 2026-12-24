@@ -24,13 +24,13 @@ import java.util.Objects;
  * @param newContent              바꾼 뒤 내용 — 포스터는 파일 열쇠, 지도 링크는 주소. 선택 칸을 비웠으면 null
  * @param validFrom               유효 시작 — 변경 일시
  * @param validUntil              유효 끝 — 다음 버전이 쌓인 순간. 지금 버전이면 null
- * @param changedByStaffAccountId 바꾼 운영진의 계정 id
+ * @param changedByStaffAccountId 바꾼 운영진의 계정 id. 관리자가 대신 바꿨으면 null
  * @param changedByNickname       바꾼 그때의 운영진 닉네임
  * @param noticeSent              예매자에게 알렸는지(통지 발송 여부)
  */
 public record EventChangeHistoryEntry(long id, EventChangeHistoryTarget target, Long sessionId, LocalDate sessionDate,
         LocalTime sessionStartTime, String previousContent, String newContent, Instant validFrom, Instant validUntil,
-        long changedByStaffAccountId, String changedByNickname, boolean noticeSent) {
+        Long changedByStaffAccountId, String changedByNickname, boolean noticeSent) {
 
     public EventChangeHistoryEntry {
         Objects.requireNonNull(target, "target");

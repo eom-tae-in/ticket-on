@@ -15,6 +15,12 @@ public enum AccountErrorCode implements ErrorCode {
      */
     PHONE_NUMBER_ALREADY_REGISTERED("이미 가입된 번호입니다. 본인 번호가 맞다면 문의해 주세요."),
 
+    /** 관리자가 찾은 운영진이 없다. */
+    STAFF_NOT_FOUND("찾는 운영진이 없습니다. 닉네임이나 이메일 전체를 확인해 주세요."),
+
+    /** 비울 한 줄 소개가 없다. */
+    STAFF_INTRODUCTION_NOT_FOUND("이미 비어 있는 소개입니다."),
+
     /** 같은 이메일의 관객 계정이 있다. 이메일이 로그인 아이디다(docs/01 "수집 정보 — 사용자"). */
     AUDIENCE_EMAIL_ALREADY_REGISTERED("이미 가입된 이메일입니다."),
 
@@ -68,6 +74,9 @@ public enum AccountErrorCode implements ErrorCode {
 
     /** 이용 정지된 계정이 아니라 해제할 정지가 없다(docs/01 "관객 이용 정지"). */
     AUDIENCE_NOT_SUSPENDED("이용 정지된 계정이 아닙니다."),
+
+    /** 관리자가 찾는 관객이 없다. 탈퇴한 관객은 이메일과 번호가 남지 않아 찾을 수 없다. */
+    AUDIENCE_NOT_FOUND("찾는 사용자가 없습니다. 이메일이나 전화번호 전체를 확인해 주세요."),
 
     /**
      * 이용 정지 중에는 막히는 일을 하려 했다 — 새 예매·변경·신고·전화번호 변경({@link AudienceAction#isRestrictedWhileSuspended},
@@ -176,7 +185,16 @@ public enum AccountErrorCode implements ErrorCode {
      * 최고 관리자만 하는 일(영구 정지, 관리자 계정 발급)을 관리자가 하려 했다(docs/01 "관리자 2등급"). 기준은 되돌릴 수 있는가다.
      * 최고 관리자 전용 경로는 보안 필터가 먼저 막으므로(api/security) 이 코드는 그 뒤의 확인에서만 나온다.
      */
-    SUPER_ADMIN_ONLY_ACTION("최고 관리자만 할 수 있는 일입니다.");
+    SUPER_ADMIN_ONLY_ACTION("최고 관리자만 할 수 있는 일입니다."),
+
+    /** 수신 거부 링크의 열쇠가 틀렸거나 그 계정이 탈퇴했다. */
+    UNSUBSCRIBE_LINK_INVALID("쓸 수 없는 수신 거부 링크입니다."),
+
+    /** 마케팅 수신에 동의한 관객이 한 명도 없다. */
+    MARKETING_RECIPIENT_NOT_FOUND("마케팅 수신에 동의한 사람이 없습니다."),
+
+    /** 같은 제목과 본문의 광고 메일을 오늘 이미 보냈다. 두 번 눌러 모두에게 두 통이 가지 않게 한다. */
+    MARKETING_MAIL_ALREADY_SENT("오늘 이미 보낸 메일과 제목과 본문이 같습니다.");
 
     private final String message;
 

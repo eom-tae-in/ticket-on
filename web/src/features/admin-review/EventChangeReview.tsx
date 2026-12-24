@@ -1,11 +1,11 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ReassignmentTable } from "@/shared/event/ReassignmentTable";
 import { formatSessionPeriod } from "@/shared/event/sessionPeriod";
+import { Breadcrumb } from "@/shared/layout/Breadcrumb";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
@@ -27,7 +27,7 @@ import {
   WORK_QUEUE_KEY,
   type EventChangeReview as Review,
 } from "./adminReviewApi";
-import { WORK_QUEUE_PAGE } from "./workKinds";
+import { WORK_QUEUE, WORK_QUEUE_PAGE } from "./workKinds";
 
 const NAMES: Record<Review["kind"], string> = { POSTPONEMENT: "연기", VENUE_CHANGE: "장소 변경" };
 
@@ -39,14 +39,7 @@ export function EventChangeReview({ requestId }: { requestId: number }) {
       {(data) => (
         <>
           <PageHeader
-            breadcrumb={
-              <nav aria-label="위치">
-                <Link href={WORK_QUEUE_PAGE} className="hover:underline">
-                  처리 목록
-                </Link>
-                {` / ${NAMES[data.kind]}`}
-              </nav>
-            }
+            breadcrumb={<Breadcrumb parent={WORK_QUEUE} current={NAMES[data.kind]} />}
             title={`${NAMES[data.kind]} 승인`}
             description={`${data.organizerName} · ${data.eventTitle}`}
           />
@@ -168,7 +161,12 @@ function Decision({ review: { requestId, kind, bookingTickets, newFloorPlan, rea
             <Button variant="secondary" size="medium" disabled={approve.pending} onClick={() => setReason("")}>
               반려
             </Button>
-            <Button size="medium" pending={approve.pending} disabled={reassignment.shortages.length > 0} onClick={() => setConfirming(true)}>
+            <Button
+              size="medium"
+              pending={approve.pending}
+              disabled={reassignment.shortages.length > 0}
+              onClick={() => setConfirming(true)}
+            >
               승인
             </Button>
           </>
@@ -198,7 +196,8 @@ function Decision({ review: { requestId, kind, bookingTickets, newFloorPlan, rea
           </>
         }
       >
-        예매 {formatNumber(bookingTickets)}장의 예매자에게 바로 알립니다.{newFloorPlan && " 좌석도 새 배치도로 옮겨집니다."} 되돌릴 수 없습니다.
+        예매 {formatNumber(bookingTickets)}장의 예매자에게 바로 알립니다.
+        {newFloorPlan && " 좌석도 새 배치도로 옮겨집니다."} 되돌릴 수 없습니다.
       </Dialog>
     </>
   );

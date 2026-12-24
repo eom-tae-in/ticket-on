@@ -58,9 +58,7 @@ export async function requestPasswordReset(kind: EmailAccountKind, body: Schemas
 
 export async function resetPassword(kind: EmailAccountKind, body: Schemas["ResetPasswordRequest"]): Promise<void> {
   await call(
-    kind === "audience"
-      ? api.POST("/api/auth/audience/password-reset", { body })
-      : api.POST("/api/auth/staff/password-reset", { body }),
+    kind === "audience" ? api.POST("/api/auth/audience/password-reset", { body }) : api.POST("/api/auth/staff/password-reset", { body }),
   );
 }
 
@@ -81,4 +79,16 @@ export function signUpWithOAuth(body: Schemas["OAuthSignUpRequest"]): Promise<Sc
 export function oauthStartPath(provider: OAuthProvider, returnPath?: string): string {
   const query = returnPath ? `?returnPath=${encodeURIComponent(returnPath)}` : "";
   return `/api/auth/audience/oauth2/authorization/${provider.toLowerCase()}${query}`;
+}
+
+/**
+ * 광고 메일의 링크로 마케팅 수신을 끊는다. 로그인하지 않아도 된다.
+ *
+ * @returns 끊은 날. 이미 끊었으면 그때의 날
+ */
+export async function unsubscribeMarketing(key: string): Promise<string> {
+  const { withdrawnOn } = await call(api.POST("/api/public/marketing-unsubscriptions/{key}", { params: { path: { key } } }), {
+    loginOptional: true,
+  });
+  return withdrawnOn;
 }

@@ -24,7 +24,7 @@ public enum EventTypeCode {
         this.type = type;
     }
 
-    static EventTypeCode from(EventType type) {
+    public static EventTypeCode from(EventType type) {
         for (EventTypeCode code : values()) {
             if (code.type == type) {
                 return code;
@@ -33,7 +33,7 @@ public enum EventTypeCode {
         throw new IllegalArgumentException("API 이름이 없는 행사 유형: " + type);
     }
 
-    EventType toEventType() {
+    public EventType toEventType() {
         return type;
     }
 }

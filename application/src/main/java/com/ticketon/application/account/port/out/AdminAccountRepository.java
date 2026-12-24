@@ -4,6 +4,7 @@ import com.ticketon.domain.account.AdminAccount;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.EmailAvailability;
 import com.ticketon.domain.error.ConflictException;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -29,6 +30,9 @@ public interface AdminAccountRepository {
 
     /** 최고 관리자가 한 명이라도 있는지 — 없을 때만 서버가 맨 처음 최고 관리자를 만든다. */
     boolean existsSuperAdmin();
+
+    /** 발급한 순서대로 전부. */
+    List<AdminAccount> findAll();
 
     Optional<AdminAccount> findById(long id);
 

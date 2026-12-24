@@ -88,7 +88,61 @@ public enum AdminOperationKind {
     REJECT_ORGANIZER_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
 
     /** 새 주최자 신청을 다시 열기 신청으로 돌림. */
-    TURN_APPLICATION_INTO_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION);
+    TURN_APPLICATION_INTO_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
+
+    /** 공연 지연 대신 처리(docs/08 "공연 지연"). */
+    HANDLE_PERFORMANCE_DELAY(AdminOperationTargetKind.EVENT),
+
+    /** 출연자 변경 대신 알림(docs/04 "출연자 변경"). */
+    ANNOUNCE_PERFORMER_CHANGE(AdminOperationTargetKind.EVENT),
+
+    /** 주최자 정지 1~4단계(docs/01 "정지 4단계"). */
+    SUSPEND_ORGANIZER(AdminOperationTargetKind.ORGANIZER),
+
+    /** 주최자 정지 해제. */
+    LIFT_ORGANIZER_SUSPENSION(AdminOperationTargetKind.ORGANIZER),
+
+    /** 영구 정지로 차단한 사람 풀기. */
+    LIFT_STAFF_BLOCK(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** 관객 이용 정지(docs/01 "관객 이용 정지"). */
+    SUSPEND_AUDIENCE(AdminOperationTargetKind.AUDIENCE_ACCOUNT),
+
+    /** 관객 이용 정지 해제. */
+    LIFT_AUDIENCE_SUSPENSION(AdminOperationTargetKind.AUDIENCE_ACCOUNT),
+
+    /** 대신 취소 문의 등록(docs/08 "관리자 대신 취소"). */
+    REGISTER_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING),
+
+    /** 예매 대신 취소. */
+    CANCEL_BOOKING_ON_BEHALF(AdminOperationTargetKind.BOOKING),
+
+    /** 대신 취소 문의 반려. */
+    REJECT_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING),
+
+    /** 주최자 로고 초기화(docs/01 "공개 페이지"). */
+    RESET_ORGANIZER_LOGO(AdminOperationTargetKind.ORGANIZER),
+
+    /** 운영진 닉네임 초기화(docs/01 "수집 정보"). */
+    RESET_STAFF_NICKNAME(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** 운영진 소개 초기화. */
+    RESET_STAFF_INTRODUCTION(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** "기타" 장르를 정식 카테고리로 승격(docs/03 "카테고리"). */
+    PROMOTE_EVENT_CATEGORY(AdminOperationTargetKind.EVENT_CATEGORY),
+
+    /** 비사업자 주최자 정보 제공 요청 등록(docs/01 "판매자 정보"). */
+    REGISTER_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER),
+
+    /** 비사업자 주최자 정보 제공. */
+    PROVIDE_ORGANIZER_INFORMATION(AdminOperationTargetKind.ORGANIZER),
+
+    /** 비사업자 주최자 정보 제공 거절. */
+    REJECT_ORGANIZER_INFORMATION_REQUEST(AdminOperationTargetKind.ORGANIZER),
+
+    /** 마케팅 발송(docs/12 "마케팅 발송"). */
+    SEND_MARKETING_MAIL(AdminOperationTargetKind.MARKETING_MAIL);
 
     private final AdminOperationTargetKind targetKind;
 

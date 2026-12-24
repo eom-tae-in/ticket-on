@@ -21,6 +21,7 @@ import com.ticketon.application.account.port.in.LogInAdminResult;
 import com.ticketon.application.account.port.in.LogInAdminUseCase;
 import com.ticketon.application.admin.port.in.IssueAdminAccountCommand;
 import com.ticketon.application.admin.port.in.IssueAdminAccountResult;
+import com.ticketon.application.admin.port.in.GetAdminAccountsUseCase;
 import com.ticketon.application.admin.port.in.IssueAdminAccountUseCase;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
@@ -83,6 +84,9 @@ class AdminLoginControllerTest {
 
     @MockitoBean
     private IssueAdminAccountUseCase issueAdminAccountUseCase;
+
+    @MockitoBean
+    private GetAdminAccountsUseCase getAdminAccountsUseCase;
 
     @Nested
     @DisplayName("로그인")

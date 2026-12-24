@@ -15,6 +15,7 @@ import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.application.organizer.port.out.OrganizerSuspensionRepository;
 import com.ticketon.common.TokenGenerator;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventEntrances;
@@ -68,6 +69,7 @@ public class DuplicateEventService implements DuplicateEventUseCase {
     private final RecordStaffOperationUseCase recordStaffOperationUseCase;
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
+    private final OrganizerSuspensionRepository suspensionRepository;
     private final EventRepository eventRepository;
     private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
@@ -78,13 +80,14 @@ public class DuplicateEventService implements DuplicateEventUseCase {
 
     public DuplicateEventService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventScheduleRepository scheduleRepository,
-            FloorPlanRepository floorPlanRepository, EventEntranceRepository entranceRepository, EventPosterStoragePort posterStorage,
-            TokenGenerator tokenGenerator, Clock clock) {
+            OrganizerRepository organizerRepository, OrganizerSuspensionRepository suspensionRepository,
+            EventRepository eventRepository, EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository,
+            EventEntranceRepository entranceRepository, EventPosterStoragePort posterStorage, TokenGenerator tokenGenerator, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
+        this.suspensionRepository = suspensionRepository;
         this.eventRepository = eventRepository;
         this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
@@ -105,6 +108,7 @@ public class DuplicateEventService implements DuplicateEventUseCase {
         Instant now = clock.instant();
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.CREATE_EVENT));
+        EventEditingLocks.requireNewEventAllowed(suspensionRepository, permission);
         Event original = EventEditingLocks.keyShareEvent(eventRepository, permission, command.eventId());
         Optional<EventSchedule> originalSchedule = scheduleRepository.findByEventId(command.eventId());
         FloorPlan originalFloorPlan = floorPlanRepository.findByEventId(command.eventId());

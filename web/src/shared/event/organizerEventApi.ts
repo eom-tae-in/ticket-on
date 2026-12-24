@@ -40,6 +40,7 @@ type EventPart =
   | "preview"
   | "invitations"
   | "changes"
+  | "corrections"
   | "invitable-places"
   | "recommended-seats";
 

@@ -2,15 +2,20 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Breadcrumb } from "@/shared/layout/Breadcrumb";
 import { Card } from "@/shared/layout/Card";
 import { QueryView } from "@/shared/layout/QueryView";
+import { TwoColumns } from "@/shared/layout/TwoColumns";
 import { formatFullDate, formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
+import { useAction } from "@/shared/lib/useAction";
+import { withObjectParticle } from "@/shared/lib/particle";
 import { useSubmit } from "@/shared/lib/useSubmit";
+import { organizerDossierPage } from "@/shared/navigation/adminPages";
 import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { CheckboxField } from "@/shared/ui/CheckboxField";
+import { Dialog } from "@/shared/ui/Dialog";
 import { FormError } from "@/shared/ui/FormError";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Select } from "@/shared/ui/Select";
@@ -22,10 +27,13 @@ import {
   approveApplication,
   getApplicationReview,
   rejectApplication,
+  turnIntoReopening,
   WORK_QUEUE_KEY,
   type ApplicationReview as Review,
 } from "./adminReviewApi";
-import { WORK_QUEUE_PAGE } from "./workKinds";
+import { ExternalLinks } from "./ExternalLinks";
+import { useFinishTask } from "./useFinishTask";
+import { WORK_QUEUE } from "./workKinds";
 
 /** 주최자 신청 심사 — "실제로 있고 연락이 닿는 주최자인가"만 본다(docs/01 "주최자 신청과 승인") */
 export function ApplicationReview({ applicationId }: { applicationId: number }) {
@@ -35,30 +43,24 @@ export function ApplicationReview({ applicationId }: { applicationId: number }) 
 }
 
 function ReviewView({ review }: { review: Review }) {
+  const name = nameOf(review);
   return (
     <>
       <PageHeader
-        breadcrumb={
-          <nav aria-label="위치">
-            <Link href={WORK_QUEUE_PAGE} className="hover:underline">
-              처리 목록
-            </Link>
-            {" / 주최자 신청"}
-          </nav>
-        }
+        breadcrumb={<Breadcrumb parent={WORK_QUEUE} current={name} />}
         title={review.form.name}
-        description={`주최자 신청 · ${formatMonthDayWeekday(review.submittedAt)} ${formatTime(review.submittedAt)} · 심사 기한 ${formatMonthDayWeekday(review.reviewDueDate)}`}
+        description={`${name} · ${formatMonthDayWeekday(review.submittedAt)} ${formatTime(review.submittedAt)} · 심사 기한 ${formatMonthDayWeekday(review.reviewDueDate)}`}
       />
-      <div className="flex flex-col items-start gap-xl lg:flex-row">
-        <div className="w-full min-w-0 lg:flex-1">
-          <ApplicationContent review={review} />
-        </div>
-        <div className="w-full shrink-0 lg:w-[320px] xl:w-[400px]">
-          {review.status === "UNDER_REVIEW" ? <Decision review={review} /> : <Decided review={review} />}
-        </div>
-      </div>
+      <TwoColumns
+        main={<ApplicationContent review={review} />}
+        side={review.status === "UNDER_REVIEW" ? <Decision review={review} /> : <Decided review={review} />}
+      />
     </>
   );
+}
+
+function nameOf({ kind }: Review): string {
+  return kind === "REOPENING" ? "다시 열기 신청" : "주최자 신청";
 }
 
 function ApplicationContent({ review }: { review: Review }) {
@@ -70,24 +72,16 @@ function ApplicationContent({ review }: { review: Review }) {
       <dl className="flex flex-col gap-sm">
         <SummaryRow label="구분">{form.organizerType === "GROUP" ? "단체" : "개인"}</SummaryRow>
         <SummaryRow label="신청한 사람">
-          {review.applicantNickname} (주최자 로그인 · {formatFullDate(review.applicantSignedUpAt)} 가입)
+          {review.applicantNickname} (
+          {review.reopeningHistory?.applicantWasLastOwner
+            ? "닫을 때 소유자"
+            : `주최자 로그인 · ${formatFullDate(review.applicantSignedUpAt)} 가입`}
+          )
         </SummaryRow>
         <SummaryRow label="담당자 연락처">{form.contactPhoneNumber}</SummaryRow>
         <SummaryRow label="이메일">{form.email}</SummaryRow>
-        <SummaryRow label="홈페이지·SNS">
-          {form.websiteAndSnsLinks.length === 0
-            ? "없음"
-            : form.websiteAndSnsLinks.map((link) => (
-                <a
-                  key={link}
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block text-end break-all text-text-brand hover:underline"
-                >
-                  {link}
-                </a>
-              ))}
+        <SummaryRow label="홈페이지·SNS" wrap>
+          <ExternalLinks links={form.websiteAndSnsLinks} />
         </SummaryRow>
         <SummaryRow label="사업자 여부">{form.businessStatus === "BUSINESS" ? "사업자" : "비사업자"}</SummaryRow>
         {business && (
@@ -104,16 +98,54 @@ function ApplicationContent({ review }: { review: Review }) {
         </SummaryRow>
       </dl>
       <div className="flex flex-col gap-2xs">
-        <h3 className="text-label-medium text-text-secondary">지난 행사 또는 계획</h3>
+        <h3 className="text-label-medium text-text-secondary">{review.kind === "REOPENING" ? "다시 여는 계획" : "지난 행사 또는 계획"}</h3>
         <p className="text-body-medium whitespace-pre-wrap text-text-primary">{form.eventHistoryOrPlan}</p>
       </div>
-      <SimilarClosedOrganizers organizers={review.similarClosedOrganizers} />
+      {review.reopeningHistory ? <History history={review.reopeningHistory} /> : <SimilarClosedOrganizers review={review} />}
     </Card>
   );
 }
 
+/** 다시 열어도 이어지는 이력(docs/01 "닫힌 주최자를 다시 열 때") */
+function History({ history }: { history: NonNullable<Review["reopeningHistory"]> }) {
+  const { closedAt, pastEventCount, lastEventDate, organizerCancellationCount, suspensionCount } = history;
+  return (
+    <div className="flex flex-col gap-2xs">
+      <h3 className="text-label-medium text-text-secondary">이어지는 이력</h3>
+      <dl className="flex flex-col gap-sm">
+        <SummaryRow label="주최자명">{history.organizerName}</SummaryRow>
+        {closedAt && <SummaryRow label="닫은 날">{formatFullDate(closedAt)}</SummaryRow>}
+        <SummaryRow label="지난 행사">
+          {pastEventCount === 0
+            ? "없음"
+            : [`${pastEventCount}개`, lastEventDate && `마지막 행사 ${formatFullDate(lastEventDate)}`].filter(Boolean).join(" · ")}
+        </SummaryRow>
+        <SummaryRow label="취소 이력">{timesOf(organizerCancellationCount)}</SummaryRow>
+        <SummaryRow label="정지 이력">{timesOf(suspensionCount)}</SummaryRow>
+      </dl>
+    </div>
+  );
+}
+
+function timesOf(count: number): string {
+  return count === 0 ? "없음" : `${count}번`;
+}
+
 /** 닫고 같은 이름으로 새로 신청해 취소 이력을 지우는 것을 막는다(docs/01 "닫힌 주최자를 다시 열 때") */
-function SimilarClosedOrganizers({ organizers }: { organizers: Review["similarClosedOrganizers"] }) {
+function SimilarClosedOrganizers({ review: { applicationId, status, similarClosedOrganizers: organizers } }: { review: Review }) {
+  const queryClient = useQueryClient();
+  const showToast = useToast();
+  const [chosen, setChosen] = useState<Review["similarClosedOrganizers"][number]>();
+  const turn = useAction(async (closedOrganizerId: number) => {
+    setChosen(undefined);
+    await turnIntoReopening(applicationId, closedOrganizerId);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: WORK_QUEUE_KEY }),
+      queryClient.invalidateQueries({ queryKey: applicationReviewKey(applicationId) }),
+    ]);
+    showToast("다시 열기 신청으로 돌렸습니다", "success");
+  });
+
   if (organizers.length === 0) {
     return (
       <Banner tone="neutral" title="같은 소유자·단체명의 닫힌 주최자: 없음">
@@ -123,14 +155,42 @@ function SimilarClosedOrganizers({ organizers }: { organizers: Review["similarCl
   }
   return (
     <Banner tone="warning" title={`같은 소유자·단체명의 닫힌 주최자: ${organizers.length}곳`}>
+      <p>같은 단체로 보이면 새로 승인하지 말고 다시 열기로 돌려 주세요.</p>
       <ul>
-        {organizers.map(({ organizerId, organizerName, sameOwner, sameName }) => (
-          <li key={organizerId}>
-            {organizerName} ({[sameOwner && "같은 소유자", sameName && "같은 단체명"].filter(Boolean).join(" · ")})
+        {organizers.map((organizer) => (
+          <li key={organizer.organizerId} className="flex flex-wrap items-center justify-between gap-x-md">
+            <span>
+              <Link href={organizerDossierPage(organizer.organizerId)} className="text-label-medium text-text-primary hover:underline">
+                {organizer.organizerName}
+              </Link>{" "}
+              ({[organizer.sameOwner && "같은 소유자", organizer.sameName && "같은 단체명"].filter(Boolean).join(" · ")})
+            </span>
+            {status === "UNDER_REVIEW" && (
+              <Button variant="tertiary" size="medium" pending={turn.pending} onClick={() => setChosen(organizer)}>
+                다시 열기로 돌리기
+              </Button>
+            )}
           </li>
         ))}
       </ul>
-      <p>같은 단체로 보이면 새로 승인하지 말고 다시 열기로 돌려 주세요.</p>
+      <Dialog
+        open={chosen !== undefined}
+        title="다시 열기 신청으로 돌릴까요?"
+        onClose={() => setChosen(undefined)}
+        actions={
+          <>
+            <Button variant="secondary" size="medium" onClick={() => setChosen(undefined)}>
+              닫기
+            </Button>
+            <Button size="medium" onClick={() => chosen && turn.run(chosen.organizerId)}>
+              다시 열기로 돌리기
+            </Button>
+          </>
+        }
+      >
+        이 신청은 새 주최자가 아니라 {withObjectParticle(chosen?.organizerName ?? "")} 다시 여는 신청이 됩니다. 행사 · 취소 · 정지 이력이
+        이어집니다.
+      </Dialog>
     </Banner>
   );
 }
@@ -139,27 +199,20 @@ const OWN_REASON = "직접 입력";
 
 function Decision({ review }: { review: Review }) {
   const { applicationId, checklist, rejectionReasonTemplates } = review;
-  const router = useRouter();
-  const queryClient = useQueryClient();
-  const showToast = useToast();
+  const finish = useFinishTask(applicationReviewKey(applicationId));
   const [checked, setChecked] = useState<readonly string[]>([]);
   const [template, setTemplate] = useState("");
   const [ownReason, setOwnReason] = useState("");
+  const reopening = review.kind === "REOPENING";
   const reason = template === OWN_REASON ? ownReason.trim() : template;
 
-  async function finish(message: string) {
-    await queryClient.invalidateQueries({ queryKey: WORK_QUEUE_KEY });
-    queryClient.removeQueries({ queryKey: applicationReviewKey(applicationId) });
-    showToast(message, "success");
-    router.push(WORK_QUEUE_PAGE);
-  }
   const approve = useSubmit(async () => {
     await approveApplication(applicationId);
-    await finish(`${review.form.name}을(를) 승인했습니다`);
+    await finish(`${withObjectParticle(review.form.name)} ${reopening ? "다시 열었습니다" : "승인했습니다"}`);
   });
   const reject = useSubmit(async () => {
     await rejectApplication(applicationId, reason);
-    await finish(`${review.form.name}을(를) 반려했습니다`);
+    await finish(`${withObjectParticle(review.form.name)} 반려했습니다`);
   });
 
   return (
@@ -212,7 +265,7 @@ function Decision({ review }: { review: Review }) {
           disabled={checked.length < checklist.length || reject.pending}
           onClick={() => approve.submit()}
         >
-          승인
+          {reopening ? "다시 열기" : "승인"}
         </Button>
       </div>
     </Card>

@@ -103,6 +103,9 @@ public enum NotificationKind {
     /** 이용 정지 해제(docs/01). */
     AUDIENCE_SUSPENSION_LIFTED(EMAIL),
 
+    /** 비사업자 주최자의 이름과 연락처 제공 — 분쟁이 있는 예매자에게(docs/01 "판매자 정보"). */
+    ORGANIZER_INFORMATION_PROVIDED(EMAIL),
+
     /** 행사 삭제 — 오픈 알림 신청자에게(docs/04). */
     EVENT_DELETED(EMAIL),
 
@@ -118,6 +121,12 @@ public enum NotificationKind {
      * (docs/12 "마케팅 발송", docs/99 A-6). 거래 알림처럼 이메일로만 보내고, 설정과 상관없이 보낸다 — 어느 묶음도 덮지 않는다.
      */
     MARKETING_CONSENT_CHANGED(EMAIL),
+
+    /** 마케팅 수신 동의 2년 재확인 — 보낸 곳, 동의 날짜, 철회 방법(docs/12 "마케팅 발송"). 광고가 아니라 설정과 상관없이 보낸다. */
+    MARKETING_CONSENT_RECONFIRMED(EMAIL),
+
+    /** 신규 행사 소식 — 관리자가 동의한 사람에게 보내는 광고(docs/12 "마케팅 발송"). 제목에 (광고)가 붙고 알림함에는 쌓지 않는다. */
+    MARKETING_MAIL(EMAIL),
 
     // ── 주최자 대상 (docs/12 "주최자 대상") — 전부 이메일, 제목에 [주최] ──
 
@@ -241,6 +250,16 @@ public enum NotificationKind {
     /** 받는 쪽 — 주최자 쪽이면 메일 제목에 [주최]가 붙는다. */
     public RecipientSide side() {
         return side;
+    }
+
+    /** 광고인지 — 제목이 (광고)로 시작하고 알림함에 쌓지 않는다. */
+    public boolean isAdvertisement() {
+        return this == MARKETING_MAIL;
+    }
+
+    /** 이 종류의 메일 제목. 받는 쪽과 광고인지에 따른 접두사가 붙는다. */
+    public EmailSubject emailSubjectOf(String title) {
+        return isAdvertisement() ? EmailSubject.advertisement(title) : EmailSubject.notice(side, title);
     }
 
     /** 이 종류를 보내는 수단. */

@@ -11,6 +11,9 @@ public enum SettlementErrorCode implements ErrorCode {
     /** 불가항력 확인이 끝나지 않아 배상액이 정해지지 않았다(docs/04 "불가항력이면 배상이 없습니다"). */
     COMPENSATION_UNDECIDED("불가항력 확인이 끝나지 않은 취소가 있습니다. 배상 여부를 먼저 정해 주세요."),
 
+    /** 영구 정지한 주최자다 — 정산 대기금은 보류한다(docs/01 "정지"). */
+    SETTLEMENT_HELD("영구 정지된 주최자의 정산은 보류합니다."),
+
     /** 관리자가 본 뒤에 금액이나 계좌가 바뀌었다. */
     SETTLEMENT_CHANGED("그사이 정산액이나 받는 계좌가 바뀌었습니다. 새로 고친 뒤 다시 확인해 주세요."),
 

@@ -107,6 +107,11 @@ final class FakeOrganizerRepository implements OrganizerRepository {
     }
 
     @Override
+    public void savePermanentSuspension(Organizer suspendedOrganizer) {
+        throw new UnsupportedOperationException("정지는 관리자 유스케이스가 저장합니다");
+    }
+
+    @Override
     public void saveName(Organizer renamedOrganizer) {
         long id = renamedOrganizer.id().orElseThrow(() -> new IllegalArgumentException("저장 전 주최자입니다"));
         Organizer stored = findById(id).orElseThrow(() -> new IllegalArgumentException("없는 주최자입니다: " + id));

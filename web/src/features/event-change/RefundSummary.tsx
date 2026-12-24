@@ -1,15 +1,7 @@
-import { formatNumber, formatWon } from "@/shared/lib/money";
+import { RefundLines } from "@/shared/event/RefundLines";
+import { formatWon } from "@/shared/lib/money";
 import { SummaryRow } from "@/shared/ui/SummaryRow";
-import type { CancellationImpact, Cause, RefundLine } from "./eventChangeApi";
-
-/** R석 52장 × 40,000원 — 2,080,000원 */
-export function RefundLines({ lines }: { lines: readonly RefundLine[] }) {
-  return lines.map(({ zoneName, count, unitAmount, total }) => (
-    <SummaryRow key={`${zoneName}-${unitAmount}`} label={`${zoneName} ${formatNumber(count)}장 × ${formatWon(unitAmount)}`}>
-      {formatWon(total)}
-    </SummaryRow>
-  ));
-}
+import type { CancellationImpact, Cause } from "./eventChangeApi";
 
 type RefundSummaryProps = {
   impact: CancellationImpact;

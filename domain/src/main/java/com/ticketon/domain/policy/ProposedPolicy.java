@@ -75,6 +75,27 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 관리자가 조치하며 적는 사유(페이지 내리기 · 정지 등)의 최대 글자 수. 받는 사람에게 그대로 전한다. */
     public static final int ADMIN_ACTION_REASON_MAXIMUM_LENGTH = 500;
 
+    /** 확인 필요 (#135) — 관리자의 사용자 찾기가 세는 최근 신고의 기간(일). 되풀이되는 허위 신고를 가린다. */
+    public static final int RECENT_REPORT_DAYS = 30;
+
+    /** 확인 필요 (#135) — 관리자 주최자 상세에 보이는 운영진의 최근 조작 수. */
+    public static final int ADMIN_RECENT_STAFF_OPERATIONS = 50;
+
+    /** 확인 필요 (#135) — 주최자 정보 제공 요청에 적는 요청한 곳 · 사건번호의 최대 글자 수. */
+    public static final int INFORMATION_REQUESTER_MAXIMUM_LENGTH = 100;
+
+    /** 확인 필요 (#135) — 광고 메일 제목의 최대 글자 수. (광고)는 세지 않는다. */
+    public static final int MARKETING_MAIL_TITLE_MAXIMUM_LENGTH = 100;
+
+    /** 확인 필요 (#135) — 광고 메일 본문의 최대 글자 수. */
+    public static final int MARKETING_MAIL_BODY_MAXIMUM_LENGTH = 5_000;
+
+    /** 확인 필요 (#135) — 광고 메일을 한 번에 보내는 사람 수. 1분마다 이만큼씩 나눠 보내 발송 업체와 서버가 몰리지 않게 한다. */
+    public static final int MARKETING_MAIL_BATCH_SIZE = 500;
+
+    /** 확인 필요 (#135) — 마케팅 발송 화면에 보이는 지난 발송 수. */
+    public static final int MARKETING_MAIL_RECENT_COUNT = 20;
+
     private ProposedPolicy() {
     }
 }

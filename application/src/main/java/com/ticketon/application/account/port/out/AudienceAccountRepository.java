@@ -92,4 +92,16 @@ public interface AudienceAccountRepository {
      * @param consentRecord     {@link AudienceAccount#changeMarketingConsent}가 돌려준 새 기록
      */
     void addConsentRecord(long audienceAccountId, ConsentRecord consentRecord);
+
+    /**
+     * 그 전화번호로 가입한 계정 — 관리자가 찾는다. 탈퇴한 계정은 찾지 않는다.
+     */
+    Optional<AudienceAccount> findRegisteredByPhoneNumber(PhoneNumber phoneNumber);
+
+    /**
+     * 이용 정지하거나 해제한 계정의 상태와 이력을 저장한다. {@link #findByIdForUpdate}로 잠그고 읽은 계정이어야 한다.
+     *
+     * @param changedAccount {@link AudienceAccount#suspend}나 {@link AudienceAccount#lift}를 부른 계정
+     */
+    void saveSuspension(AudienceAccount changedAccount);
 }

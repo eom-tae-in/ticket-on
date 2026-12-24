@@ -87,6 +87,15 @@ class AcceptStaffInvitationServiceTest {
     }
 
     @Test
+    @DisplayName("영구 정지로 차단된 이메일이면 초대를 수락할 수 없다")
+    void blockedStaffCannotAccept() {
+        scene.blockRepository.block(OrganizerStaffScene.DOHYUN_EMAIL);
+
+        assertRejectedWith(RuleViolationException.class, OrganizerErrorCode.STAFF_BLOCKED, () -> service.accept(answer(DOHYUN, invitationId)));
+        assertThat(scene.staffRepository.findByOrganizerId(scene.twelveMonths).roleOf(DOHYUN)).isEmpty();
+    }
+
+    @Test
     @DisplayName("초대 줄을 잠그고 읽는다 — 같은 초대를 동시에 수락한 늦은 쪽은 먼저 수락한 결과를 보고 409 STAFF_INVITATION_ALREADY_ANSWERED다")
     void readsInvitationWithLock() {
         service.accept(answer(DOHYUN, invitationId));

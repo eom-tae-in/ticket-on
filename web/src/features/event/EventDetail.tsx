@@ -1,5 +1,6 @@
-import { Building2, Calendar, Clock, ImageOff, MapPin, MessageCircle, type LucideIcon } from "lucide-react";
+import { Building2, Calendar, Clock, Flag, ImageOff, MapPin, MessageCircle, type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatDotDateWeekday } from "@/shared/lib/koreanTime";
 import { organizerPageHref } from "@/shared/organizer/publicPages";
@@ -13,6 +14,7 @@ import { EventPrices } from "./EventPrices";
 import { PageSection } from "@/shared/layout/PageSection";
 import { EventSessions } from "./EventSessions";
 import { EventTopBar } from "./EventTopBar";
+import { eventReportHref } from "@/shared/event/eventPages";
 import type { PublicEvent } from "@/shared/event/loadEvent";
 import { SellerInformation } from "./SellerInformation";
 
@@ -44,7 +46,8 @@ export function EventDetail({ event }: { event: PublicEvent }) {
         <ul className="flex flex-col gap-sm text-body-medium text-text-secondary">
           {sessions.length > 0 && (
             <Fact icon={Calendar} name="일정">
-              {periodOf(sessions.map((session) => session.date))} · {event.sessionMode === "ALL_DAY" ? `${sessions.length}일` : `${sessions.length}회차`}
+              {periodOf(sessions.map((session) => session.date))} ·{" "}
+              {event.sessionMode === "ALL_DAY" ? `${sessions.length}일` : `${sessions.length}회차`}
             </Fact>
           )}
           {hours && (
@@ -57,7 +60,12 @@ export function EventDetail({ event }: { event: PublicEvent }) {
             {event.venueName} · {event.venueAddress}
             {event.venueDetails && <span className="block whitespace-pre-line text-text-tertiary">{event.venueDetails}</span>}
             {event.mapLink && (
-              <a href={event.mapLink} target="_blank" rel="noopener noreferrer" className="-my-xs flex min-h-control-md w-fit items-center text-label-medium text-text-brand">
+              <a
+                href={event.mapLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="-my-xs flex min-h-control-md w-fit items-center text-label-medium text-text-brand"
+              >
                 지도 보기
               </a>
             )}
@@ -72,7 +80,9 @@ export function EventDetail({ event }: { event: PublicEvent }) {
           href={organizerPageHref(event.organizerId)}
           icon={Building2}
           title={event.organizerName}
-          caption={["주최자", event.organizerPastEventCount > 0 && `지난 행사 ${event.organizerPastEventCount}개`].filter(Boolean).join(" · ")}
+          caption={["주최자", event.organizerPastEventCount > 0 && `지난 행사 ${event.organizerPastEventCount}개`]
+            .filter(Boolean)
+            .join(" · ")}
           badge={event.organizerClosed && <Badge>활동 종료</Badge>}
         />
       </div>
@@ -89,6 +99,16 @@ export function EventDetail({ event }: { event: PublicEvent }) {
       </PageSection>
       <CancellationRules event={event} />
       <SellerInformation event={event} />
+      {!event.preview && (
+        <div className="flex justify-center pb-xl">
+          <Link
+            href={eventReportHref(event.publicAddress)}
+            className="inline-flex min-h-control-md items-center gap-2xs text-label-medium text-text-secondary hover:underline"
+          >
+            <Flag aria-hidden className="size-icon-sm" />이 행사 신고하기
+          </Link>
+        </div>
+      )}
       <EventActions event={event} />
     </main>
   );

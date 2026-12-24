@@ -85,6 +85,13 @@ public record CancellationFormResponse(
             @ArraySchema(arraySchema = @Schema(description = "이 표를 산 뒤 알린 출연자 변경 — 있으면 공제가 없고 10%를 배상한다. 없으면 비어 있다",
                     requiredMode = REQUIRED))
             List<String> performerChanges) {
+
+        /** 관리자의 대신 취소 화면도 같은 것을 고른다. */
+        public static CancellationChoiceResponse from(CancellationFormResult.Choice choice) {
+            return new CancellationChoiceResponse(choice.ticketId(), choice.label(), choice.byQuantity(),
+                    choice.sessions().stream().map(TicketSessionResponse::from).toList(),
+                    choice.tickets().stream().map(TicketRefundResponse::from).toList(), choice.refusalMessage(), choice.performerChanges());
+        }
     }
 
     /**
@@ -144,14 +151,7 @@ public record CancellationFormResponse(
         return new CancellationFormResponse(result.eventTitle(), result.bookings().stream()
                 .map(booking -> new CancellableBookingResponse(booking.bookingId(), booking.bookingNumber(),
                         booking.bookedAt().atZone(KoreanTime.ZONE).toOffsetDateTime(), booking.bundleName(),
-                        booking.choices().stream().map(CancellationFormResponse::choiceOf).toList()))
+                        booking.choices().stream().map(CancellationChoiceResponse::from).toList()))
                 .toList());
-    }
-
-    private static CancellationChoiceResponse choiceOf(CancellationFormResult.Choice choice) {
-        return new CancellationChoiceResponse(choice.ticketId(), choice.label(), choice.byQuantity(),
-                choice.sessions().stream().map(TicketSessionResponse::from).toList(),
-                choice.tickets().stream().map(TicketRefundResponse::from).toList(), choice.refusalMessage(),
-                choice.performerChanges());
     }
 }

@@ -4,6 +4,7 @@ import static com.ticketon.persistence.jooq.Tables.EVENT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_SUSPENSION;
 import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
 import static com.ticketon.persistence.jooq.Tables.STAFF_MEMBERSHIP;
 
@@ -70,12 +71,14 @@ public class OrganizerApplicationReviewQueryPersistenceAdapter implements Organi
                         DSL.field(DSL.select(DSL.max(EVENT_DATE.CALENDAR_DATE)).from(EVENT)
                                 .join(EVENT_DATE).on(EVENT_DATE.EVENT_ID.eq(EVENT.ID)).where(startedEvent)),
                         DSL.field(DSL.selectCount().from(ORGANIZER_CANCELLATION)
-                                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_CANCELLATION.EVENT_ID)).where(startedEvent)))
+                                .join(EVENT).on(EVENT.ID.eq(ORGANIZER_CANCELLATION.EVENT_ID)).where(startedEvent)),
+                        DSL.field(DSL.selectCount().from(ORGANIZER_SUSPENSION)
+                                .where(ORGANIZER_SUSPENSION.ORGANIZER_ID.eq(ORGANIZER.ID))))
                 .from(ORGANIZER)
                 .where(ORGANIZER.ID.eq(organizerId))
                 .fetchSingle(row -> new ReopeningHistory(row.value1(),
                         row.value2() == null ? null : row.value2().toInstant(), row.value3(), row.value4(), row.value5(),
-                        row.value6()));
+                        row.value6(), row.value7()));
     }
 
     @Override

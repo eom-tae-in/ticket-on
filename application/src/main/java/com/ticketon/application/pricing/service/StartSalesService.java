@@ -8,6 +8,7 @@ import com.ticketon.application.pricing.port.in.SalesStartGapResult;
 import com.ticketon.application.pricing.port.in.StartSalesCommand;
 import com.ticketon.application.pricing.port.in.StartSalesResult;
 import com.ticketon.application.pricing.port.in.StartSalesUseCase;
+import com.ticketon.application.organizer.port.out.OrganizerSuspensionRepository;
 import com.ticketon.application.pricing.port.out.BundleProductRepository;
 import com.ticketon.application.pricing.service.PricingEditing.LockedEvent;
 import com.ticketon.domain.event.Event;
@@ -32,20 +33,21 @@ public class StartSalesService implements StartSalesUseCase {
 
     static final String OPERATION_SUMMARY = "판매 시작";
 
-    private static final boolean NEW_SALES_NOT_BLOCKED = false;
-
     private final PricingEditing editing;
     private final EventScheduleRepository scheduleRepository;
     private final FloorPlanRepository floorPlanRepository;
     private final BundleProductRepository bundleProductRepository;
+    private final OrganizerSuspensionRepository suspensionRepository;
     private final RecordChangeHistoryFirstVersionUseCase recordFirstVersionUseCase;
 
     public StartSalesService(PricingEditing editing, EventScheduleRepository scheduleRepository, FloorPlanRepository floorPlanRepository,
-            BundleProductRepository bundleProductRepository, RecordChangeHistoryFirstVersionUseCase recordFirstVersionUseCase) {
+            BundleProductRepository bundleProductRepository, OrganizerSuspensionRepository suspensionRepository,
+            RecordChangeHistoryFirstVersionUseCase recordFirstVersionUseCase) {
         this.editing = editing;
         this.scheduleRepository = scheduleRepository;
         this.floorPlanRepository = floorPlanRepository;
         this.bundleProductRepository = bundleProductRepository;
+        this.suspensionRepository = suspensionRepository;
         this.recordFirstVersionUseCase = recordFirstVersionUseCase;
     }
 
@@ -63,7 +65,7 @@ public class StartSalesService implements StartSalesUseCase {
                 return new StartSalesResult(event.status(), gaps.stream().map(SalesStartGapResult::of).toList());
             }
         }
-        event.startSales(schedule.orElseThrow(), NEW_SALES_NOT_BLOCKED, locked.now());
+        event.startSales(schedule.orElseThrow(), suspensionRepository.findActive(event.organizerId()).isPresent(), locked.now());
 
         editing.saveEvent(locked);
         recordFirstVersionUseCase.record(new RecordChangeHistoryFirstVersionCommand(locked.permission(), eventId, locked.now()));

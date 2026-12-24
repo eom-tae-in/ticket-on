@@ -18,6 +18,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.ticketon.api.security.SecurityConfiguration;
 import com.ticketon.application.admin.port.in.IssueAdminAccountCommand;
 import com.ticketon.application.admin.port.in.IssueAdminAccountResult;
+import com.ticketon.application.admin.port.in.GetAdminAccountsUseCase;
 import com.ticketon.application.admin.port.in.IssueAdminAccountUseCase;
 import com.ticketon.domain.account.AccountErrorCode;
 import com.ticketon.domain.account.AccountKind;
@@ -69,6 +70,9 @@ class AdminAccountControllerTest {
 
     @MockitoBean
     private IssueAdminAccountUseCase issueAdminAccountUseCase;
+
+    @MockitoBean
+    private GetAdminAccountsUseCase getAdminAccountsUseCase;
 
     @Nested
     @DisplayName("최고 관리자가 발급한다")

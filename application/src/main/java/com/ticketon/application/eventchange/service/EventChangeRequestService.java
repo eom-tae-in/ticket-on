@@ -125,7 +125,7 @@ public class EventChangeRequestService implements RequestPostponementUseCase, Re
     private long submit(Target target, VenueMove venueMove, SessionMoves moves, NewFloorPlan newFloorPlan, ChangeReason reason) {
         String summary = EventChangeText.changeOf(venueMove, moves);
         EventChangeRequest request = requestRepository.add(EventChangeRequest.submit(target.event(), target.schedule(), venueMove, moves,
-                newFloorPlan, reason, target.permission().staffAccountId(), requestRepository.findPending(target.eventId()), target.now()));
+                newFloorPlan, reason, target.staff().orElseThrow().staffAccountId(), requestRepository.findPending(target.eventId()), target.now()));
         editing.record(target, summary + " 신청");
         return request.id().orElseThrow();
     }

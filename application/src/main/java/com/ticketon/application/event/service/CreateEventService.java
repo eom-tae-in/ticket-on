@@ -13,6 +13,7 @@ import com.ticketon.application.organizer.port.in.RecordStaffOperationCommand;
 import com.ticketon.application.organizer.port.in.RecordStaffOperationUseCase;
 import com.ticketon.application.organizer.port.in.StaffPermissionResult;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.application.organizer.port.out.OrganizerSuspensionRepository;
 import com.ticketon.common.TokenGenerator;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventBasicInformation;
@@ -41,6 +42,7 @@ public class CreateEventService implements CreateEventUseCase {
     private final RecordStaffOperationUseCase recordStaffOperationUseCase;
     private final StaffAccountRepository staffAccountRepository;
     private final OrganizerRepository organizerRepository;
+    private final OrganizerSuspensionRepository suspensionRepository;
     private final EventRepository eventRepository;
     private final EventCategoryRepository categoryRepository;
     private final EventPosterStoragePort posterStorage;
@@ -49,12 +51,14 @@ public class CreateEventService implements CreateEventUseCase {
 
     public CreateEventService(CheckStaffPermissionUseCase checkStaffPermissionUseCase,
             RecordStaffOperationUseCase recordStaffOperationUseCase, StaffAccountRepository staffAccountRepository,
-            OrganizerRepository organizerRepository, EventRepository eventRepository, EventCategoryRepository categoryRepository,
+            OrganizerRepository organizerRepository, OrganizerSuspensionRepository suspensionRepository,
+            EventRepository eventRepository, EventCategoryRepository categoryRepository,
             EventPosterStoragePort posterStorage, TokenGenerator tokenGenerator, Clock clock) {
         this.checkStaffPermissionUseCase = checkStaffPermissionUseCase;
         this.recordStaffOperationUseCase = recordStaffOperationUseCase;
         this.staffAccountRepository = staffAccountRepository;
         this.organizerRepository = organizerRepository;
+        this.suspensionRepository = suspensionRepository;
         this.eventRepository = eventRepository;
         this.categoryRepository = categoryRepository;
         this.posterStorage = posterStorage;
@@ -69,6 +73,7 @@ public class CreateEventService implements CreateEventUseCase {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase,
                 staffAccountRepository, organizerRepository,
                 new CheckStaffPermissionQuery(command.actingStaff(), StaffAction.CREATE_EVENT));
+        EventEditingLocks.requireNewEventAllowed(suspensionRepository, permission);
         EventBasicInformation basicInformation = command.basicInformation().toBasicInformation(categoryRepository.loadCatalog());
         EventPublicAddress publicAddress = EventPublicAddress.issue(tokenGenerator.urlSafe(EventPublicAddress.LENGTH));
 

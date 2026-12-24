@@ -4,13 +4,18 @@ import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.AdminGrade;
 import com.ticketon.domain.account.EmailAddress;
+import com.ticketon.domain.booking.CancellationInquiry;
+import com.ticketon.domain.event.EventCategory;
 import com.ticketon.domain.event.EventCorrectionRequest;
 import com.ticketon.domain.event.EventPageTakedown;
 import com.ticketon.domain.event.EventReportStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
+import com.ticketon.domain.organizer.OrganizerInformationRequest;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerNameChange;
 import com.ticketon.domain.organizer.RejectionReason;
+import com.ticketon.domain.organizer.StaffBlock;
+import com.ticketon.domain.organizer.SuspensionStage;
 import com.ticketon.domain.pricing.Money;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -341,6 +346,113 @@ public final class AdminOperationRecord {
             LocalDate paidOn, Instant confirmedAt) {
         return of(admin, AdminOperationKind.CONFIRM_RECEIVABLE_PAYMENT, receivableId,
                 "미수금 납부 확인 — %s · %,d원 · 입금일 %s".formatted(target, amount.won(), paidOn), null, confirmedAt);
+    }
+
+    /**
+     * 공연 지연 대신 처리 기록.
+     *
+     * @param target 행사 이름과 회차 날짜 — "새벽의 끝 · 5월 8일(토)"
+     */
+    public static AdminOperationRecord performanceDelayHandled(AccountRef admin, long eventId, String target, int tickets, Instant handledAt) {
+        return of(admin, AdminOperationKind.HANDLE_PERFORMANCE_DELAY, eventId, "공연 지연 대신 처리 — %s · %d장 환급".formatted(target, tickets), null,
+                handledAt);
+    }
+
+    /** 출연자 변경 대신 알림 기록. target은 {@link #performanceDelayHandled}와 같다. */
+    public static AdminOperationRecord performerChangeAnnounced(AccountRef admin, long eventId, String target, String description,
+            Instant announcedAt) {
+        return of(admin, AdminOperationKind.ANNOUNCE_PERFORMER_CHANGE, eventId, "출연자 변경 대신 알림 — %s (%s)".formatted(target, description.strip()),
+                null, announcedAt);
+    }
+
+    /** 주최자 정지 기록 — 사유는 주최자에게 전한 것이다. */
+    public static AdminOperationRecord organizerSuspended(AccountRef admin, long organizerId, OrganizerName organizerName, SuspensionStage stage,
+            int events, String reason, Instant suspendedAt) {
+        return of(admin, AdminOperationKind.SUSPEND_ORGANIZER, organizerId, "정지 %d단계 — %s%s".formatted(stage.number(), organizerName.value(),
+                events == 0 ? "" : " · 행사 " + events + "개"), reason, suspendedAt);
+    }
+
+    /** 주최자 정지 해제 기록. */
+    public static AdminOperationRecord organizerSuspensionLifted(AccountRef admin, long organizerId, OrganizerName organizerName, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_ORGANIZER_SUSPENSION, organizerId, "정지 해제 — " + organizerName.value(), null, liftedAt);
+    }
+
+    /** 사람 차단 풀기 기록. */
+    public static AdminOperationRecord staffBlockLifted(AccountRef admin, StaffBlock block, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_STAFF_BLOCK, block.staffAccountId(), "차단 해제 — " + block.name(), null, liftedAt);
+    }
+
+    /** 관객 이용 정지 기록 — 이름과 연락처는 남기지 않는다. 대상 id로 찾는다. */
+    public static AdminOperationRecord audienceSuspended(AccountRef admin, long audienceAccountId, String reason, Instant suspendedAt) {
+        return of(admin, AdminOperationKind.SUSPEND_AUDIENCE, audienceAccountId, "관객 이용 정지", reason, suspendedAt);
+    }
+
+    /** 관객 이용 정지 해제 기록. */
+    public static AdminOperationRecord audienceSuspensionLifted(AccountRef admin, long audienceAccountId, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_AUDIENCE_SUSPENSION, audienceAccountId, "관객 이용 정지 해제", null, liftedAt);
+    }
+
+    /** 대신 취소 문의 등록 기록. bookingNumber는 화면에 보이는 꼴이다. */
+    public static AdminOperationRecord cancellationInquiryRegistered(AccountRef admin, CancellationInquiry inquiry, String bookingNumber) {
+        return of(admin, AdminOperationKind.REGISTER_CANCELLATION_INQUIRY, inquiry.bookingId(), "대신 취소 문의 등록 — 예매 " + bookingNumber,
+                inquiry.errorDescription(), inquiry.registeredAt());
+    }
+
+    /** 대신 취소 기록 — 사유는 확인한 오류다. */
+    public static AdminOperationRecord bookingCancelledOnBehalf(AccountRef admin, CancellationInquiry inquiry, String bookingNumber, int tickets,
+            Money refund, Instant cancelledAt) {
+        return of(admin, AdminOperationKind.CANCEL_BOOKING_ON_BEHALF, inquiry.bookingId(),
+                "예매 대신 취소 — 예매 %s · %d장 · %,d원 환불".formatted(bookingNumber, tickets, refund.won()), inquiry.errorDescription(), cancelledAt);
+    }
+
+    /** 대신 취소 문의 반려 기록. */
+    public static AdminOperationRecord cancellationInquiryRejected(AccountRef admin, CancellationInquiry inquiry, String bookingNumber,
+            Instant rejectedAt) {
+        return of(admin, AdminOperationKind.REJECT_CANCELLATION_INQUIRY, inquiry.bookingId(), "대신 취소 문의 반려 — 예매 " + bookingNumber,
+                inquiry.rejectionReason().orElseThrow(), rejectedAt);
+    }
+
+    /** 주최자 로고 초기화 기록. */
+    public static AdminOperationRecord organizerLogoReset(AccountRef admin, long organizerId, OrganizerName organizerName, Instant resetAt) {
+        return of(admin, AdminOperationKind.RESET_ORGANIZER_LOGO, organizerId, "주최자 로고 초기화 — " + organizerName.value(), null, resetAt);
+    }
+
+    /** 운영진 닉네임 초기화 기록 — 바꾸기 전 닉네임을 남긴다. */
+    public static AdminOperationRecord staffNicknameReset(AccountRef admin, long staffAccountId, String previous, String current, Instant resetAt) {
+        return of(admin, AdminOperationKind.RESET_STAFF_NICKNAME, staffAccountId, "닉네임 초기화 — %s → %s".formatted(previous, current), null, resetAt);
+    }
+
+    /** 운영진 소개 초기화 기록. */
+    public static AdminOperationRecord staffIntroductionReset(AccountRef admin, long staffAccountId, String nickname, Instant resetAt) {
+        return of(admin, AdminOperationKind.RESET_STAFF_INTRODUCTION, staffAccountId, "소개 초기화 — " + nickname, null, resetAt);
+    }
+
+    /** 카테고리 승격 기록. */
+    public static AdminOperationRecord categoryPromoted(AccountRef admin, long categoryId, EventCategory category, Instant promotedAt) {
+        return of(admin, AdminOperationKind.PROMOTE_EVENT_CATEGORY, categoryId, "카테고리 승격 — " + category.name().value(), null, promotedAt);
+    }
+
+    /** 주최자 정보 제공 요청 등록 기록. */
+    public static AdminOperationRecord informationRequestRegistered(AccountRef admin, OrganizerInformationRequest request) {
+        return of(admin, AdminOperationKind.REGISTER_ORGANIZER_INFORMATION_REQUEST, request.organizerId(),
+                "주최자 정보 제공 요청 등록 — " + request.source(), null, request.registeredAt());
+    }
+
+    /** 주최자 정보 제공 기록 — 누구에게 무슨 근거로 주었는지 남긴다. 연락처는 적지 않는다. */
+    public static AdminOperationRecord organizerInformationProvided(AccountRef admin, OrganizerInformationRequest request, String bookingNumber) {
+        return of(admin, AdminOperationKind.PROVIDE_ORGANIZER_INFORMATION, request.organizerId(), "주최자 정보 제공 — 예매 %s의 관객 · %s (%s)".formatted(
+                bookingNumber, request.ground().orElseThrow().label(), request.source()), null, request.closedAt().orElseThrow());
+    }
+
+    /** 마케팅 발송 기록. */
+    public static AdminOperationRecord marketingMailSent(AccountRef admin, long marketingMailId, String title, int recipients, Instant now) {
+        return of(admin, AdminOperationKind.SEND_MARKETING_MAIL, marketingMailId, "마케팅 발송 — '%s' · %,d명".formatted(title, recipients), null, now);
+    }
+
+    /** 주최자 정보 제공 거절 기록. */
+    public static AdminOperationRecord informationRequestRejected(AccountRef admin, OrganizerInformationRequest request) {
+        return of(admin, AdminOperationKind.REJECT_ORGANIZER_INFORMATION_REQUEST, request.organizerId(), "주최자 정보 제공 거절 — " + request.source(),
+                request.rejectionReason().orElseThrow(), request.closedAt().orElseThrow());
     }
 
     /** 조작한 관리자. */

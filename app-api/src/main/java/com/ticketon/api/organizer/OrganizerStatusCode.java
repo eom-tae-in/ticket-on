@@ -27,7 +27,7 @@ public enum OrganizerStatusCode {
         this.status = status;
     }
 
-    static OrganizerStatusCode from(OrganizerStatus status) {
+    public static OrganizerStatusCode from(OrganizerStatus status) {
         for (OrganizerStatusCode code : values()) {
             if (code.status == status) {
                 return code;
