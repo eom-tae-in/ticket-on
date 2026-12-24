@@ -1848,6 +1848,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/tickets/{ticketId}/day-forfeit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 포기 화면
+         * @description 지금 포기할 수 있는 날과 돌려받을 돈. 포기할 수 있는 날이 없으면 days가 비어 있다. 없는 티켓이면 404 TICKET_NOT_FOUND, 남의 티켓이면 403 TICKET_NOT_OWNED.
+         */
+        get: operations["form"];
+        put?: never;
+        /**
+         * 하루 포기
+         * @description 그날 몫을 환불하고 배상을 남긴다. 티켓과 나머지 날은 그대로다. 출연자가 바뀐 날이 아니면 409 FORFEIT_NOT_AVAILABLE, 그날 입장했으면 409 FORFEIT_AFTER_ENTRY, 기한이 지났으면 409 FORFEIT_CLOSED, 이미 포기했으면 409 SESSION_ALREADY_FORFEITED.
+         */
+        post: operations["forfeit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/seat-holds/{holdId}/regular-price/confirm": {
         parameters: {
             query?: never;
@@ -1963,7 +1987,7 @@ export interface paths {
          * 취소 화면
          * @description 이 행사에서 산, 취소되지 않은 티켓과 지금 취소할 때의 환불. 여러 예매 건이면 함께 고를 수 있고 환불은 건별로 나간다. 취소되지 않은 티켓이 없으면 404 BOOKING_NOT_FOUND.
          */
-        get: operations["form"];
+        get: operations["form_1"];
         put?: never;
         /**
          * 예매 취소
@@ -1987,7 +2011,7 @@ export interface paths {
          * 신청 화면
          * @description 이 예매 건에서 QR이 있는 티켓. 내 예매 건이 아니면 404 BOOKING_NOT_FOUND.
          */
-        get: operations["form_1"];
+        get: operations["form_2"];
         put?: never;
         /**
          * 신청
@@ -2011,7 +2035,7 @@ export interface paths {
          * 변경할 티켓과 회차
          * @description 이 예매 건의 취소되지 않은 티켓과 옮길 수 있는 회차. 바꿀 수 없는 티켓은 까닭을 함께 준다. 내 예매 건이 아니면 404 BOOKING_NOT_FOUND.
          */
-        get: operations["form_2"];
+        get: operations["form_3"];
         put?: never;
         /**
          * 변경할 자리 고르기 시작
@@ -5778,6 +5802,15 @@ export interface components {
              */
             grade: "ADMIN" | "SUPER_ADMIN";
         };
+        /** @description 묶음권 하루 포기 */
+        ForfeitBundleDayRequest: {
+            /**
+             * Format: int64
+             * @description 포기할 날의 회차 id
+             * @example 12
+             */
+            sessionId: number;
+        };
         /** @description 변경 확정 */
         RequestBookingChangeRequest: {
             /** @description 체크한 확인 */
@@ -7809,6 +7842,88 @@ export interface components {
             /** @description 양도 고지 */
             transferNotice: string;
         };
+        /** @description 묶음권 하루 포기 화면 */
+        BundleDayForfeitFormResponse: {
+            /**
+             * Format: int64
+             * @description 티켓 id
+             * @example 77
+             */
+            ticketId: number;
+            /**
+             * @description 행사 이름
+             * @example 늦여름 페스티벌 2026
+             */
+            eventTitle: string;
+            /**
+             * @description 묶음권 이름. 묶음권이 아니면 없다
+             * @example 3일권
+             */
+            bundleName?: string | null;
+            /**
+             * @description 티켓 표기
+             * @example 스탠딩 · 2207-1
+             */
+            label: string;
+            /** @description 가리키는 회차 — 날짜 순 */
+            sessions: components["schemas"]["TicketSessionResponse"][];
+            /**
+             * Format: int64
+             * @description 실제로 낸 돈(원)
+             * @example 89500
+             */
+            paidAmount: number;
+            /**
+             * @description 받은 할인
+             * @enum {string}
+             */
+            discountKind: "NONE" | "EARLY_BIRD" | "COUPON";
+            /**
+             * Format: int64
+             * @description 받은 할인 금액(원)
+             * @example 5000
+             */
+            discountAmount: number;
+            /** @description 지금 포기할 수 있는 날 — 날짜 순. 없으면 비어 있다 */
+            days: components["schemas"]["ForfeitableDayResponse"][];
+        };
+        /** @description 포기할 수 있는 날 하나 */
+        ForfeitableDayResponse: {
+            /**
+             * Format: int64
+             * @description 그날의 회차 id
+             * @example 12
+             */
+            sessionId: number;
+            /** @description 그날의 회차 */
+            session: components["schemas"]["TicketSessionResponse"];
+            /** @description 바뀐 내용 — 알린 순서대로 */
+            changes: string[];
+            /**
+             * Format: int64
+             * @description 산 때의 그날 가격(원)
+             * @example 35000
+             */
+            dayPrice: number;
+            /**
+             * Format: int64
+             * @description 산 때의 날짜별 가격 합계(원)
+             * @example 105000
+             */
+            dayPriceTotal: number;
+            /**
+             * Format: int64
+             * @description 돌려받을 그날 몫(원)
+             * @example 29833
+             */
+            refundAmount: number;
+            /**
+             * Format: int64
+             * @description 배상액(원)
+             * @example 2983
+             */
+            compensation: number;
+        };
         /** @description 좌석 */
         SeatChoiceResponse: {
             /**
@@ -8335,6 +8450,27 @@ export interface components {
             /** @description 예매 건 — 최근에 예매한 차례 */
             bookings: components["schemas"]["BookingLineResponse"][];
         };
+        /** @description 묶음권에서 포기한 하루 */
+        ForfeitedDayResponse: {
+            /**
+             * Format: date
+             * @description 날짜
+             * @example 2027-05-04
+             */
+            date: string;
+            /**
+             * Format: int64
+             * @description 돌려받은 그날 몫(원)
+             * @example 29833
+             */
+            refundAmount: number;
+            /**
+             * Format: int64
+             * @description 배상액(원)
+             * @example 2983
+             */
+            compensation: number;
+        };
         /** @description 티켓 한 줄 */
         TicketLineResponse: {
             /**
@@ -8378,6 +8514,10 @@ export interface components {
             showsQr: boolean;
             /** @description 가리키는 회차 — 날짜 순 */
             sessions: components["schemas"]["TicketSessionResponse"][];
+            /** @description 묶음권에서 포기한 날 — 날짜 순 */
+            forfeitedDays: components["schemas"]["ForfeitedDayResponse"][];
+            /** @description 묶음권에서 출연자가 바뀌어 지금 포기할 수 있는 날 — 날짜 순 */
+            forfeitableDates: string[];
         };
         /** @description 예매 완료 화면 */
         BookingSummaryResponse: {
@@ -17440,6 +17580,160 @@ export interface operations {
             };
         };
     };
+    form: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BundleDayForfeitFormResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    forfeit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticketId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForfeitBundleDayRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     confirmRegularPrice: {
         parameters: {
             query?: never;
@@ -17908,7 +18202,7 @@ export interface operations {
             };
         };
     };
-    form: {
+    form_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -18064,7 +18358,7 @@ export interface operations {
             };
         };
     };
-    form_1: {
+    form_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -18218,7 +18512,7 @@ export interface operations {
             };
         };
     };
-    form_2: {
+    form_3: {
         parameters: {
             query?: never;
             header?: never;

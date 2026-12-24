@@ -20,6 +20,8 @@ const line = (changes: Partial<TicketLine> = {}): TicketLine => ({
   statusLabel: "유효",
   showsQr: true,
   sessions: [session],
+  forfeitedDays: [],
+  forfeitableDates: [],
   ...changes,
 });
 const card = (tickets: TicketLine[], changes: Partial<EventCard> = {}): EventCard => ({

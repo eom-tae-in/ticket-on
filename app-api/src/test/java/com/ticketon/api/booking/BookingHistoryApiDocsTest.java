@@ -53,7 +53,7 @@ class BookingHistoryApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".BookingLineResponse.required",
                         containsInAnyOrder("bookingId", "bookingNumber", "bookedAt", "tickets", "netPaidAmount")))
                 .andExpect(jsonPath(SCHEMAS + ".TicketLineResponse.required", containsInAnyOrder("ticketId", "label", "number", "price",
-                        "discountKind", "status", "statusLabel", "showsQr", "sessions")))
+                        "discountKind", "status", "statusLabel", "showsQr", "sessions", "forfeitedDays", "forfeitableDates")))
                 .andExpect(jsonPath(SCHEMAS + ".TicketSessionResponse.required", containsInAnyOrder("date", "forfeited", "cancelled", "entered")));
     }
 }
