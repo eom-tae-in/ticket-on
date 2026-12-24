@@ -1,7 +1,7 @@
 import { SummaryRow } from "@/shared/ui/SummaryRow";
 import { EventSection } from "./EventSection";
 import { cancellationPeriods } from "./cancellationPeriods";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 /** 취소하면 언제 얼마를 떼는지 */
 export function CancellationRules({ event }: { event: PublicEvent }) {

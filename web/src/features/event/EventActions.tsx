@@ -1,6 +1,6 @@
 import { Button, ButtonLink } from "@/shared/ui/Button";
-import { eventBookingHref } from "./eventPages";
-import type { PublicEvent } from "./loadEvent";
+import { eventBookingHref } from "@/shared/event/eventPages";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 import { ShareButton } from "./ShareButton";
 
 /** 화면 아래에 붙는 공유와 예매. 예매할 수 없으면 그 상태를 버튼 자리에 적는다 */

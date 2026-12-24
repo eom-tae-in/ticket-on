@@ -6,7 +6,7 @@ import { formatMonthDayWeekday } from "@/shared/lib/koreanTime";
 import { formatSessionTime } from "@/shared/lib/sessionTime";
 import { Button } from "@/shared/ui/Button";
 import { EventSection } from "./EventSection";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 type Session = PublicEvent["sessions"][number];
 

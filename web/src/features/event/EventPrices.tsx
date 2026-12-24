@@ -3,7 +3,7 @@ import { formatWon, formatWonRange } from "@/shared/lib/money";
 import { Badge } from "@/shared/ui/Badge";
 import { ZoneLegendItem } from "@/shared/ui/ZoneLegendItem";
 import { EventSection } from "./EventSection";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 const URGENCIES = {
   NONE: undefined,

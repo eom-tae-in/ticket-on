@@ -1,6 +1,6 @@
 import { formatLongDate, formatLongMonthDay, formatTime } from "@/shared/lib/koreanTime";
 import { Banner } from "@/shared/ui/Banner";
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 import { OpeningCountdown } from "./OpeningCountdown";
 
 /** 지금 바로 예매할 수 없는 까닭. 예매할 수 있으면 아무것도 보이지 않는다 */

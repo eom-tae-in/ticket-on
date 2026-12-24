@@ -9,7 +9,7 @@ import { EmptyState } from "@/shared/ui/EmptyState";
 import { EventCard } from "@/shared/ui/EventCard";
 import { EventFilterChips } from "./EventFilterChips";
 import { EVENT_TYPES, eventListHref, type EventListFilter } from "./eventListFilter";
-import { eventPageHref } from "./eventPages";
+import { eventPageHref } from "@/shared/event/eventPages";
 import { EventSortSheet } from "./EventSortSheet";
 import { PageLinks } from "./PageLinks";
 

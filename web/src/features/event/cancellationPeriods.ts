@@ -1,4 +1,4 @@
-import type { PublicEvent } from "./loadEvent";
+import type { PublicEvent } from "@/shared/event/loadEvent";
 
 type Tier = PublicEvent["cancellationFeeTiers"][number];
 
