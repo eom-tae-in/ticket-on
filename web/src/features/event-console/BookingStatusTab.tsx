@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { eventPartKey, type EventPath, type EventWizard } from "@/shared/event/organizerEventApi";
 import { EventConsoleFrame } from "@/shared/layout/EventConsoleFrame";
@@ -8,14 +9,18 @@ import { QueryView } from "@/shared/layout/QueryView";
 import { formatMonthDay, formatMonthDayWeekday, formatTime } from "@/shared/lib/koreanTime";
 import { formatNumber, formatWon, formatWonShort } from "@/shared/lib/money";
 import { issueInvitationsPage } from "@/shared/navigation/organizerPages";
+import { useIsOwner } from "@/shared/organizer/useIsOwner";
 import { Button, ButtonLink } from "@/shared/ui/Button";
+import { Menu, type MenuItem } from "@/shared/ui/Menu";
 import { ProgressBar } from "@/shared/ui/ProgressBar";
 import { StatCard } from "@/shared/ui/StatCard";
 import { AgeGroupCard } from "./AgeGroupCard";
 import { percentOf } from "./bookingStatusText";
+import { eventChangeItems } from "./changeMenus";
 import { DiscountUse } from "./DiscountUse";
 import { getBookingStatus, getEventSales, type BookingStatus } from "./eventConsoleApi";
 import { PauseSalesDialog } from "./PauseSalesDialog";
+import { PendingChangeBanners } from "./PendingChangeBanners";
 import { SalesHoldBanner } from "./SalesHoldBanner";
 import { SessionSalesList } from "./SessionSalesList";
 import { ZoneSalesSection } from "./ZoneSalesSection";
@@ -33,6 +38,13 @@ export function BookingStatusTab({ event }: { event: EventPath }) {
   });
   const sales = useQuery({ queryKey: eventPartKey(event, "sales"), queryFn: () => getEventSales(event), refetchInterval: REFRESH_MILLISECONDS });
   const [pausing, setPausing] = useState(false);
+  const isOwner = useIsOwner(event.organizerId);
+  const changes: MenuItem[] = sales.data
+    ? [
+        ...(sales.data.pausable ? [{ label: "판매 중단", description: "잠시 멈추고 다시 열 수 있습니다", onSelect: () => setPausing(true) }] : []),
+        ...eventChangeItems(event, sales.data.status, isOwner),
+      ]
+    : [];
 
   return (
     <EventConsoleFrame
@@ -41,10 +53,17 @@ export function BookingStatusTab({ event }: { event: EventPath }) {
       action={
         sales.data && (
           <>
-            {sales.data.pausable && (
-              <Button variant="secondary" size="medium" onClick={() => setPausing(true)}>
-                판매 중단
-              </Button>
+            {changes.length > 0 && (
+              <Menu
+                label="중단 · 변경 · 취소"
+                align="end"
+                items={changes}
+                trigger={(button) => (
+                  <Button {...button} variant="secondary" size="medium" trailingIcon={<ChevronDown aria-hidden className="size-icon-md" />}>
+                    중단 · 변경
+                  </Button>
+                )}
+              />
             )}
             {INVITABLE.includes(sales.data.status) && (
               <ButtonLink href={issueInvitationsPage(event.organizerId, event.eventId)} size="medium">
@@ -56,21 +75,22 @@ export function BookingStatusTab({ event }: { event: EventPath }) {
       }
     >
       <div className="flex flex-col gap-xl">
+        <PendingChangeBanners event={event} />
         {sales.data && <SalesHoldBanner event={event} sales={sales.data} />}
-        <QueryView query={status}>{(loaded) => <Status status={loaded} />}</QueryView>
+        <QueryView query={status}>{(loaded) => <Status event={event} status={loaded} />}</QueryView>
       </div>
       {pausing && <PauseSalesDialog event={event} onClose={() => setPausing(false)} />}
     </EventConsoleFrame>
   );
 }
 
-function Status({ status }: { status: BookingStatus }) {
+function Status({ event, status }: { event: EventPath; status: BookingStatus }) {
   return (
     <>
       <SalesStats status={status} />
       <div className="grid items-start gap-xl xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-3xl">
-          <SessionSalesList sessions={status.sessions} />
+          <SessionSalesList event={event} sessions={status.sessions} />
           <ZoneSalesSection status={status} />
           <DiscountUse earlyBirds={status.earlyBirds} coupons={status.coupons} />
         </div>

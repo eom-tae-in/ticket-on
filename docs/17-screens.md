@@ -153,6 +153,7 @@
 | 설정 (판매 중 수정 범위) | `…/settings` | 74:2795 |
 | 연기 신청 | `…/sessions/{회차}/postpone` | 95:4157 |
 | 장소 변경 신청 | `…/venue-change` | 95:4518 |
+| 장소 변경 신청 / 새 배치도 그리기 | `…/venue-change/seat-map/{초안}` | 3 좌석 배치도 에디터와 같은 배치도 (41:520) |
 | 회차 취소 | `…/sessions/{회차}/cancel` | 58:1767 |
 | 행사 취소 | `…/cancel` | 95:4979 |
 | 출연자 변경 알림 | `…/sessions/{회차}/performer-change` | 58:1937 |

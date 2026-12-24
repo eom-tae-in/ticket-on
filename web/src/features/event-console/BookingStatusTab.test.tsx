@@ -7,8 +7,10 @@ import { BookingStatusTab } from "./BookingStatusTab";
 import {
   getBookingStatus,
   getEventSales,
+  getPendingChanges,
   pauseSales,
   resumeSales,
+  withdrawChange,
   type BookingStatus,
   type EventSales,
   type SessionSales,
@@ -18,6 +20,8 @@ vi.mock("./eventConsoleApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./eventConsoleApi")>()),
   getBookingStatus: vi.fn(),
   getEventSales: vi.fn(),
+  getPendingChanges: vi.fn(),
+  withdrawChange: vi.fn(),
   pauseSales: vi.fn(),
   resumeSales: vi.fn(),
 }));
@@ -26,6 +30,8 @@ vi.mock("@/shared/event/organizerEventApi", async (importOriginal) => ({
   getEventWizard: vi.fn(),
   getSchedule: vi.fn(),
 }));
+
+vi.mock("@/shared/organizer/useIsOwner", () => ({ useIsOwner: () => true }));
 
 const EVENT = { organizerId: 12, eventId: 7 };
 const WIZARD = {
@@ -77,6 +83,7 @@ describe("예매 현황", () => {
     vi.mocked(getSchedule).mockResolvedValue({ dates: [] } as unknown as EventSchedule);
     vi.mocked(getBookingStatus).mockResolvedValue(STATUS);
     vi.mocked(getEventSales).mockResolvedValue(ON_SALE);
+    vi.mocked(getPendingChanges).mockResolvedValue([]);
   });
 
   it("판매와 초대권을 나눠 세고 회차와 구역마다 보인다", async () => {
@@ -108,11 +115,42 @@ describe("예매 현황", () => {
   it("사유를 적고 판매를 멈춘다", async () => {
     renderWithQuery(<BookingStatusTab event={EVENT} />);
 
-    await userEvent.click(await screen.findByRole("button", { name: "판매 중단" }));
+    await userEvent.click(await screen.findByRole("button", { name: "중단 · 변경" }));
+    await userEvent.click(screen.getByRole("button", { name: /^판매 중단/ }));
     await userEvent.type(screen.getByLabelText("사유 (선택)"), "음향 점검");
     await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "판매 중단" }));
 
     await waitFor(() => expect(pauseSales).toHaveBeenCalledWith(EVENT, "음향 점검"));
+  });
+
+  it("행사와 회차를 바꾸거나 취소하러 간다", async () => {
+    renderWithQuery(<BookingStatusTab event={EVENT} />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "중단 · 변경" }));
+    expect(screen.getByRole("link", { name: /^행사 취소/ })).toHaveAttribute("href", "/organizer/12/events/7/cancel");
+    const [, ended] = within(screen.getByRole("table", { name: "회차별 판매" })).getAllByRole("row");
+    await userEvent.click(within(ended).getByRole("button", { name: "3/10 (화) 19:30 회차 메뉴" }));
+    expect(within(ended).getByRole("link", { name: "공연 지연 처리" })).toHaveAttribute("href", "/organizer/12/events/7/sessions/30/delay");
+  });
+
+  it("승인을 기다리는 연기를 보이고 거둘 수 있다", async () => {
+    vi.mocked(getPendingChanges).mockResolvedValue([
+      {
+        requestId: 5,
+        kind: "POSTPONEMENT",
+        sessions: [{ sessionId: 31, before: { date: "2026-03-21", startTime: "14:00" }, after: { date: "2026-03-28", startTime: "14:00" } }],
+        newFloorPlan: false,
+        reason: "설비 고장",
+        requestedAt: "2026-03-11T10:00:00+09:00",
+      },
+    ]);
+    renderWithQuery(<BookingStatusTab event={EVENT} />);
+
+    expect(await screen.findByText(/3\/21 \(토\) 14:00 → 3\/28 \(토\) 14:00\. 승인되면/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "신청 취소" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "신청 취소" }));
+
+    expect(withdrawChange).toHaveBeenCalledWith(EVENT, 5);
   });
 
   it("멈춘 판매는 까닭과 함께 다시 열 수 있다", async () => {
@@ -126,7 +164,7 @@ describe("예매 현황", () => {
     renderWithQuery(<BookingStatusTab event={EVENT} />);
 
     expect(await screen.findByText("음향 점검 · 3월 12일 14:20부터")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "판매 중단" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^판매 중단/ })).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "판매 재개" }));
     expect(resumeSales).toHaveBeenCalledWith(EVENT);
   });
