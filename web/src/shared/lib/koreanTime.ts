@@ -80,3 +80,14 @@ export function formatPeriod(firstDate: string, lastDate: string, today: string 
 export function formatRecentTime(text: string, today: string = koreanToday()): string {
   return text.startsWith(today) ? formatTime(text) : `${formatMonthDay(text)} ${formatTime(text)}`;
 }
+
+/** 3.10 (화) */
+export function formatDotDateWeekday(text: string): string {
+  return `${formatDotDate(text)} (${weekdayOf(text)})`;
+}
+
+/** 3월 22일 */
+export function formatLongDate(text: string): string {
+  const { month, day } = partsOf(text);
+  return `${month}월 ${day}일`;
+}
