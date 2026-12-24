@@ -99,6 +99,9 @@ public final class QuantityPolicy {
     /** 행사 제목 최대 길이(글자 수). */
     public static final int EVENT_TITLE_MAXIMUM_LENGTH = 100;
 
+    /** 출연자 변경 알림에 적는 내용의 최대 길이(글자 수). docs/99 C, 확인 필요(#135) */
+    public static final int PERFORMER_CHANGE_DESCRIPTION_MAXIMUM_LENGTH = 100;
+
     /** 회차 출연 최대 길이(글자 수). */
     public static final int SESSION_PERFORMERS_MAXIMUM_LENGTH = 100;
 

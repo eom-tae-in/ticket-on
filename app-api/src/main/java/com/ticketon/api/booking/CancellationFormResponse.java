@@ -60,6 +60,7 @@ public record CancellationFormResponse(
      * @param sessions       가리키는 회차
      * @param tickets        취소할 수 있는 티켓의 환불
      * @param refusalMessage 취소할 수 없는 까닭
+     * @param performerChanges 산 뒤 알린 출연자 변경
      */
     @Schema(description = "취소할 것 — 좌석 하나, 또는 같은 구역의 수량 티켓 전부")
     public record CancellationChoiceResponse(
@@ -80,7 +81,10 @@ public record CancellationFormResponse(
             List<TicketRefundResponse> tickets,
 
             @Schema(description = "취소할 수 없는 까닭. 취소할 수 있으면 없다", example = "취소할 수 있는 기간이 지났습니다.", nullable = true)
-            String refusalMessage) {
+            String refusalMessage,
+            @ArraySchema(arraySchema = @Schema(description = "이 표를 산 뒤 알린 출연자 변경 — 있으면 공제가 없고 10%를 배상한다. 없으면 비어 있다",
+                    requiredMode = REQUIRED))
+            List<String> performerChanges) {
     }
 
     /**
@@ -147,6 +151,7 @@ public record CancellationFormResponse(
     private static CancellationChoiceResponse choiceOf(CancellationFormResult.Choice choice) {
         return new CancellationChoiceResponse(choice.ticketId(), choice.label(), choice.byQuantity(),
                 choice.sessions().stream().map(TicketSessionResponse::from).toList(),
-                choice.tickets().stream().map(TicketRefundResponse::from).toList(), choice.refusalMessage());
+                choice.tickets().stream().map(TicketRefundResponse::from).toList(), choice.refusalMessage(),
+                choice.performerChanges());
     }
 }

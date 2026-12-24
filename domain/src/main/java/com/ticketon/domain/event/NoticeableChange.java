@@ -34,9 +34,9 @@ public record NoticeableChange(ChangeNoticeTarget target, String before, String 
         return new NoticeableChange(ChangeNoticeTarget.BLOCK_NAME, before.value(), after.value());
     }
 
-    /** 알렸는지를 변경 이력에 남기는 칸인지. */
+    /** 알렸는지를 변경 이력에 남기는 칸인지. 회차 출연은 출연자 변경 알림으로 바꾼 것만 알린 것이다(docs/04 "출연자 변경"). */
     public static boolean recordsNotice(EventChangeHistoryTarget target) {
-        return targetOf(target).isPresent();
+        return target == EventChangeHistoryTarget.SESSION_PERFORMERS || targetOf(target).isPresent();
     }
 
     /** 이 변경들을 저장하려면 알릴지 골라야 하는지 — 큰 변경이 하나라도 있으면 그렇다. */

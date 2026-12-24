@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.BookingSettings;
 import com.ticketon.domain.event.EventSchedule;
+import com.ticketon.domain.event.PerformerChange;
 import com.ticketon.domain.event.SessionStatus;
 import com.ticketon.domain.payment.PaymentHistoryCause;
 import com.ticketon.domain.pricing.Money;
@@ -109,6 +110,18 @@ class OrganizerCancellationTest {
         assertThat(ForceMajeureExplanation.fromInput("   ")).isEmpty();
         assertThat(ForceMajeureExplanation.isAcceptable("가".repeat(200))).isTrue();
         assertThat(ForceMajeureExplanation.isAcceptable("가".repeat(201))).isFalse();
+    }
+
+    @Test
+    @DisplayName("출연자 변경은 회차형은 시작 전까지, 종일형은 그날 운영이 끝날 때까지 알린다")
+    void performerChangeDeadline() {
+        PerformerChangeDeadline evening = PerformerChangeDeadline.of(play(1), 1);
+        assertThat(evening.closesAt()).isEqualTo(korean(2026, 5, 1, 19, 30));
+        assertRefused(() -> evening.requireOpen(korean(2026, 5, 1, 19, 30)), EventChangeErrorCode.PERFORMER_CHANGE_CLOSED);
+        assertThat(PerformerChangeDeadline.of(festival(), MAY_3).closesAt()).isEqualTo(korean(2026, 5, 3, 22, 0));
+        assertThat(PerformerChange.isAcceptableDescription("주연 김배우 → 이배우")).isTrue();
+        assertThat(PerformerChange.isAcceptableDescription("첫 줄\n둘째 줄")).isFalse();
+        assertThat(PerformerChange.isAcceptableDescription("가".repeat(101))).isFalse();
     }
 
     private static OrganizerCancellation typhoon(List<HeldCompensation> held) {

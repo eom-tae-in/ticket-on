@@ -16,7 +16,8 @@ public record CancelTicketsResult(List<CancelledBooking> bookings) {
      * @param bookingNumber 보이는 예매번호
      * @param ticketCount   취소한 매수
      * @param refundAmount  환불액(원)
+     * @param compensation  배상액(원) — 출연자가 바뀐 표만 있다
      */
-    public record CancelledBooking(long bookingId, String bookingNumber, int ticketCount, long refundAmount) {
+    public record CancelledBooking(long bookingId, String bookingNumber, int ticketCount, long refundAmount, long compensation) {
     }
 }
