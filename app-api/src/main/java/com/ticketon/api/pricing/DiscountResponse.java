@@ -19,7 +19,7 @@ public record DiscountResponse(
         @Schema(description = "정액이면 원, 정률이면 퍼센트", example = "30", requiredMode = REQUIRED)
         long value) {
 
-    static DiscountResponse from(DiscountResult result) {
+    public static DiscountResponse from(DiscountResult result) {
         return new DiscountResponse(DiscountMethodCode.from(result.method()), result.value());
     }
 }

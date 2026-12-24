@@ -20,7 +20,7 @@ public enum EarlyBirdStatusCode {
     /** 기간 종료. 다시 열리지 않는다. */
     ENDED;
 
-    static EarlyBirdStatusCode from(EarlyBirdStatus status) {
+    public static EarlyBirdStatusCode from(EarlyBirdStatus status) {
         return switch (status) {
             case NOT_STARTED -> NOT_STARTED;
             case OPEN -> OPEN;

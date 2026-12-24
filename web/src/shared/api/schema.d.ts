@@ -2736,6 +2736,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/events/{eventId}/booking-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 예매 현황 보기
+         * @description 결제 대기 건과 취소된 티켓은 세지 않고, 초대권은 판매와 따로 센다. 묶음권 한 장은 묶은 회차마다 한 자리다. 연령대는 예매자가 30명 이상일 때만 비율로 준다(행사 전체와 회차마다 따로 본다). 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 지운 행사 · 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
+         */
+        get: operations["get_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/business-details": {
         parameters: {
             query?: never;
@@ -3027,7 +3047,7 @@ export interface paths {
          * 고른 좌석 · 매수와 남은 시간
          * @description 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND. 시간이 끝났으면 409 SEAT_HOLD_EXPIRED("시간이 초과되어 좌석이 해제되었습니다" — 좌석 선택부터 다시), 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED.
          */
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3227,7 +3247,7 @@ export interface paths {
          * 처리 화면
          * @description 처리 목록의 QR_REISSUE 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 QR_REISSUE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_13"];
+        get: operations["get_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -7534,6 +7554,257 @@ export interface components {
             loginId?: string;
             /** @description 오늘 회차가 있는지 — 재발급하기 전에 경고한다 */
             sessionToday: boolean;
+        };
+        /** @description 예매자 연령대. 예매한 분이 직접 입력한 생년월일 기준이고, 함께 온 일행과 초대권은 들지 않는다. 연령대마다의 인원수는 주지 않는다 */
+        BookerAgeGroupsResponse: {
+            /**
+             * Format: int32
+             * @description 예매자 수. 여러 장을 사도 한 명이다
+             * @example 214
+             */
+            bookerCount: number;
+            /**
+             * Format: int32
+             * @description 10대(%)
+             * @example 4
+             */
+            teensPercent: number;
+            /**
+             * Format: int32
+             * @description 20대(%)
+             * @example 38
+             */
+            twentiesPercent: number;
+            /**
+             * Format: int32
+             * @description 30대(%)
+             * @example 31
+             */
+            thirtiesPercent: number;
+            /**
+             * Format: int32
+             * @description 40대(%)
+             * @example 18
+             */
+            fortiesPercent: number;
+            /**
+             * Format: int32
+             * @description 50대 이상(%)
+             * @example 9
+             */
+            fiftiesAndOverPercent: number;
+        };
+        /** @description 예매 현황 */
+        BookingStatusResponse: {
+            /** @description 행사 전체의 자리. 취소된 회차는 뺀다 */
+            seats: components["schemas"]["SalesSeatsResponse"];
+            /**
+             * Format: int32
+             * @description 오늘(한국 날짜) 팔린 자리. 그 뒤 취소한 자리는 뺀다
+             * @example 14
+             */
+            soldTodayCount: number;
+            /**
+             * Format: int64
+             * @description 순매출(원) — 판매에서 환불을 뺀 값
+             * @example 26560000
+             */
+            netSalesWon: number;
+            /**
+             * Format: int64
+             * @description 환불액(원)
+             * @example 1240000
+             */
+            refundedWon: number;
+            /** @description 행사 전체의 구역별 자리 */
+            zones: components["schemas"]["ZoneSalesResponse"][];
+            /** @description 회차. 시작하는 차례이고 취소된 회차도 있다 */
+            sessions: components["schemas"]["SessionSalesResponse"][];
+            /** @description 조기예매. 만든 차례 */
+            earlyBirds: components["schemas"]["EarlyBirdUseResponse"][];
+            /** @description 쿠폰. 만든 차례 */
+            coupons: components["schemas"]["CouponUseResponse"][];
+            /** @description 행사 전체의 예매자 연령대. 예매자가 30명 미만이면 없다 */
+            ageGroups?: components["schemas"]["BookerAgeGroupsResponse"];
+            /**
+             * Format: date-time
+             * @description 몇 시 기준인지
+             */
+            countedAt: string;
+        };
+        /** @description 쿠폰 하나의 사용 현황 */
+        CouponUseResponse: {
+            /**
+             * Format: int64
+             * @description 쿠폰 id
+             * @example 5
+             */
+            couponId: number;
+            /**
+             * @description 코드
+             * @example SPRING10
+             */
+            code: string;
+            /** @description 할인 */
+            discount: components["schemas"]["DiscountResponse"];
+            /**
+             * Format: int32
+             * @description 전체 사용 가능 횟수
+             * @example 100
+             */
+            usageLimit: number;
+            /**
+             * Format: int32
+             * @description 쓴 예매 건 수
+             * @example 12
+             */
+            usedCount: number;
+        };
+        /** @description 조기예매 하나의 소진 현황 */
+        EarlyBirdUseResponse: {
+            /**
+             * Format: int64
+             * @description 조기예매 id
+             * @example 3
+             */
+            earlyBirdId: number;
+            /** @description 할인 */
+            discount: components["schemas"]["DiscountResponse"];
+            /**
+             * Format: date-time
+             * @description 시작
+             */
+            startsAt: string;
+            /**
+             * Format: date-time
+             * @description 끝
+             */
+            endsAt: string;
+            /**
+             * @description 지금 상태
+             * @enum {string}
+             */
+            status: "NOT_STARTED" | "OPEN" | "SOLD_OUT" | "ENDED";
+            /**
+             * Format: int32
+             * @description 수량. 기간만 있는 조기예매면 없다
+             * @example 50
+             */
+            quantity?: number;
+            /**
+             * Format: int32
+             * @description 쓰인 수. 취소해도 줄지 않는다
+             * @example 32
+             */
+            claimedCount: number;
+        };
+        /** @description 자리 수. 묶음권 한 장은 묶은 회차마다 한 자리다 */
+        SalesSeatsResponse: {
+            /**
+             * Format: int32
+             * @description 팔린 자리. 결제 대기와 취소는 없다
+             * @example 81
+             */
+            soldCount: number;
+            /**
+             * Format: int32
+             * @description 판매 가능한 자리. 관계자석과 판매 제외석을 뺀다
+             * @example 94
+             */
+            sellableCount: number;
+            /**
+             * Format: int32
+             * @description 지금 살 수 있는 자리. 선점 중인 자리도 뺀다
+             * @example 13
+             */
+            remainingCount: number;
+            /**
+             * Format: int32
+             * @description 초대권
+             * @example 4
+             */
+            invitedCount: number;
+            /**
+             * Format: int32
+             * @description 관객에게 팔지 않는 자리. 초대한 자리도 든다
+             * @example 6
+             */
+            withheldCount: number;
+        };
+        /** @description 회차 하나의 예매 현황 */
+        SessionSalesResponse: {
+            /**
+             * Format: int64
+             * @description 회차 id
+             * @example 31
+             */
+            sessionId: number;
+            /**
+             * Format: date
+             * @description 날짜
+             * @example 2026-08-29
+             */
+            date: string;
+            /**
+             * @description 시작 시각. 종일형이면 없다
+             * @example 19:00
+             */
+            startTime?: string;
+            /**
+             * Format: int32
+             * @description 행사의 며칠째인지
+             * @example 2
+             */
+            dayNumber: number;
+            /**
+             * @description 출연. 적지 않았으면 없다
+             * @example 주연: 김배우
+             */
+            performers?: string;
+            /**
+             * @description 회차 상태
+             * @enum {string}
+             */
+            state: "CANCELLED" | "ENDED" | "SALES_CLOSED" | "BEFORE_OPEN" | "SOLD_OUT" | "PAUSED" | "ON_SALE";
+            /** @description 자리 수. 취소된 회차는 모두 0 */
+            seats: components["schemas"]["SalesSeatsResponse"];
+            /** @description 구역별 자리. 취소된 회차는 비어 있다 */
+            zones: components["schemas"]["ZoneSalesResponse"][];
+            /**
+             * Format: int32
+             * @description 입장한 티켓. 초대권도 센다
+             * @example 84
+             */
+            enteredCount: number;
+            /**
+             * Format: int32
+             * @description 들어올 수 있던 티켓. 초대권도 센다. 아직 검표를 열지 않은 회차는 0
+             * @example 87
+             */
+            ticketsToEnterCount: number;
+            /** @description 이 회차 예매자의 연령대. 예매자가 30명 미만이면 없다 */
+            ageGroups?: components["schemas"]["BookerAgeGroupsResponse"];
+        };
+        /** @description 구역 하나의 자리 */
+        ZoneSalesResponse: {
+            /**
+             * Format: int64
+             * @description 구역 id
+             * @example 11
+             */
+            zoneId: number;
+            /**
+             * @description 구역 이름
+             * @example R석
+             */
+            name: string;
+            /**
+             * @description 구역 색
+             * @example #3b82f6
+             */
+            color: string;
+            /** @description 자리 수 */
+            seats: components["schemas"]["SalesSeatsResponse"];
         };
         /** @description 정산 계좌 — 계좌번호는 마지막 숫자 네 개만 보이고 나머지 숫자는 *로 가렸다 */
         MaskedSettlementAccount: {
@@ -21500,6 +21771,84 @@ export interface operations {
             };
         };
     };
+    get_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingStatusResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     businessDetails: {
         parameters: {
             query?: never;
@@ -22541,7 +22890,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -23297,7 +23646,7 @@ export interface operations {
             };
         };
     };
-    get_13: {
+    get_14: {
         parameters: {
             query?: never;
             header?: never;
