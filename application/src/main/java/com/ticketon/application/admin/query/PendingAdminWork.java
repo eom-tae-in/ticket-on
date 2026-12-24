@@ -1,6 +1,8 @@
 package com.ticketon.application.admin.query;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -14,12 +16,20 @@ import java.util.Objects;
  *                   닉네임, 소유자 이전 신청이면 "주최자명 · 신청한 사람" 닉네임, 주최자명 변경이면 "바꾸기 전 이름 → 바꾼 이름", 정산 계좌 ·
  *                   사업자 정보 변경 확인이면 "주최자명 · 정산 계좌 변경"처럼 주최자명과 종류 — 값은 싣지 않는다)
  * @param receivedAt 접수 일시
+ * @param viewingDates 처리하지 않으면 지나갈 관람일 — QR 재발행만 갖는다
  */
-public record PendingAdminWork(AdminWorkKind kind, long targetId, String title, Instant receivedAt) {
+public record PendingAdminWork(AdminWorkKind kind, long targetId, String title, Instant receivedAt,
+        List<LocalDate> viewingDates) {
 
     public PendingAdminWork {
         Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(receivedAt, "receivedAt");
+        viewingDates = List.copyOf(viewingDates);
+    }
+
+    /** 관람일과 상관없는 요청. */
+    public PendingAdminWork(AdminWorkKind kind, long targetId, String title, Instant receivedAt) {
+        this(kind, targetId, title, receivedAt, List.of());
     }
 }

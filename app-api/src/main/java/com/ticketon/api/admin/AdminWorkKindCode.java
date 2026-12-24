@@ -23,7 +23,10 @@ public enum AdminWorkKindCode {
     ORGANIZER_NAME_CHANGE(AdminWorkKind.ORGANIZER_NAME_CHANGE),
 
     /** 정산 계좌 · 사업자 정보 변경 확인 — 대상 id는 변경 요청 id다. 확인 화면에서 승인 · 반려하면 목록에서 빠진다. */
-    ORGANIZER_CHANGE_REQUEST(AdminWorkKind.ORGANIZER_CHANGE_REQUEST);
+    ORGANIZER_CHANGE_REQUEST(AdminWorkKind.ORGANIZER_CHANGE_REQUEST),
+
+    /** QR 재발행 — 대상 id는 신청 id다. 처리 화면에서 재발행 · 반려하면 목록에서 빠진다. */
+    QR_REISSUE(AdminWorkKind.QR_REISSUE);
 
     private final AdminWorkKind kind;
 

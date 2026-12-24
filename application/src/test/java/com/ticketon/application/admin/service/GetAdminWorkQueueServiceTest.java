@@ -1,6 +1,7 @@
 package com.ticketon.application.admin.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.ticketon.application.admin.port.in.AdminWorkQueueResult;
 import com.ticketon.application.admin.query.AdminWorkKind;
@@ -12,6 +13,7 @@ import com.ticketon.common.MutableClock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -106,6 +108,19 @@ class GetAdminWorkQueueServiceTest {
 
         assertThat(service.getWorkQueue().items()).containsExactly(new AdminWorkQueueResult.Item(
                 AdminWorkKind.ORGANIZER_CHANGE_REQUEST, 8, "늦여름 · 정산 계좌 변경", requestedAt, null, false));
+    }
+
+    @Test
+    @DisplayName("QR 재발행은 다음 관람일이 기한이고, 관람일까지 3일 남았을 때부터 강조한다")
+    void qrReissueHighlightedBeforeViewingDate() {
+        Instant requestedAt = KoreanTime.toInstant(LocalDateTime.of(2026, 10, 1, 10, 0));
+        LocalDate today = KoreanTime.toDate(clock.instant());
+        queryPort.add(new PendingAdminWork(AdminWorkKind.QR_REISSUE, 1, "여름의 끝 · 예매 ...0091", requestedAt,
+                List.of(today.minusDays(1), today.plusDays(3))));
+        queryPort.add(new PendingAdminWork(AdminWorkKind.QR_REISSUE, 2, "여름의 끝 · 예매 ...0092", requestedAt, List.of(today.plusDays(4))));
+
+        assertThat(service.getWorkQueue().items()).extracting(AdminWorkQueueResult.Item::dueDate, AdminWorkQueueResult.Item::highlighted)
+                .containsExactly(tuple(today.plusDays(3), true), tuple(today.plusDays(4), false));
     }
 
     private static PendingAdminWork application(long applicationId, String name, LocalDateTime submittedAtKorea) {

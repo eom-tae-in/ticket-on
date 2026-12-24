@@ -1,26 +1,39 @@
 package com.ticketon.persistence.admin;
 
+import static com.ticketon.persistence.jooq.Tables.BOOKING;
+import static com.ticketon.persistence.jooq.Tables.EVENT;
+import static com.ticketon.persistence.jooq.Tables.EVENT_DATE;
+import static com.ticketon.persistence.jooq.Tables.EVENT_SESSION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CLAIM;
+import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST;
+import static com.ticketon.persistence.jooq.Tables.QR_REISSUE_REQUEST_TICKET;
 import static com.ticketon.persistence.jooq.Tables.STAFF_ACCOUNT;
+import static com.ticketon.persistence.jooq.Tables.TICKET;
+import static com.ticketon.persistence.jooq.Tables.TICKET_SESSION;
+import static org.jooq.impl.DSL.multiset;
+import static org.jooq.impl.DSL.selectDistinct;
 
 import com.ticketon.application.admin.port.out.AdminWorkQueueQueryPort;
 import com.ticketon.application.admin.query.AdminWorkKind;
 import com.ticketon.application.admin.query.PendingAdminWork;
+import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
 import com.ticketon.domain.organizer.OwnershipChangeMethod;
 import com.ticketon.domain.organizer.OwnershipClaimStatus;
+import com.ticketon.domain.ticket.QrReissueStatus;
 import com.ticketon.persistence.jooq.tables.StaffAccount;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 import org.jooq.DSLContext;
+import org.jooq.Record1;
 import org.springframework.stereotype.Component;
 
 /**
@@ -37,6 +50,8 @@ import org.springframework.stereotype.Component;
  *       건의 두 이름을 그대로 적는다 — 그 뒤 또 바꿨어도 줄마다 무엇을 무엇으로 바꿨는지 읽힌다. 접수 일시는 바꾼 일시다.</li>
  *   <li>정산 계좌 · 사업자 정보 변경 확인 — 변경 요청 표(organizer_change_request — V18)의 확인 중인 줄. 제목은 "주최자명 · 정산 계좌 변경"
  *       (또는 "주최자명 · 사업자 정보 변경")이고 새 값(계좌번호 · 사업자등록번호 등)은 읽지 않는다. 접수 일시는 요청 일시다.</li>
+ *   <li>QR 재발행 — QR 재발행 신청 표(qr_reissue_request — V46)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0091"이고 취소되지 않은 티켓의
+ *       관람일을 함께 읽는다. 접수 일시는 신청 일시다.</li>
  * </ul>
  * 다른 종류는 그 기능의 이슈가 원천 조회를 하나씩 더해 {@link #pendingWork}에 잇는다.
  */
@@ -57,7 +72,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     @Override
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
-                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests())
+                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues())
                 .flatMap(List::stream)
                 .sorted(RECEIVED_ORDER)
                 .toList();
@@ -99,6 +114,26 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.ORGANIZER_CHANGE_REQUEST, row.value1(),
                         row.value2() + " · " + OrganizerChangeRequestKind.valueOf(row.value3()).label() + " 변경",
                         row.value4().toInstant()));
+    }
+
+    private List<PendingAdminWork> pendingQrReissues() {
+        return dsl.select(QR_REISSUE_REQUEST.ID, EVENT.TITLE, BOOKING.BOOKING_NUMBER, QR_REISSUE_REQUEST.REQUESTED_AT,
+                        multiset(selectDistinct(EVENT_DATE.CALENDAR_DATE)
+                                .from(QR_REISSUE_REQUEST_TICKET)
+                                .join(TICKET).on(TICKET.ID.eq(QR_REISSUE_REQUEST_TICKET.TICKET_ID))
+                                .join(TICKET_SESSION).on(TICKET_SESSION.TICKET_ID.eq(TICKET.ID))
+                                .join(EVENT_SESSION).on(EVENT_SESSION.ID.eq(TICKET_SESSION.SESSION_ID))
+                                .join(EVENT_DATE).on(EVENT_DATE.ID.eq(EVENT_SESSION.DATE_ID))
+                                .where(QR_REISSUE_REQUEST_TICKET.REQUEST_ID.eq(QR_REISSUE_REQUEST.ID))
+                                .and(TICKET.CANCELLED_AT.isNull())
+                                .and(TICKET_SESSION.FORFEITED_AT.isNull()))
+                                .convertFrom(dates -> dates.map(Record1::value1)))
+                .from(QR_REISSUE_REQUEST)
+                .join(EVENT).on(EVENT.ID.eq(QR_REISSUE_REQUEST.EVENT_ID))
+                .join(BOOKING).on(BOOKING.ID.eq(QR_REISSUE_REQUEST.BOOKING_ID))
+                .where(QR_REISSUE_REQUEST.STATUS.eq(QrReissueStatus.REQUESTED.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.QR_REISSUE, row.value1(),
+                        row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
     }
 
     private List<PendingAdminWork> unconfirmedOwnershipChanges() {

@@ -7,6 +7,7 @@ import com.ticketon.application.admin.query.PendingAdminWork;
 import com.ticketon.common.BusinessDayCalculator;
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.organizer.OrganizerReviewDeadline;
+import com.ticketon.domain.ticket.QrReissueDeadline;
 import java.time.Clock;
 import java.time.LocalDate;
 import org.springframework.stereotype.Service;
@@ -54,6 +55,9 @@ public class GetAdminWorkQueueService implements GetAdminWorkQueueUseCase {
             }
             case OWNERSHIP_CHANGE, OWNERSHIP_CLAIM, ORGANIZER_NAME_CHANGE, ORGANIZER_CHANGE_REQUEST ->
                     item(work, null, false);
+            case QR_REISSUE -> QrReissueDeadline.of(work.viewingDates(), today)
+                    .map(deadline -> item(work, deadline.dueDate(), deadline.isApproaching(today)))
+                    .orElseGet(() -> item(work, null, false));
         };
     }
 

@@ -62,12 +62,12 @@ public record AdminWorkQueueResponse(
                     requiredMode = REQUIRED)
             OffsetDateTime receivedAt,
 
-            @Schema(description = "처리 기한 — 한국 날짜. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)이고, 기한이 없는 종류면 null",
+            @Schema(description = "처리 기한 — 한국 날짜. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일), QR 재발행이면 다음 관람일이고, 기한이 없는 종류면 null",
                     example = "2026-10-20", requiredMode = NOT_REQUIRED, nullable = true)
             LocalDate dueDate,
 
             @Schema(description = "강조할지 — 기한이 다가왔다. 주최자 신청이면 심사 목표일(제출일부터 영업일 3일)까지 남은 영업일이 "
-                    + "1일 이하이거나 지났다. 소유자 변경 · 소유자 이전 신청 · 주최자명 변경 · 정산 계좌 · 사업자 정보 변경 확인은 기한이 "
+                    + "1일 이하이거나 지났다. QR 재발행이면 다음 관람일까지 3일 이하다. 소유자 변경 · 소유자 이전 신청 · 주최자명 변경 · 정산 계좌 · 사업자 정보 변경 확인은 기한이 "
                     + "없어 강조하지 않는다",
                     requiredMode = REQUIRED)
             boolean highlighted) {
