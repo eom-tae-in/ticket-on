@@ -22,7 +22,6 @@ import com.ticketon.domain.pricing.EarlyBird;
 import com.ticketon.domain.pricing.EarlyBirdShare;
 import com.ticketon.domain.pricing.EarlyBirds;
 import com.ticketon.domain.pricing.Money;
-import com.ticketon.domain.ticket.Ticket;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -45,15 +44,20 @@ class SeatHoldWriter {
     private final AudienceAccountRepository audienceAccountRepository;
     private final EarlyBirdRepository earlyBirdRepository;
     private final HeldStock heldStock;
+    private final OwnTicketReader ownTicketReader;
+    private final UnsettledBookings unsettledBookings;
     private final Clock clock;
 
     SeatHoldWriter(EventRepository eventRepository, SeatHoldRepository seatHoldRepository, AudienceAccountRepository audienceAccountRepository,
-            EarlyBirdRepository earlyBirdRepository, HeldStock heldStock, Clock clock) {
+            EarlyBirdRepository earlyBirdRepository, HeldStock heldStock, OwnTicketReader ownTicketReader,
+            UnsettledBookings unsettledBookings, Clock clock) {
         this.eventRepository = eventRepository;
         this.seatHoldRepository = seatHoldRepository;
         this.audienceAccountRepository = audienceAccountRepository;
         this.earlyBirdRepository = earlyBirdRepository;
         this.heldStock = heldStock;
+        this.ownTicketReader = ownTicketReader;
+        this.unsettledBookings = unsettledBookings;
         this.clock = clock;
     }
 
@@ -76,11 +80,21 @@ class SeatHoldWriter {
             if (existing.isFor(selection) && !existing.timer().isExpiredAt(now)) {
                 return existing;
             }
-            List<HeldTicket> released = existing.isDueToExpireAt(now) ? existing.expire(now) : existing.replace();
-            heldStock.release(existing, released);
+            heldStock.release(existing, endForNewChoice(existing, now));
             seatHoldRepository.update(existing);
         }
         return seatHoldRepository.add(SeatHold.start(sale.eventId(), audienceAccountId, selection, now));
+    }
+
+    /** 앞의 선점을 끝낸다 — 결제창을 열어 둔 채 시간이 끝난 것도 정리 작업을 기다리지 않는다. 결제가 진행 중이면 던진다. */
+    private List<HeldTicket> endForNewChoice(SeatHold existing, Instant now) {
+        if (existing.isDueToExpireAt(now)) {
+            return existing.expire(now);
+        }
+        if (existing.isPaymentOverdueAt(now) && unsettledBookings.abandon(existing, now)) {
+            return existing.expireUnpaid(now);
+        }
+        return existing.replace();
     }
 
     /** 좌석 하나를 잡는다. 이미 이 선점이 잡은 좌석이면 그대로 둔다. */
@@ -180,13 +194,9 @@ class SeatHoldWriter {
         judge(sale, audience).atTicketChoice(selection, ticketCount, now).requireEligible();
     }
 
-    private static BookingEligibilityJudge judge(EventForSale sale, AudienceAccount audience) {
-        return BookingEligibilityJudge.forNewBooking(sale.event(), sale.schedule(), audience, heldTickets(), BookingAccess.EVENT_PAGE);
-    }
-
-    /** 그 관객이 이 행사에서 이미 가진 예매 티켓 — 예매 건이 생기는 #73에서 예매 건으로 찾는다. 그 전에는 관객이 가진 티켓이 있을 수 없다. */
-    private static List<Ticket> heldTickets() {
-        return List.of();
+    private BookingEligibilityJudge judge(EventForSale sale, AudienceAccount audience) {
+        return BookingEligibilityJudge.forNewBooking(sale.event(), sale.schedule(), audience,
+                ownTicketReader.ticketsIn(sale.eventId(), audience.id().orElseThrow()), BookingAccess.EVENT_PAGE);
     }
 
     /** 관객이 고를 수 있는 좌석의 구역 — 꺼진 좌석과 구역에 배정하지 않은 좌석은 팔지 않는다. */
