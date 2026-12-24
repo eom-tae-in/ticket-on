@@ -85,14 +85,14 @@ class LoginAttemptPersistenceAdapterTest {
     @DisplayName("로그인에 성공하면 그 주소의 기록만, 비밀번호를 재설정하면 그 계정의 모든 주소의 기록을 지운다")
     void deletesByAddressOrAccount() {
         LoginAttemptKey venueWifi = key("seoyun@example.com", "198.51.100.20");
-        LoginAttemptKey staff = new LoginAttemptKey(AccountKind.STAFF, SEOYUN.email(), SEOYUN.clientAddress());
+        LoginAttemptKey staff = new LoginAttemptKey(AccountKind.STAFF, SEOYUN.loginId(), SEOYUN.clientAddress());
         List.of(SEOYUN, venueWifi, staff).forEach(key -> adapter.save(adapter.lock(key, NOW).attempt(NOW)));
 
         adapter.delete(SEOYUN);
         assertThat(adapter.lock(SEOYUN, NOW).failureCount()).isZero();
         assertThat(adapter.lock(venueWifi, NOW).failureCount()).isEqualTo(1);
 
-        adapter.deleteAllOf(AccountKind.AUDIENCE, EmailAddress.of("Seoyun@example.com"));
+        adapter.deleteAllOf(AccountKind.AUDIENCE, "Seoyun@example.com");
         assertThat(adapter.lock(venueWifi, NOW).failureCount()).isZero();
         assertThat(adapter.lock(staff, NOW).failureCount()).isEqualTo(1);
     }

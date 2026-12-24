@@ -1,4 +1,4 @@
--- V38 초대권 (#85, #86) — 도메인 Invitation. 받는 사람 하나에 한 줄이고, 티켓은 ticket 표에 있다(parent_kind = 'INVITATION').
+-- V39 초대권 (#85, #86) — 도메인 Invitation. 받는 사람 하나에 한 줄이고, 티켓은 ticket 표에 있다(parent_kind = 'INVITATION').
 -- 회차 · 구역 · 좌석은 티켓이 갖고, 회수됐는지도 티켓의 취소로 안다(docs/09, docs/14 "티켓의 부모").
 CREATE TABLE invitation (
     id                BIGINT       GENERATED ALWAYS AS IDENTITY,

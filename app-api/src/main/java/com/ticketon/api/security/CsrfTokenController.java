@@ -38,10 +38,17 @@ public class CsrfTokenController {
         return responseOf(csrfToken);
     }
 
-    @Operation(summary = "검표 영역 CSRF 토큰", description = DESCRIPTION
-            + " 운영진이 주최 로그인으로 검표 화면을 열었으면 주최 영역의 토큰을 쓴다.")
+    @Operation(summary = "검표 로그인 CSRF 토큰", description = DESCRIPTION
+            + " 검표 로그인 · 로그아웃(/api/auth/checkin)에 쓴다. 검표 화면의 요청에는 /api/checkin/csrf-token을 쓴다.")
     @GetMapping("/api/auth/checkin/csrf-token")
     public CsrfTokenResponse getCheckinCsrfToken(@Parameter(hidden = true) CsrfToken csrfToken) {
+        return responseOf(csrfToken);
+    }
+
+    @Operation(summary = "검표 화면 CSRF 토큰", description = "검표 화면(/api/checkin)의 요청에 쓴다. 검표 로그인이 없으면 주최 로그인으로 연 화면의 "
+            + "토큰이다. 둘 다 없으면 401이다.")
+    @GetMapping("/api/checkin/csrf-token")
+    public CsrfTokenResponse getCheckinScreenCsrfToken(@Parameter(hidden = true) CsrfToken csrfToken) {
         return responseOf(csrfToken);
     }
 
