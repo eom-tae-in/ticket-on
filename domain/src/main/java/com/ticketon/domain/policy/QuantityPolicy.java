@@ -152,6 +152,9 @@ public final class QuantityPolicy {
     /** 같은 계정에 같은 접속 주소로 이어서 이만큼 틀리면 로그인을 잠시 막는다. docs/01 "로그인 시도 제한", docs/99 C */
     public static final int LOGIN_FAILURE_LIMIT = 10;
 
+    /** 소개 글을 고칠 때 예매자에게 알릴지 묻지 않고 저장하는 상한 — 지운 글자와 넣은 글자의 합. docs/04 "예매자에게 알리기", docs/99 D (#111) */
+    public static final int INTRODUCTION_QUIET_EDIT_CHARACTERS = 20;
+
     private QuantityPolicy() {
     }
 }
