@@ -51,6 +51,12 @@ public final class ProposedPolicy {
     /** 확인 필요 (#135) — 결제 업체가 환불을 거절하면 1분, 2분, 4분… 간격을 늘리되 이보다 길게 쉬지 않는다. */
     public static final Duration LONGEST_REFUND_RETRY_DELAY = Duration.ofHours(1);
 
+    /** 확인 필요 (#135) — QR 재발행 신청은 다음 관람일이 이만큼 남았을 때부터 처리 목록에서 강조한다. 주말을 끼고도 공연 전에 처리할 수 있다. */
+    public static final int QR_REISSUE_URGENT_DAYS = 3;
+
+    /** 확인 필요 (#135) — QR 재발행 사유를 직접 적을 때의 최대 글자 수. */
+    public static final int QR_REISSUE_REASON_MAXIMUM_LENGTH = 200;
+
     private ProposedPolicy() {
     }
 }

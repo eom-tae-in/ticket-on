@@ -220,6 +220,23 @@ public final class AdminOperationRecord {
                 kind.label() + " 변경 반려 — " + organizerName.value(), reason.text(), rejectedAt);
     }
 
+    /**
+     * QR 재발행 기록 — 요약은 "QR 재발행 — 행사 이름 · 예매 ...0091 · 2장"이다. 열쇠는 싣지 않는다.
+     *
+     * @param requestId   처리한 신청 id
+     * @param target      행사 이름과 예매번호 — 신청을 알아볼 말
+     * @param ticketCount 바꾼 장수
+     */
+    public static AdminOperationRecord ticketQrReissued(AccountRef admin, long requestId, String target, int ticketCount, Instant reissuedAt) {
+        return of(admin, AdminOperationKind.REISSUE_TICKET_QR, requestId, "QR 재발행 — " + target + " · " + ticketCount + "장", null, reissuedAt);
+    }
+
+    /** QR 재발행 반려 기록 — 사유는 관객에게 알린 반려 사유 그대로다. 나머지는 {@link #ticketQrReissued}와 같다. */
+    public static AdminOperationRecord qrReissueRejected(AccountRef admin, long requestId, String target, RejectionReason reason,
+            Instant rejectedAt) {
+        return of(admin, AdminOperationKind.REJECT_QR_REISSUE, requestId, "QR 재발행 반려 — " + target, reason.text(), rejectedAt);
+    }
+
     /** 조작한 관리자. */
     public AccountRef operator() {
         return operator;
