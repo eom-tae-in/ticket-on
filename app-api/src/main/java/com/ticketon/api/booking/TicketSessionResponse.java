@@ -16,6 +16,7 @@ import java.time.LocalTime;
  * @param endTime   끝나는 시각. 종일형이거나 정하지 않았으면 없다
  * @param forfeited 묶음권에서 이 날을 포기했는지
  * @param cancelled 주최자가 취소한 회차인지
+ * @param entered   이 회차에 입장했는지
  */
 @Schema(description = "티켓이 가리키는 회차")
 public record TicketSessionResponse(
@@ -32,9 +33,13 @@ public record TicketSessionResponse(
         boolean forfeited,
 
         @Schema(description = "주최자가 취소한 회차인지", requiredMode = REQUIRED)
-        boolean cancelled) {
+        boolean cancelled,
+
+        @Schema(description = "이 회차에 입장했는지. 입장 기록은 행사가 끝나고 30일 뒤 지워진다", requiredMode = REQUIRED)
+        boolean entered) {
 
     static TicketSessionResponse from(TicketSessionResult result) {
-        return new TicketSessionResponse(result.date(), result.startTime(), result.endTime(), result.forfeited(), result.cancelled());
+        return new TicketSessionResponse(result.date(), result.startTime(), result.endTime(), result.forfeited(), result.cancelled(),
+                result.entered());
     }
 }

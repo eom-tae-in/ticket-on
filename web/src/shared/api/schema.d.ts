@@ -5993,6 +5993,8 @@ export interface components {
             forfeited: boolean;
             /** @description 주최자가 취소한 회차인지 */
             cancelled: boolean;
+            /** @description 이 회차에 입장했는지. 입장 기록은 행사가 끝나고 30일 뒤 지워진다 */
+            entered: boolean;
         };
         /** @description 초대권 링크 페이지. 열 수 있으면 invitation이, 열 수 없으면 invalid가 있다 */
         InvitationPageResponse: {
@@ -6057,6 +6059,8 @@ export interface components {
              * @example 회수됨
              */
             statusLabel: string;
+            /** @description 입장한 회차의 id. 묶음권은 날마다 다르다 */
+            enteredSessionIds: number[];
             /** @description QR 열쇠이자 한 장 공유 링크(/t/)의 열쇠. QR을 그리지 않는 티켓이면 없다 */
             qrKey?: string | null;
         };

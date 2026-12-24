@@ -17,15 +17,23 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * 한 행사의 티켓을 화면에 보일 말로 바꾼다. 티켓에는 자리와 회차의 id만 있으므로 지금 행사를 따라가 읽는다 — 블록 이름의 오타를 고치면 산 티켓의 표기도
  * 바뀐다(docs/07 "티켓 표기").
+ *
+ * @param enteredSessionIds 티켓마다 입장한 회차. 들어간 적 없는 티켓은 없다
  */
-record TicketsOnSale(EventForSale sale) {
+record TicketsOnSale(EventForSale sale, Map<Long, Set<Long>> enteredSessionIds) {
 
     private static final Comparator<TicketSessionResult> SESSION_ORDER = Comparator.comparing(TicketSessionResult::date)
             .thenComparing(TicketSessionResult::startTime, Comparator.nullsFirst(Comparator.naturalOrder()));
+
+    /** 입장했는지 보이지 않는 글 — 알림, 결제 내역. */
+    TicketsOnSale(EventForSale sale) {
+        this(sale, Map.of());
+    }
 
     ZoneName zoneNameOf(Ticket ticket) {
         return sale.floorPlan().zone(ticket.zoneId()).name();
@@ -44,15 +52,15 @@ record TicketsOnSale(EventForSale sale) {
     /** 가리키는 회차 — 날짜와 시각 순. */
     List<TicketSessionResult> sessionsOf(Ticket ticket) {
         return ticket.sessionIds().stream()
-                .map(sessionId -> sessionOf(sessionId, ticket.isForfeited(sessionId)))
+                .map(sessionId -> sessionOf(sessionId, ticket.isForfeited(sessionId), enteredSessionsOf(ticket).contains(sessionId)))
                 .sorted(SESSION_ORDER)
                 .toList();
     }
 
-    /** 여러 티켓이 가리키는 회차를 겹치지 않게 — 포기 여부는 티켓마다 달라 넣지 않는다. */
+    /** 여러 티켓이 가리키는 회차를 겹치지 않게 — 포기와 입장은 티켓마다 달라 넣지 않는다. */
     List<TicketSessionResult> sessionsOf(List<Ticket> tickets) {
         return tickets.stream().flatMap(ticket -> ticket.sessionIds().stream()).distinct()
-                .map(sessionId -> sessionOf(sessionId, false))
+                .map(sessionId -> sessionOf(sessionId, false, false))
                 .sorted(SESSION_ORDER)
                 .toList();
     }
@@ -63,9 +71,8 @@ record TicketsOnSale(EventForSale sale) {
                 zoneNameOf(ticket).value(), BookingNoticeText.eventTitleOf(sale), sale.event().basicInformation().venue().name(), sessionsOf(ticket));
     }
 
-    /** 입장 기록은 아직 없어(#92) 입장 완료는 나오지 않는다. */
     TicketDisplay displayOf(Ticket ticket, Instant now) {
-        return ticket.display(timesOf(ticket), false, now);
+        return ticket.display(timesOf(ticket), !enteredSessionsOf(ticket).isEmpty(), now);
     }
 
     boolean hasEnded(Ticket ticket, Instant now) {
@@ -81,10 +88,14 @@ record TicketsOnSale(EventForSale sale) {
         return sale.schedule().session(sessionId).time().map(TimedSessionTime::startTime);
     }
 
-    private TicketSessionResult sessionOf(long sessionId, boolean forfeited) {
+    private TicketSessionResult sessionOf(long sessionId, boolean forfeited, boolean entered) {
         EventSession session = sale.schedule().session(sessionId);
         return new TicketSessionResult(dateOf(sessionId), startTimeOf(sessionId).orElse(null),
-                session.time().map(TimedSessionTime::endTime).orElse(null), forfeited, session.isCancelled());
+                session.time().map(TimedSessionTime::endTime).orElse(null), forfeited, session.isCancelled(), entered);
+    }
+
+    private Set<Long> enteredSessionsOf(Ticket ticket) {
+        return enteredSessionIds.getOrDefault(ticket.id().orElseThrow(), Set.of());
     }
 
     private Map<Long, SessionTimes> timesOf(Ticket ticket) {

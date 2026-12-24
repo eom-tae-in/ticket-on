@@ -8,6 +8,7 @@ import { sessionsText } from "@/shared/ticket/ticketSessions";
 import { Badge } from "@/shared/ui/Badge";
 import { ButtonLink } from "@/shared/ui/Button";
 import { IconButton } from "@/shared/ui/IconButton";
+import { EntryNotes } from "./EntryNotes";
 import type { BookingLine, EventCard, TicketLine } from "./ticketApi";
 
 type ShareProps = { onShare: (ticketId: number) => void; sharePending: boolean };
@@ -57,8 +58,6 @@ function BookingSection({ booking, ...share }: { booking: BookingLine } & ShareP
 
 function TicketRow({ ticket, onShare, sharePending }: { ticket: TicketLine } & ShareProps) {
   const cancelled = ticket.status === "CANCELLED";
-  // 묶음권에서 못 가는 날만 따로 적는다. 나머지 날은 카드 머리의 기간에 있다
-  const missingDays = cancelled ? [] : ticket.sessions.filter((session) => session.forfeited || session.cancelled);
   // 수량형은 표기에 티켓 번호가 이미 들어 있다
   const numberShown = !ticket.label.endsWith(ticket.number);
 
@@ -68,11 +67,8 @@ function TicketRow({ ticket, onShare, sharePending }: { ticket: TicketLine } & S
         <p className={classNames("text-label-large", cancelled ? "text-text-tertiary" : "text-text-primary")}>{ticket.label}</p>
         {numberShown && <p className={classNames("font-mono text-code-small", cancelled ? "text-text-tertiary" : "text-text-secondary")}>{ticket.number}</p>}
         {!ticket.showsQr && <p className="text-body-small text-text-secondary">{ticket.statusLabel}</p>}
-        {missingDays.map((session) => (
-          <p key={`${session.date} ${session.startTime}`} className="text-body-small text-text-secondary">
-            {formatMonthDay(session.date)} {session.cancelled ? "취소됨" : "포기"}
-          </p>
-        ))}
+        {/* 묶음권의 나머지 날은 카드 머리의 기간에 있다 */}
+        {ticket.showsQr && <EntryNotes sessions={ticket.sessions} />}
       </div>
       {ticket.showsQr && (
         <div className="flex shrink-0 gap-xs">

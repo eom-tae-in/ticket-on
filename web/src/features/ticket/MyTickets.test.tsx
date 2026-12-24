@@ -9,7 +9,7 @@ import { TicketScreen } from "./TicketScreen";
 vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 vi.mock("./ticketApi");
 
-const session = { date: "2026-03-15", startTime: "19:30", forfeited: false, cancelled: false };
+const session = { date: "2026-03-15", startTime: "19:30", forfeited: false, cancelled: false, entered: false };
 const line = (changes: Partial<TicketLine> = {}): TicketLine => ({
   ticketId: 77,
   label: "R석 4열 5번",
@@ -55,11 +55,22 @@ describe("내 티켓", () => {
     expect(screen.getByRole("link", { name: "결제·환불 내역" })).toHaveAttribute("href", "/bookings/31/payments");
   });
 
+  it("입장한 티켓에는 입장 완료가 붙고 QR은 그대로 있다", async () => {
+    vi.mocked(getBookingHistory).mockResolvedValue({
+      upcoming: [card([line({ status: "ENTERED", statusLabel: "입장 완료", sessions: [{ ...session, entered: true }] })])],
+      past: [],
+    });
+    renderWithQuery(<MyTicketsScreen tab="upcoming" />);
+
+    expect(await screen.findByText("입장 완료")).toBeVisible();
+    expect(screen.getByRole("link", { name: "R석 4열 5번 QR 보기" })).toBeVisible();
+  });
+
   it("묶음권에서 포기하거나 취소된 날을 적는다", async () => {
     const days = [
-      { date: "2026-05-03", forfeited: false, cancelled: false },
-      { date: "2026-05-04", forfeited: true, cancelled: false },
-      { date: "2026-05-05", forfeited: false, cancelled: true },
+      { date: "2026-05-03", forfeited: false, cancelled: false, entered: false },
+      { date: "2026-05-04", forfeited: true, cancelled: false, entered: false },
+      { date: "2026-05-05", forfeited: false, cancelled: true, entered: false },
     ];
     vi.mocked(getBookingHistory).mockResolvedValue({ upcoming: [card([line({ label: "스탠딩A · 0091-1", sessions: days })], { sessions: days })], past: [] });
     renderWithQuery(<MyTicketsScreen tab="upcoming" />);

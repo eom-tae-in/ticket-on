@@ -52,11 +52,12 @@ public record InvitationPageResponse(
             @Schema(description = "짧은 티켓 번호", example = "0091-1", requiredMode = REQUIRED) String number,
             @Schema(description = "상태", requiredMode = REQUIRED) TicketDisplayStatusCode status,
             @Schema(description = "화면에 보일 상태", example = "회수됨", requiredMode = REQUIRED) String statusLabel,
+            @Schema(description = "입장한 회차의 id. 묶음권은 날마다 다르다", requiredMode = REQUIRED) List<Long> enteredSessionIds,
             @Schema(description = "QR 열쇠이자 한 장 공유 링크(/t/)의 열쇠. QR을 그리지 않는 티켓이면 없다", nullable = true) String qrKey) {
 
         static InvitationTicketResponse from(TicketLine line) {
             return new InvitationTicketResponse(line.place(), line.zoneName(), line.number(), TicketDisplayStatusCode.from(line.status()),
-                    line.statusLabel(), line.qrKey().orElse(null));
+                    line.statusLabel(), line.enteredSessionIds().stream().sorted().toList(), line.qrKey().orElse(null));
         }
     }
 }
