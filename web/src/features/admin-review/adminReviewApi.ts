@@ -7,6 +7,7 @@ export type WorkItem = Schemas["AdminWorkItem"];
 export type WorkKind = WorkItem["kind"];
 export type ApplicationReview = Schemas["OrganizerApplicationReviewResponse"];
 export type QrReissueReview = Schemas["QrReissueRequestResponse"];
+export type ForceMajeureReview = Schemas["ForceMajeureReviewResponse"];
 
 export const WORK_QUEUE_KEY = ["admin", "work-queue"];
 
@@ -49,6 +50,23 @@ export async function reissueQr(requestId: number, ticketIds: number[]): Promise
 
 export async function rejectQrReissue(requestId: number, reason: string): Promise<void> {
   await call(api.POST("/api/admin/qr-reissue-requests/{requestId}/rejection", { params: { path: { requestId } }, body: { reason } }));
+}
+
+export function forceMajeureKey(cancellationId: number) {
+  return ["admin", "force-majeure", cancellationId];
+}
+
+export function getForceMajeureReview(cancellationId: number): Promise<ForceMajeureReview> {
+  return call(api.GET("/api/admin/force-majeure-reviews/{cancellationId}", { params: { path: { cancellationId } } }));
+}
+
+/** 불가항력으로 인정해 배상을 면제한다 */
+export async function exemptCompensation(cancellationId: number): Promise<void> {
+  await call(api.POST("/api/admin/force-majeure-reviews/{cancellationId}/exemption", { params: { path: { cancellationId } } }));
+}
+
+export async function payCompensation(cancellationId: number): Promise<void> {
+  await call(api.POST("/api/admin/force-majeure-reviews/{cancellationId}/payment", { params: { path: { cancellationId } } }));
 }
 
 export async function logOutAdmin(): Promise<void> {

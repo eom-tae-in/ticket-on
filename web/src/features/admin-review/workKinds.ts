@@ -1,7 +1,7 @@
 import type { BadgeTone } from "@/shared/ui/Badge";
 import type { WorkItem, WorkKind } from "./adminReviewApi";
 
-type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경" | "QR 재발행";
+type WorkGroup = "주최자 신청·변경" | "계좌·사업자 변경" | "QR 재발행" | "취소·변경";
 
 /** 처리 목록의 종류마다 보이는 이름과 묶음(Figma "처리 목록") */
 export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group: WorkGroup }> = {
@@ -11,16 +11,22 @@ export const WORK_KINDS: Record<WorkKind, { name: string; tone: BadgeTone; group
   ORGANIZER_NAME_CHANGE: { name: "주최자명 변경", tone: "neutral", group: "주최자 신청·변경" },
   ORGANIZER_CHANGE_REQUEST: { name: "계좌·사업자 변경", tone: "neutral", group: "계좌·사업자 변경" },
   QR_REISSUE: { name: "QR 재발행", tone: "warning", group: "QR 재발행" },
+  FORCE_MAJEURE_REVIEW: { name: "불가항력 확인", tone: "warning", group: "취소·변경" },
 };
 
-export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경", "QR 재발행"];
+export const WORK_GROUPS: readonly WorkGroup[] = ["주최자 신청·변경", "계좌·사업자 변경", "취소·변경", "QR 재발행"];
 
 export const WORK_QUEUE_PAGE = "/admin";
 export const TASK_PAGE_PREFIX = "/admin/tasks/";
 export const ORGANIZER_APPLICATION_TASK = "organizer-application";
 export const QR_REISSUE_TASK = "qr-reissue";
+export const FORCE_MAJEURE_TASK = "force-majeure";
 
-const TASKS: Partial<Record<WorkKind, string>> = { ORGANIZER_APPLICATION: ORGANIZER_APPLICATION_TASK, QR_REISSUE: QR_REISSUE_TASK };
+const TASKS: Partial<Record<WorkKind, string>> = {
+  ORGANIZER_APPLICATION: ORGANIZER_APPLICATION_TASK,
+  QR_REISSUE: QR_REISSUE_TASK,
+  FORCE_MAJEURE_REVIEW: FORCE_MAJEURE_TASK,
+};
 
 /** 처리 화면의 주소. 아직 처리 화면이 없는 종류는 없다 */
 export function taskPageOf({ kind, targetId }: WorkItem): string | undefined {
