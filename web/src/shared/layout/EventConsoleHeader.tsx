@@ -4,32 +4,42 @@ import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import type { EventSchedule, EventWizard } from "@/shared/event/organizerEventApi";
 import { formatMonthDay, formatPeriod, formatTime } from "@/shared/lib/koreanTime";
 import { formatSession } from "@/shared/lib/sessionTime";
-import { eventsPage, invitationsPage } from "@/shared/navigation/organizerPages";
+import { checkinSetupPage, entryStatusPage, eventsPage, invitationsPage } from "@/shared/navigation/organizerPages";
 import { ButtonLink } from "@/shared/ui/Button";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { Tabs } from "@/shared/ui/Tabs";
 
 /** 행사 운영 화면의 탭. 만든 화면만 넣는다 */
-const TABS = [{ key: "invitations", label: "관계자석 · 초대권", page: invitationsPage }] as const;
+const TABS = [
+  { key: "entries", label: "입장 현황", page: entryStatusPage },
+  { key: "invitations", label: "관계자석 · 초대권", page: invitationsPage },
+  { key: "checkin", label: "검표", page: checkinSetupPage },
+] as const;
 
 type EventConsoleHeaderProps = {
   organizerId: number;
   event: EventWizard;
   schedule: EventSchedule;
   tab: (typeof TABS)[number]["key"];
+  /** 상태 옆에 적을 글. 없으면 일정과 장소 */
+  note?: string;
   /** [관객 화면 보기] 오른쪽의 주요 행동 */
   action?: ReactNode;
 };
 
 /** 판매를 시작한 행사를 운영하는 화면의 머리 — 행사 이름과 상태, 탭 */
-export function EventConsoleHeader({ organizerId, event, schedule, tab, action }: EventConsoleHeaderProps) {
+export function EventConsoleHeader({ organizerId, event, schedule, tab, note, action }: EventConsoleHeaderProps) {
   const { title, venueName } = event.basicInformation;
   const { bookingOpensAt } = event.bookingSettings;
   const description = [
     EVENT_STATUSES[event.status].name,
-    describeDates(schedule),
-    event.status === "AWAITING_OPEN" && bookingOpensAt && `오픈 ${formatMonthDay(bookingOpensAt)} ${formatTime(bookingOpensAt)}`,
-    venueName,
+    ...(note
+      ? [note]
+      : [
+          describeDates(schedule),
+          event.status === "AWAITING_OPEN" && bookingOpensAt && `오픈 ${formatMonthDay(bookingOpensAt)} ${formatTime(bookingOpensAt)}`,
+          venueName,
+        ]),
   ];
 
   return (

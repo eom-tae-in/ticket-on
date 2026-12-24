@@ -8,7 +8,7 @@ import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import { formatMonthDay, formatPeriod, formatRecentTime, formatTime } from "@/shared/lib/koreanTime";
 import { formatNumber } from "@/shared/lib/money";
 import { QueryView } from "@/shared/layout/QueryView";
-import { invitationsPage } from "@/shared/navigation/organizerPages";
+import { checkinSetupPage, entryStatusPage, invitationsPage } from "@/shared/navigation/organizerPages";
 import { Badge } from "@/shared/ui/Badge";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -191,6 +191,8 @@ function EventTable({ organizerId, label, events, onDuplicate }: EventTableProps
                 align="end"
                 items={[
                   { label: "관계자석 · 초대권", href: invitationsPage(organizerId, event.eventId) },
+                  { label: "입장 현황", href: entryStatusPage(organizerId, event.eventId) },
+                  { label: "검표", href: checkinSetupPage(organizerId, event.eventId) },
                   { label: "복제", onSelect: () => onDuplicate(event.eventId) },
                 ]}
                 trigger={(button) => (
