@@ -5,11 +5,11 @@ import { sharedTicketHref } from "@/shared/navigation/bookingPages";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { Button } from "@/shared/ui/Button";
 import { useToast } from "@/shared/ui/Toast";
-import type { QrTicket } from "./ticketApi";
+import type { TicketFace } from "./ticketApi";
 
 type ShareTicketSheetProps = {
   /** 나눌 티켓. 없으면 닫혀 있다 */
-  ticket?: QrTicket;
+  ticket?: { qrKey: string; face: TicketFace };
   transferNotice?: string;
   onClose: () => void;
 };
