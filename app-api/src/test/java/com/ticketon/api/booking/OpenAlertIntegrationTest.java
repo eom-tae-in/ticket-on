@@ -49,6 +49,9 @@ class OpenAlertIntegrationTest extends BoughtTicketsTestSupport {
 
         jdbcTemplate.update("UPDATE event SET booking_opens_at = now() - interval '1 second' WHERE id = ?", eventId);
         advanceEventStatusesUseCase.advance();
+        jdbcTemplate.update("INSERT INTO event_page_takedown (event_id, reason, taken_down_at) VALUES (?, '확인', now())", eventId);
+        assertThat(sendDueOpenAlertsUseCase.sendDue()).as("페이지가 내려가 있는 동안은 기다린다").isZero();
+        jdbcTemplate.update("UPDATE event_page_takedown SET restored_at = now() WHERE event_id = ?", eventId);
         assertThat(sendDueOpenAlertsUseCase.sendDue()).isEqualTo(1);
         assertThat(sendDueOpenAlertsUseCase.sendDue()).isZero();
 

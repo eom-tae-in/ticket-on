@@ -1420,6 +1420,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/organizer/organizers/{organizerId}/events/{eventId}/corrections/{correctionId}/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 수정 완료
+         * @description 관리자의 처리 목록에 확인할 일로 올라간다. 이미 알렸거나 끝난 요청이면 409 CORRECTION_NOT_AWAITED, 그 행사의 요청이 아니면 404 CORRECTION_NOT_FOUND. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 다른 주최자의 행사면 404 EVENT_NOT_FOUND. 운영진 조작 기록에 남는다.
+         */
+        post: operations["fix"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/organizer/organizers/{organizerId}/events/{eventId}/checkin-account": {
         parameters: {
             query?: never;
@@ -2220,6 +2240,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/events/{publicAddress}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신고
+         * @description 관리자의 처리 목록에 올리고 신고자에게 접수와 나중에 결과 한 줄을 이메일로 알린다. 같은 사유의 신고가 아직 확인 중이면 409 EVENT_REPORT_ALREADY_RECEIVED, 이용 정지 중이면 409 AUDIENCE_SUSPENDED, 없는 행사면 404 EVENT_NOT_FOUND, 페이지가 내려갔으면 404 EVENT_PAGE_TAKEN_DOWN.
+         */
+        post: operations["report"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/events/{publicAddress}/cancellation": {
         parameters: {
             query?: never;
@@ -2670,6 +2710,126 @@ export interface paths {
          * @description 불가항력으로 인정한다. 결과는 예매자와 주최자에게 메일로 간다. 없는 취소면 404 CANCELLATION_NOT_FOUND, 이미 정했으면 409 COMPENSATION_ALREADY_DECIDED.
          */
         post: operations["exempt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/events/{eventId}/reports/closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 신고 닫기
+         * @description 문제가 없거나 다른 곳에서 조치했을 때. 신고자에게 결과 한 줄을 보낸다. 기다리는 신고가 없으면 404 EVENT_REPORT_NOT_FOUND.
+         */
+        post: operations["close_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/events/{eventId}/page/takedown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 내리기
+         * @description 판매도 멈추고 주최자는 재개하지 못한다. 운영진과, 남은 공연이 있으면 산 사람에게 메일을 보낸다. 기다리는 신고는 닫힌다. 이미 내렸으면 409 EVENT_PAGE_ALREADY_TAKEN_DOWN, 작성 중이면 409 EVENT_PAGE_NOT_PUBLISHED.
+         */
+        post: operations["takeDown"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/events/{eventId}/page/restoration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 다시 올리기
+         * @description 판매는 멈춘 그대로이고 주최자가 재개한다. 내려가 있지 않으면 409 EVENT_PAGE_NOT_TAKEN_DOWN.
+         */
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/events/{eventId}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 수정 요청
+         * @description 운영진에게 메일을 보내고 행사 운영 화면 위에 띄운다. 기다리는 신고는 닫힌다. 판매가 끝나 고칠 수 없으면 409 CORRECTION_NOT_POSSIBLE, 기한이 지난 날이면 409 CORRECTION_DUE_DATE_IN_PAST.
+         */
+        post: operations["requestCorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/event-corrections/{correctionId}/request-again": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 다시 요청
+         * @description 이 요청을 끝내고 같은 곳에 새 요청을 보낸다. 기한은 오늘부터 3일이다. 이미 끝난 요청이면 409 CORRECTION_ALREADY_CLOSED, 그 사이 판매가 끝났으면 409 CORRECTION_NOT_POSSIBLE.
+         */
+        post: operations["requestAgain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/event-corrections/{correctionId}/confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 확인 완료
+         * @description 이미 끝난 요청이면 409 CORRECTION_ALREADY_CLOSED.
+         */
+        post: operations["confirm_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3132,6 +3292,26 @@ export interface paths {
          * @description 오늘 회차에 입구마다 들어온 티켓 수. 아무도 안 들어온 입구는 없다.
          */
         get: operations["todayEntrances"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/organizer/organizers/{organizerId}/events/{eventId}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 받은 수정 요청
+         * @description 끝나지 않은 요청만. 그 주최자의 운영진이 아니면 403 NOT_ORGANIZER_STAFF, 없거나 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
+         */
+        get: operations["open_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3840,6 +4020,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/events/{eventId}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 신고 처리 화면
+         * @description 기다리는 신고와 행사의 변경 이력. 기다리는 신고가 없으면 404 EVENT_REPORT_NOT_FOUND.
+         */
+        get: operations["get_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/event-corrections/{correctionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 확인 화면
+         * @description 요청 내용과 고친 곳의 앞뒤. 없는 요청이면 404 CORRECTION_NOT_FOUND.
+         */
+        get: operations["get_21"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/event-change-requests/{requestId}": {
         parameters: {
             query?: never;
@@ -3851,7 +4071,7 @@ export interface paths {
          * 승인 화면
          * @description 처리 목록의 EVENT_CHANGE_REQUEST 항목(대상 id). 이미 처리한 신청도 결과와 함께 본다. 없는 신청이면 404 CHANGE_REQUEST_NOT_FOUND.
          */
-        get: operations["get_20"];
+        get: operations["get_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6751,6 +6971,19 @@ export interface components {
              */
             bundleProductId?: number | null;
         };
+        /** @description 행사 신고 */
+        ReportEventRequest: {
+            /**
+             * @description 무엇이 문제인지
+             * @enum {string}
+             */
+            reason: "FALSE_INFORMATION" | "INAPPROPRIATE_CONTENT" | "SUSPECTED_FRAUD" | "PERFORMANCE_DELAY" | "PERFORMER_CHANGE";
+            /**
+             * @description 직접 적은 내용. 없어도 된다
+             * @example 주연이 바뀌었는데 안내가 없습니다
+             */
+            content?: string | null;
+        };
         /** @description 예매 취소 */
         CancelTicketsRequest: {
             /** @description 고른 것, 하나 이상 */
@@ -7088,6 +7321,49 @@ export interface components {
              * @example 2026-10-17T15:00:00+09:00
              */
             approvedAt: string;
+        };
+        /** @description 신고 닫기 */
+        CloseEventReportsRequest: {
+            /**
+             * @description 결과 — 신고자에게 이 한 줄만 간다
+             * @enum {string}
+             */
+            result: "ACTION_TAKEN" | "NO_PROBLEM_FOUND";
+        };
+        /** @description 관리자 조치의 사유 */
+        AdminActionReasonRequest: {
+            /**
+             * @description 사유 — 받는 사람에게 메일로 그대로 전한다
+             * @example 소개에 다른 사람의 전화번호가 있습니다.
+             */
+            reason: string;
+        };
+        /** @description 수정 요청 */
+        EventCorrectionRequestRequest: {
+            /**
+             * @description 고칠 곳
+             * @enum {string}
+             */
+            target: "TITLE" | "INTRODUCTION" | "POSTER" | "VENUE_DETAILS" | "MAP_LINK" | "PUBLIC_CONTACT" | "SESSION_PERFORMERS";
+            /**
+             * @description 요청 내용 — 주최자에게 그대로 전한다
+             * @example 소개에 적힌 개인 전화번호를 지워 주세요.
+             */
+            content: string;
+            /**
+             * Format: date
+             * @description 기한 — 그날까지. 비우면 3일 뒤
+             * @example 2027-03-14
+             */
+            dueDate?: string | null;
+        };
+        /** @description 수정 다시 요청 */
+        RequestCorrectionAgainRequest: {
+            /**
+             * @description 다시 요청할 내용
+             * @example 공지에도 전화번호가 남아 있습니다.
+             */
+            content: string;
         };
         /** @description 연기 · 장소 변경 반려 */
         RejectEventChangeRequest: {
@@ -9039,6 +9315,38 @@ export interface components {
             /** @description 입구 — 더한 순서. 없으면 빈 목록 */
             entrances: components["schemas"]["EntranceResponse"][];
         };
+        /** @description 관리자가 보낸 수정 요청 */
+        EventCorrectionsResponse: {
+            /** @description 끝나지 않은 요청 — 요청한 순서. 없으면 빈 목록 */
+            corrections: components["schemas"]["OpenEventCorrection"][];
+        };
+        /** @description 수정 요청 하나 */
+        OpenEventCorrection: {
+            /**
+             * Format: int64
+             * @description 수정 요청 id
+             * @example 7
+             */
+            correctionId: number;
+            /**
+             * @description 고칠 곳
+             * @enum {string}
+             */
+            target: "TITLE" | "INTRODUCTION" | "POSTER" | "VENUE_DETAILS" | "MAP_LINK" | "PUBLIC_CONTACT" | "SESSION_PERFORMERS";
+            /**
+             * @description 요청 내용
+             * @example 소개에 적힌 개인 전화번호를 지워 주세요.
+             */
+            content: string;
+            /**
+             * Format: date
+             * @description 기한 — 그날까지
+             * @example 2027-03-14
+             */
+            dueDate: string;
+            /** @description [수정 완료]를 눌러 관리자의 확인을 기다리는지 */
+            fixed: boolean;
+        };
         /** @description 행사의 검표 계정 */
         CheckinAccountResponse: {
             /**
@@ -10720,7 +11028,7 @@ export interface components {
              * @description 종류 — 누르면 종류에 맞는 처리 화면으로 간다(주최자 신청 → 주최자 심사, 소유자 변경 → 사후 확인, 소유자 이전 신청 → 소유자 이전 신청 심사, 주최자명 변경 → 사후 확인, 정산 계좌 · 사업자 정보 변경 확인 → 변경 확인)
              * @enum {string}
              */
-            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST" | "RECEIVABLE_PAYMENT" | "ORGANIZER_REOPENING";
+            kind: "ORGANIZER_APPLICATION" | "OWNERSHIP_CHANGE" | "OWNERSHIP_CLAIM" | "ORGANIZER_NAME_CHANGE" | "ORGANIZER_CHANGE_REQUEST" | "QR_REISSUE" | "FORCE_MAJEURE_REVIEW" | "EVENT_CHANGE_REQUEST" | "EVENT_REPORT" | "EVENT_CORRECTION" | "RECEIVABLE_PAYMENT" | "ORGANIZER_REOPENING";
             /**
              * Format: int64
              * @description 대상 id — 종류마다 가리키는 것이 다르다. 주최자 신청이면 신청서 id, 소유자 변경이면 소유자 변경 이력 id, 소유자 이전 신청이면 신청 id, 주최자명 변경이면 주최자명 변경 이력 id, 정산 계좌 · 사업자 정보 변경 확인이면 변경 요청 id
@@ -11527,6 +11835,229 @@ export interface components {
              * @example 19:30
              */
             startTime?: string | null;
+        };
+        /** @description 변경 이력 한 줄 */
+        EventContentChange: {
+            /**
+             * @description 바뀐 칸
+             * @enum {string}
+             */
+            target: "TITLE" | "INTRODUCTION" | "POSTER" | "VENUE_DETAILS" | "MAP_LINK" | "PUBLIC_CONTACT" | "SESSION_PERFORMERS";
+            /**
+             * Format: date
+             * @description 출연이면 그 회차의 날짜
+             */
+            sessionDate?: string | null;
+            /**
+             * @description 출연이면 그 회차의 시작 시각
+             * @example 19:30
+             */
+            sessionStartTime?: string | null;
+            /** @description 바꾸기 전 */
+            before?: string | null;
+            /** @description 바꾼 뒤 */
+            after?: string | null;
+            /**
+             * Format: date-time
+             * @description 바꾼 시각
+             */
+            changedAt: string;
+            /** @description 바꾼 운영진의 닉네임 */
+            changedBy: string;
+            /** @description 예매자에게 알렸는지 */
+            noticeSent: boolean;
+        };
+        /** @description 신고 하나 */
+        EventReportItem: {
+            /**
+             * @description 사유
+             * @enum {string}
+             */
+            reason: "FALSE_INFORMATION" | "INAPPROPRIATE_CONTENT" | "SUSPECTED_FRAUD" | "PERFORMANCE_DELAY" | "PERFORMER_CHANGE";
+            /** @description 직접 적은 내용 */
+            content?: string | null;
+            /**
+             * Format: date-time
+             * @description 받은 시각
+             */
+            receivedAt: string;
+            /** @description 신고한 관객의 이메일 — 되풀이되는 허위 신고를 가린다 */
+            reporterEmail: string;
+        };
+        /** @description 신고 처리 화면 */
+        EventReportsReviewResponse: {
+            /**
+             * Format: int64
+             * @description 행사 id
+             * @example 12
+             */
+            eventId: number;
+            /**
+             * @description 행사 이름
+             * @example 낭독의 밤
+             */
+            eventTitle: string;
+            /** @description 행사 화면을 여는 공개 주소 */
+            publicAddress: string;
+            /**
+             * Format: int64
+             * @description 주최자 id
+             * @example 3
+             */
+            organizerId: number;
+            /**
+             * @description 주최자명
+             * @example 늦여름
+             */
+            organizerName: string;
+            /**
+             * @description 소유자 이메일 — 주최자에게 확인할 때 쓴다. 닫힌 주최자면 없다
+             * @example junghoon@example.com
+             */
+            ownerEmail?: string | null;
+            /**
+             * @description 지금 행사 상태
+             * @enum {string}
+             */
+            eventStatus: "DRAFT" | "AWAITING_OPEN" | "ON_SALE" | "SALES_PAUSED" | "SALES_CLOSED" | "ENDED" | "SETTLED" | "CANCELLED";
+            /** @description 주최자가 고칠 수 있는 행사인지. 아니면 수정 요청 대신 페이지를 내린다 */
+            correctable: boolean;
+            /** @description 페이지가 이미 내려가 있는지 */
+            pageTakenDown: boolean;
+            /** @description 기다리는 신고 — 받은 순서 */
+            reports: components["schemas"]["EventReportItem"][];
+            /** @description 회차 — 날짜 순 */
+            sessions: components["schemas"]["ReportedEventSession"][];
+            /** @description 행사 변경 이력 — 바뀐 순서 */
+            changes: components["schemas"]["EventContentChange"][];
+            /** @description 주최자가 알린 출연자 변경 — 알린 순서 */
+            performerNotices: components["schemas"]["PerformerNoticeItem"][];
+        };
+        /** @description 출연자 변경 알림 하나 */
+        PerformerNoticeItem: {
+            /**
+             * Format: date
+             * @description 회차 날짜
+             */
+            sessionDate: string;
+            /**
+             * @description 회차 시작 시각. 종일형이면 없다
+             * @example 19:30
+             */
+            startTime?: string | null;
+            /** @description 바뀐 내용 */
+            description: string;
+            /**
+             * Format: date-time
+             * @description 알린 시각
+             */
+            announcedAt: string;
+        };
+        /** @description 신고된 행사의 회차 */
+        ReportedEventSession: {
+            /**
+             * Format: int64
+             * @description 회차 id
+             */
+            sessionId: number;
+            /**
+             * Format: date
+             * @description 날짜
+             */
+            date: string;
+            /**
+             * @description 시작 시각. 종일형이면 없다
+             * @example 19:30
+             */
+            startTime?: string | null;
+            /** @description 시작 시각이 지났는지 */
+            started: boolean;
+            /** @description 취소한 회차인지 */
+            cancelled: boolean;
+        };
+        /** @description 고친 곳의 앞뒤. 포스터면 그림 주소다 */
+        CorrectedContent: {
+            /**
+             * Format: date
+             * @description 출연이면 그 회차의 날짜
+             */
+            sessionDate?: string | null;
+            /**
+             * @description 출연이면 그 회차의 시작 시각
+             * @example 19:30
+             */
+            sessionStartTime?: string | null;
+            /** @description 요청할 때 */
+            before?: string | null;
+            /** @description 지금 */
+            after?: string | null;
+        };
+        /** @description 수정 완료 확인 화면 */
+        EventCorrectionReviewResponse: {
+            /**
+             * Format: int64
+             * @description 수정 요청 id
+             * @example 7
+             */
+            correctionId: number;
+            /**
+             * Format: int64
+             * @description 행사 id
+             * @example 12
+             */
+            eventId: number;
+            /**
+             * @description 행사 이름
+             * @example 봄밤의 낭독극
+             */
+            eventTitle: string;
+            /** @description 행사 화면을 여는 공개 주소 */
+            publicAddress: string;
+            /**
+             * Format: int64
+             * @description 주최자 id
+             * @example 3
+             */
+            organizerId: number;
+            /**
+             * @description 주최자명
+             * @example 늦여름
+             */
+            organizerName: string;
+            /**
+             * @description 상태
+             * @enum {string}
+             */
+            status: "REQUESTED" | "FIXED" | "CONFIRMED" | "REQUESTED_AGAIN";
+            /** @description 기한이 지났는데 아직 고치지 않았는지 */
+            overdue: boolean;
+            /** @description 페이지가 내려가 있는지 */
+            pageTakenDown: boolean;
+            /**
+             * @description 고칠 곳
+             * @enum {string}
+             */
+            target: "TITLE" | "INTRODUCTION" | "POSTER" | "VENUE_DETAILS" | "MAP_LINK" | "PUBLIC_CONTACT" | "SESSION_PERFORMERS";
+            /** @description 요청 내용 */
+            content: string;
+            /**
+             * Format: date-time
+             * @description 요청한 시각
+             */
+            requestedAt: string;
+            /**
+             * Format: date
+             * @description 기한
+             * @example 2027-03-14
+             */
+            dueDate: string;
+            /**
+             * Format: date-time
+             * @description 주최자가 [수정 완료]를 누른 시각. 누르지 않았으면 없다
+             */
+            fixedAt?: string | null;
+            /** @description 요청한 뒤 고친 곳의 앞뒤 — 출연이면 바뀐 회차마다. 바뀐 것이 없으면 빈 목록 */
+            changes: components["schemas"]["CorrectedContent"][];
         };
         /** @description 연기 · 장소 변경 승인 화면 */
         EventChangeReviewResponse: {
@@ -18823,6 +19354,83 @@ export interface operations {
             };
         };
     };
+    fix: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                correctionId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_2: {
         parameters: {
             query?: never;
@@ -22215,6 +22823,84 @@ export interface operations {
             };
         };
     };
+    report: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                publicAddress: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportEventRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     form_1: {
         parameters: {
             query?: never;
@@ -24215,6 +24901,466 @@ export interface operations {
             };
         };
     };
+    close_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseEventReportsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    takeDown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminActionReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventCorrectionRequestRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    requestAgain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correctionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCorrectionAgainRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correctionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     reject_4: {
         parameters: {
             query?: never;
@@ -26022,6 +27168,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayEntrancesResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    open_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+                /** @description 주최자 id — 주최자 전환으로 고른, 지금 일하는 주최자 */
+                organizerId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCorrectionsResponse"];
                 };
             };
             /** @description Bad Request */
@@ -28714,6 +29938,158 @@ export interface operations {
         };
     };
     get_20: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventReportsReviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_21: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                correctionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCorrectionReviewResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_22: {
         parameters: {
             query?: never;
             header?: never;
