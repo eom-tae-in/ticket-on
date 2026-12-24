@@ -13,6 +13,9 @@ ticketon:
   web:
     # 운영에서는 기본값을 두지 않는다. WEB_BASE_URL이 없으면 서버가 뜨지 않는다(메일에 로컬 주소가 나가지 않게)
     base-url: ${WEB_BASE_URL}
+  service:
+    # 광고 메일에 꼭 적어야 하는 연락처라 기본값을 두지 않는다
+    contact-email: ${SERVICE_CONTACT_EMAIL}
   # 파일 업체를 정하기 전까지 운영도 로컬 저장을 쓴다면 저장 위치와 공개 기준 주소를 꼭 받는다(개발용 경로 · 로컬 주소가 나가지 않게)
   storage:
     local:
