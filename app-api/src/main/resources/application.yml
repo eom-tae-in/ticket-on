@@ -46,6 +46,15 @@ ticketon:
       directory: ${LOCAL_STORAGE_DIRECTORY:${user.home}/.ticket-on/storage}
       # 공개 기준 주소 — 이 서버의 파일 공개 경로(/api/public/files). 화면은 로고 주소를 이 주소로 시작하는 절대 주소로 받는다
       public-base-url: ${LOCAL_STORAGE_PUBLIC_BASE_URL:http://localhost:8080/api/public/files}
+  # 결제 — 토스페이먼츠(docs/16, infra-payment). 시크릿 키는 환경 변수로만 받는다(.env.example). 비어 있으면 토스가 요청을 거절해 결제가 실패한다
+  payment:
+    toss:
+      # 키 없이 개발할 때는 가짜 결제 서버(tools/fake-toss)의 주소를 넣는다
+      api-base-url: ${TOSS_API_BASE_URL:https://api.tosspayments.com}
+      secret-key: ${TOSS_SECRET_KEY:}
+      # 넘으면 실패가 아니라 '응답 없음'으로 다룬다. 카드사 승인이 늦을 수 있어 응답은 넉넉히 기다린다
+      connect-timeout: 3s
+      read-timeout: 30s
   # 관객 카카오·구글 로그인 (docs/16). 클라이언트 id·시크릿은 환경 변수로만 받는다(.env.example) — 레포에 키를 넣지 않는다.
   # 키가 없는 제공자는 켜지지 않는다(서버는 뜨고 그 제공자의 로그인 시작 주소만 404).
   # 제공자 개발자 콘솔에 등록할 콜백 주소: {서버 주소}/api/auth/audience/oauth2/callback/kakao, …/callback/google

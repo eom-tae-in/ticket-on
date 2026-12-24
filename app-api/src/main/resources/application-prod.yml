@@ -18,3 +18,8 @@ ticketon:
     local:
       directory: ${LOCAL_STORAGE_DIRECTORY}
       public-base-url: ${LOCAL_STORAGE_PUBLIC_BASE_URL}
+  # 운영에서 키 없이 뜨지 않게 한다. 가짜 결제 서버로 바꿔 끼울 수도 없다
+  payment:
+    toss:
+      api-base-url: https://api.tosspayments.com
+      secret-key: ${TOSS_SECRET_KEY}
