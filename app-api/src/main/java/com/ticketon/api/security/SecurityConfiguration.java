@@ -1,5 +1,6 @@
 package com.ticketon.api.security;
 
+import com.ticketon.api.payment.TossWebhookController;
 import com.ticketon.domain.account.AccountKind;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
@@ -22,10 +23,11 @@ import tools.jackson.databind.json.JsonMapper;
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
 
-    /** 로그인 없이 여는 경로 — 공개 API, 로그인·가입, API 명세(화면 타입 생성), 서버 상태 확인. */
+    /** 로그인 없이 여는 경로 — 공개 API, 로그인·가입, 결제 업체 웹훅, API 명세(화면 타입 생성), 서버 상태 확인. */
     private static final String[] PUBLIC_PATHS = {
             "/api/public/**",
             "/api/auth/**",
+            TossWebhookController.PATH,
             "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**",
             "/actuator/health", "/actuator/health/**"};
 
@@ -45,7 +47,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/checkin/**").hasAnyRole(AccountKind.CHECKIN.name(), AccountKind.STAFF.name())
                         .anyRequest().denyAll())
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
-                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
+                // 웹훅은 결제 업체 서버가 보내 토큰이 없다. 로그인 정보도 쓰지 않는다
+                .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository).ignoringRequestMatchers(TossWebhookController.PATH))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint(securityErrorResponseHandler)
                         .accessDeniedHandler(securityErrorResponseHandler))

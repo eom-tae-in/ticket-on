@@ -9,13 +9,14 @@ import io.swagger.v3.oas.annotations.media.Schema;
 /**
  * 결제가 어디까지 왔는지.
  *
- * @param bookingId      예매 건 id
- * @param holdId         선점 id
- * @param publicAddress  행사 공개 주소
- * @param status         결제 상태
- * @param failureMessage 결제가 끝나지 않은 까닭
- * @param seatsHeld      자리를 잡고 있는지
- * @param secondsLeft    남은 시간(초)
+ * @param bookingId        예매 건 id
+ * @param holdId           선점 id
+ * @param publicAddress    행사 공개 주소
+ * @param status           결제 상태
+ * @param refundedForError 결제 오류로 전액 환불했는지
+ * @param failureMessage   결제가 끝나지 않은 까닭
+ * @param seatsHeld        자리를 잡고 있는지
+ * @param secondsLeft      남은 시간(초)
  */
 @Schema(description = "결제가 어디까지 왔는지")
 public record BookingPaymentResponse(
@@ -31,6 +32,9 @@ public record BookingPaymentResponse(
         @Schema(description = "결제 상태", requiredMode = REQUIRED)
         BookingPaymentStatusCode status,
 
+        @Schema(description = "승인은 났는데 자리를 확정하지 못해 전액 환불했는지 — true면 status가 PAID여도 예매되지 않았다", requiredMode = REQUIRED)
+        boolean refundedForError,
+
         @Schema(description = "결제가 끝나지 않은 까닭 — 그대로 보인다. 실패가 아니면 null", example = "카드 한도를 넘었습니다.", requiredMode = NOT_REQUIRED,
                 nullable = true)
         String failureMessage,
@@ -43,6 +47,6 @@ public record BookingPaymentResponse(
 
     static BookingPaymentResponse from(BookingPaymentResult result) {
         return new BookingPaymentResponse(result.bookingId(), result.holdId(), result.publicAddress(),
-                BookingPaymentStatusCode.from(result.status()), result.failureMessage(), result.seatsHeld(), result.secondsLeft());
+                BookingPaymentStatusCode.from(result.status()), result.refundedForError(), result.failureMessage(), result.seatsHeld(), result.secondsLeft());
     }
 }

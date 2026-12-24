@@ -12,7 +12,10 @@ import com.ticketon.domain.payment.GatewayPayment;
 import com.ticketon.domain.payment.GatewayPaymentStatus;
 import com.ticketon.domain.payment.PaymentApprovalRequest;
 import com.ticketon.domain.payment.PaymentGatewayResult;
+import com.ticketon.domain.payment.PaymentLookupResult;
 import com.ticketon.domain.pricing.Money;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Map;
@@ -24,7 +27,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
-/** 결제 업체만 가짜로 두고 승인과 실패를 실제 HTTP 요청으로 돌린다(#74 완료 조건). Docker가 없는 환경에서는 건너뛴다. */
+/** 결제 업체만 가짜로 두고 승인과 실패를 실제 HTTP 요청으로 돌린다(#74 · #75 완료 조건). Docker가 없는 환경에서는 건너뛴다. */
 @DisplayName("결제 승인과 실패 (진짜 PostgreSQL · 실제 서버)")
 class BookingPaymentIntegrationTest extends SeatHoldTestSupport {
 
@@ -199,6 +202,104 @@ class BookingPaymentIntegrationTest extends SeatHoldTestSupport {
 
         assertThat(heldCount(saturday)).isZero();
         assertThat(count("SELECT sum(sold_count) FROM quantity_zone_stock WHERE event_id = ?")).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("답이 없던 결제가 승인돼 있으면 웹훅이 티켓을 발급하고, 웹훅이 여러 번 와도 한 벌이다")
+    void webhookCompletes() throws Exception {
+        openSales();
+        Browser seoyeon = audience();
+        JsonNode payment = unansweredPayment(seoyeon, holdSeats(seoyeon, 2));
+        given(paymentGatewayPort.findByOrderId(any())).willReturn(found(payment, GatewayPaymentStatus.APPROVED));
+
+        atOnce(() -> webhook(payment), () -> webhook(payment));
+        assertThat(webhook(payment).statusCode()).isEqualTo(200);
+
+        assertThat(approve(seoyeon, payment, 200).get("status").asString()).isEqualTo("PAID");
+        assertThat(count("SELECT count(*) FROM ticket WHERE event_id = ? AND cancelled_at IS NULL")).isEqualTo(2);
+        assertThat(count("SELECT count(*) FROM payment_history_entry e JOIN booking b ON b.id = e.booking_id WHERE b.event_id = ?")).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("승인되지 않았으면 결제 실패로 끝내고, 업체가 모른다고 하면 10분까지 기다린다. 없는 예매번호의 웹훅은 무시한다")
+    void webhookFails() throws Exception {
+        openSales();
+        Browser seoyeon = audience();
+        JsonNode payment = unansweredPayment(seoyeon, holdSeats(seoyeon, 1));
+        given(paymentGatewayPort.findByOrderId(any())).willReturn(new PaymentLookupResult.NotFound());
+        webhook(payment);
+        assertThat(approve(seoyeon, payment, 200).get("status").asString()).isEqualTo("NEEDS_CONFIRMATION");
+
+        given(paymentGatewayPort.findByOrderId(any())).willReturn(found(payment, GatewayPaymentStatus.NOT_APPROVED));
+        webhook(payment);
+
+        JsonNode failed = approve(seoyeon, payment, 200);
+        assertThat(failed.get("status").asString()).isEqualTo("FAILED");
+        assertThat(failed.get("seatsHeld").asBoolean()).isTrue();
+        assertThat(webhook("000000000000").statusCode()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("승인은 났는데 자리를 확정할 수 없으면 전액 환불하고, 티켓은 결제 오류 환불로 취소되고, 사과 메일이 간다")
+    void refundsWhenSeatsLost() throws Exception {
+        issueCoupon("SPRING20", 20, 10);
+        openSales();
+        Browser seoyeon = audience();
+        long hold = holdSeats(seoyeon, 2);
+        JsonNode payment = requestPayment(seoyeon, hold, "SPRING20", 201);
+        jdbcTemplate.update("UPDATE seat_stock SET status = 'AVAILABLE', hold_id = NULL WHERE seat_id = ?", seats.getFirst());
+        gatewayApproves();
+        given(paymentGatewayPort.cancel(any())).willReturn(new PaymentGatewayResult.NoResponse("시간 초과"));
+        assertThat(approve(seoyeon, payment, 200).get("status").asString()).isEqualTo("NEEDS_CONFIRMATION");
+
+        given(paymentGatewayPort.findByOrderId(any())).willReturn(found(payment, GatewayPaymentStatus.APPROVED));
+        given(paymentGatewayPort.cancel(any())).willReturn(new PaymentGatewayResult.Success(payment(payment, GatewayPaymentStatus.CANCELLED)));
+        long mails = notifications("CANCELLATION_REFUNDED", "EMAIL");
+        webhook(payment);
+        webhook(payment);
+
+        JsonNode refunded = approve(seoyeon, payment, 200);
+        assertThat(refunded.get("status").asString()).isEqualTo("PAID");
+        assertThat(refunded.get("refundedForError").asBoolean()).isTrue();
+        assertThat(count("SELECT count(*) FROM ticket WHERE event_id = ? AND cancellation_reason = 'PAYMENT_ERROR_REFUND'")).isEqualTo(2);
+        assertThat(jdbcTemplate.queryForList("SELECT kind || ' ' || amount FROM payment_history_entry WHERE booking_id = ? ORDER BY id",
+                String.class, refunded.get("bookingId").asLong())).containsExactly("PAYMENT 80000", "REFUND 80000");
+        assertThat(heldSeats()).isZero();
+        assertThat(count("SELECT used_count FROM coupon WHERE event_id = ?")).isZero();
+        assertThat(notifications("CANCELLATION_REFUNDED", "EMAIL")).isEqualTo(mails + 1);
+    }
+
+    /** 승인을 요청했는데 답을 받지 못한 결제. */
+    private JsonNode unansweredPayment(Browser audience, long hold) throws Exception {
+        JsonNode payment = requestPayment(audience, hold, null, 201);
+        given(paymentGatewayPort.approve(any())).willReturn(new PaymentGatewayResult.NoResponse("30초 동안 답이 없음"));
+        assertThat(approve(audience, payment, 200).get("status").asString()).isEqualTo("NEEDS_CONFIRMATION");
+        return payment;
+    }
+
+    private static PaymentLookupResult found(JsonNode payment, GatewayPaymentStatus status) {
+        return new PaymentLookupResult.Found(payment(payment, status));
+    }
+
+    private static GatewayPayment payment(JsonNode payment, GatewayPaymentStatus status) {
+        Money amount = Money.of(payment.get("amount").asLong());
+        String bookingNumber = payment.get("bookingNumber").asString();
+        return new GatewayPayment("toss-" + bookingNumber, bookingNumber, status, amount,
+                status == GatewayPaymentStatus.CANCELLED ? Money.ZERO : amount);
+    }
+
+    private HttpResponse<String> webhook(JsonNode payment) throws Exception {
+        return webhook(payment.get("bookingNumber").asString());
+    }
+
+    /** 토스 서버처럼 쿠키도 CSRF 토큰도 없이 보낸다. */
+    private HttpResponse<String> webhook(String orderId) throws Exception {
+        String body = "{\"eventType\":\"PAYMENT_STATUS_CHANGED\",\"createdAt\":\"2027-03-01T20:00:00\",\"data\":{\"orderId\":\"" + orderId
+                + "\",\"status\":\"DONE\"}}";
+        try (HttpClient toss = HttpClient.newHttpClient()) {
+            return toss.send(HttpRequest.newBuilder(uri("/api/webhooks/toss")).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+        }
     }
 
     /** 요청한 금액 그대로 승인한다. */

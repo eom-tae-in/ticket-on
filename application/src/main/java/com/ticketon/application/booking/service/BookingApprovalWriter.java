@@ -3,6 +3,7 @@ package com.ticketon.application.booking.service;
 import com.ticketon.application.booking.port.out.BookingRepository;
 import com.ticketon.application.booking.port.out.SeatHoldRepository;
 import com.ticketon.application.payment.port.out.PaymentHistoryRepository;
+import com.ticketon.application.pricing.port.out.CouponRepository;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.common.TokenGenerator;
 import com.ticketon.domain.booking.BookedTicket;
@@ -10,10 +11,12 @@ import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingPaymentFailure;
 import com.ticketon.domain.booking.BookingPaymentStatus;
 import com.ticketon.domain.booking.SeatHold;
+import com.ticketon.domain.booking.SeatHoldStatus;
 import com.ticketon.domain.payment.PaymentHistory;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.QrKey;
 import com.ticketon.domain.ticket.Ticket;
+import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketParentNumber;
 import com.ticketon.domain.ticket.TicketSession;
 import java.time.Clock;
@@ -37,18 +40,20 @@ class BookingApprovalWriter {
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
     private final PaymentHistoryRepository paymentHistoryRepository;
+    private final CouponRepository couponRepository;
     private final HeldStock heldStock;
     private final UnsettledBookings unsettledBookings;
     private final TokenGenerator tokenGenerator;
     private final Clock clock;
 
     BookingApprovalWriter(SeatHoldRepository seatHoldRepository, BookingRepository bookingRepository, TicketRepository ticketRepository,
-            PaymentHistoryRepository paymentHistoryRepository, HeldStock heldStock, UnsettledBookings unsettledBookings,
-            TokenGenerator tokenGenerator, Clock clock) {
+            PaymentHistoryRepository paymentHistoryRepository, CouponRepository couponRepository, HeldStock heldStock,
+            UnsettledBookings unsettledBookings, TokenGenerator tokenGenerator, Clock clock) {
         this.seatHoldRepository = seatHoldRepository;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
         this.paymentHistoryRepository = paymentHistoryRepository;
+        this.couponRepository = couponRepository;
         this.heldStock = heldStock;
         this.unsettledBookings = unsettledBookings;
         this.tokenGenerator = tokenGenerator;
@@ -83,13 +88,20 @@ class BookingApprovalWriter {
         return new Settlement(booking, hold, true, List.of());
     }
 
-    /** 승인됐다 — 티켓을 발급하고 자리를 팔고 내역에 결제 줄을 남긴다. 쓴 쿠폰은 그대로 쓴 것이다. */
+    /**
+     * 승인됐다 — 티켓을 발급하고 자리를 팔고 내역에 결제 줄을 남긴다. 쓴 쿠폰은 그대로 쓴 것이다.
+     *
+     * @throws SeatsLostException 자리를 확정할 수 없으면 — 아무것도 저장하지 않는다. 부르는 쪽이 전액 환불한다
+     */
     @Transactional
     public Settlement complete(Booking found) {
         SeatHold hold = lockHold(found);
         Booking booking = lock(found);
         if (booking.status() != found.status()) {
             return new Settlement(booking, hold, false, List.of());
+        }
+        if (hold.status() != SeatHoldStatus.ACTIVE) {
+            throw new SeatsLostException("선점 " + booking.seatHoldId() + " — 이미 끝남: " + hold.status());
         }
         Instant now = clock.instant();
         booking.confirmPaid(now);
@@ -119,6 +131,34 @@ class BookingApprovalWriter {
         seatHoldRepository.update(hold);
         unsettledBookings.fail(booking, failure, now);
         return new Settlement(booking, hold, true, List.of());
+    }
+
+    /**
+     * 승인은 났는데 자리를 확정하지 못해 전액을 돌려줬다 — 티켓을 발급하자마자 결제 오류 환불로 취소하고 내역에 결제와 환불을 남긴다. 쿠폰도 돌려준다. 결제
+     * 업체에서 환불이 끝난 뒤에 부른다.
+     */
+    @Transactional
+    public Settlement recordPaymentErrorRefund(Booking found) {
+        SeatHold hold = lockHold(found);
+        Booking booking = lock(found);
+        if (booking.status() != found.status()) {
+            return new Settlement(booking, hold, false, List.of());
+        }
+        Instant now = clock.instant();
+        booking.confirmPaid(now);
+        bookingRepository.update(booking);
+        heldStock.releaseWhatRemains(hold, hold.endForPaymentError());
+        seatHoldRepository.update(hold);
+        List<Ticket> tickets = ticketRepository.addAll(booking.eventId(), ticketsOf(booking));
+        PaymentHistory history = PaymentHistory.startWithBookingPayment(tickets, now);
+        for (Ticket ticket : tickets) {
+            ticket.cancel(TicketCancellationReason.PAYMENT_ERROR_REFUND, now);
+            ticketRepository.update(ticket);
+        }
+        history.recordCancellationRefund(tickets, booking.amount(), now);
+        paymentHistoryRepository.appendNew(history);
+        couponRepository.returnUse(booking.id().orElseThrow(), now);
+        return new Settlement(booking, hold, true, tickets);
     }
 
     private SeatHold lockHold(Booking booking) {

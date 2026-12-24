@@ -2,6 +2,7 @@ package com.ticketon.domain.booking;
 
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.pricing.Money;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -123,6 +124,11 @@ public final class Booking {
         requireStatus(BookingPaymentStatus.NEEDS_CONFIRMATION);
         paidAt = Objects.requireNonNull(now, "now");
         status = BookingPaymentStatus.PAID;
+    }
+
+    /** 승인을 요청한 뒤 답을 기다린 지 이만큼 됐는지. */
+    public boolean hasWaitedForApproval(Duration period, Instant now) {
+        return approvalRequest != null && !now.isBefore(approvalRequest.requestedAt().plus(period));
     }
 
     private void requireStatus(BookingPaymentStatus required) {

@@ -377,6 +377,15 @@ public final class SeatHold {
         end(SeatHoldStatus.COMPLETED);
     }
 
+    /**
+     * 승인은 났는데 자리를 확정하지 못해 전액 환불한다 — 남은 자리를 풀고 끝낸다. 이미 끝난 선점이면 풀 것이 없다.
+     *
+     * @return 담겨 있던 티켓
+     */
+    public List<HeldTicket> endForPaymentError() {
+        return status == SeatHoldStatus.ACTIVE ? end(SeatHoldStatus.EXPIRED) : List.of();
+    }
+
     private List<HeldTicket> end(SeatHoldStatus ended) {
         List<HeldTicket> released = tickets;
         tickets = List.of();

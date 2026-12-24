@@ -2,6 +2,7 @@ package com.ticketon.application.booking.port.out;
 
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingNumber;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,6 +32,9 @@ public interface BookingRepository {
 
     /** 예매 건 줄을 잠그고 읽는다. 그 선점 줄을 먼저 잠갔어야 한다. */
     Optional<Booking> findByIdForUpdate(long bookingId);
+
+    /** 그 시각까지 승인을 요청했는데 결과를 아직 모르는 예매 건 — 먼저 요청한 차례. 잠그지 않는다. */
+    List<Booking> findUnconfirmedRequestedBy(Instant requestedBy);
 
     /** 그 관객이 그 행사에서 결제를 마친 예매 건 id — 티켓이 있는 예매 건이다. */
     List<Long> findPaidIds(long eventId, long audienceAccountId);

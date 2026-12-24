@@ -98,7 +98,11 @@ class HeldStock {
         }
     }
 
-    /** 결제한 자리를 그 티켓들로 판다. 잠그는 순서는 {@link #release}와 같다. */
+    /**
+     * 결제한 자리를 그 티켓들로 판다. 잠그는 순서는 {@link #release}와 같다.
+     *
+     * @throws SeatsLostException 잡아 둔 자리가 재고에 없으면
+     */
     void sell(SeatHold hold, List<Ticket> tickets) {
         long holdId = hold.id().orElseThrow();
         List<Ticket> seated = tickets.stream().filter(ticket -> ticket.seatId().isPresent())
@@ -108,11 +112,27 @@ class HeldStock {
         for (long sessionId : hold.sessionIds()) {
             for (Ticket ticket : seated) {
                 long seatId = ticket.seatId().getAsLong();
-                requireHeld(seatHoldingPort.sellSeat(sessionId, seatId, holdId, ticket.id().orElseThrow()), holdId,
+                requireSellable(seatHoldingPort.sellSeat(sessionId, seatId, holdId, ticket.id().orElseThrow()), holdId,
                         "회차 " + sessionId + ", 좌석 " + seatId);
             }
-            countByZone.forEach((zoneId, count) -> requireHeld(seatHoldingPort.sellQuantity(sessionId, zoneId, count), holdId,
+            countByZone.forEach((zoneId, count) -> requireSellable(seatHoldingPort.sellQuantity(sessionId, zoneId, count), holdId,
                     "회차 " + sessionId + ", 구역 " + zoneId + ", " + count + "매"));
+        }
+    }
+
+    /** 승인은 났는데 자리를 확정하지 못했다 — 아직 남아 있는 자리만 푼다. */
+    void releaseWhatRemains(SeatHold hold, List<HeldTicket> released) {
+        seatHoldingPort.releaseSeats(hold.id().orElseThrow());
+        Map<Long, Integer> countByZone = new TreeMap<>();
+        released.stream().filter(ticket -> ticket.seatId().isEmpty()).forEach(ticket -> countByZone.merge(ticket.zoneId(), 1, Integer::sum));
+        for (long sessionId : hold.sessionIds()) {
+            countByZone.forEach((zoneId, count) -> seatHoldingPort.releaseQuantity(sessionId, zoneId, count));
+        }
+    }
+
+    private static void requireSellable(boolean sold, long holdId, String detail) {
+        if (!sold) {
+            throw new SeatsLostException("선점 " + holdId + ", " + detail);
         }
     }
 
