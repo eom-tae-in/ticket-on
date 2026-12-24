@@ -139,6 +139,18 @@ public class EventPersistenceAdapter implements EventRepository {
         saveSalesPauses(id, event.salesPauses());
     }
 
+    @Override
+    public void delete(long eventId, Instant now) {
+        int deleted = dsl.update(EVENT)
+                .set(EVENT.DELETED_AT, toDatabaseTime(now))
+                .where(EVENT.ID.eq(eventId))
+                .and(EVENT.DELETED_AT.isNull())
+                .execute();
+        if (deleted == 0) {
+            throw new IllegalArgumentException("표에 없거나 이미 지운 행사를 지우려 했습니다: " + eventId);
+        }
+    }
+
     /** 공개 주소 · 주최자를 뺀 행사 줄의 칸 — 넣을 때와 고칠 때 같다. */
     private Map<Field<?>, Object> changeableColumns(Event event) {
         EventBasicInformation information = event.basicInformation();

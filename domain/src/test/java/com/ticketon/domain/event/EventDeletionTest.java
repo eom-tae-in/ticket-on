@@ -19,14 +19,21 @@ class EventDeletionTest {
     @EnumSource(EventStatus.class)
     @DisplayName("결제된 예매와 초대권이 한 번도 없었으면 상태와 상관없이 지울 수 있다")
     void deletableWithoutTickets(EventStatus status) {
-        assertThatNoException().isThrownBy(() -> springPlayIn(status).requireDeletable(false));
+        assertThatNoException().isThrownBy(() -> springPlayIn(status).requireDeletable(false, false));
     }
 
     @ParameterizedTest(name = "{0}")
     @EnumSource(EventStatus.class)
     @DisplayName("한 장이라도 팔렸거나 초대권을 발권했으면(전부 취소 · 회수됐어도) 지울 수 없다")
     void notDeletableWithTicketHistory(EventStatus status) {
-        assertRejected(() -> springPlayIn(status).requireDeletable(true), EventErrorCode.EVENT_HAD_TICKETS);
+        assertRejected(() -> springPlayIn(status).requireDeletable(true, false), EventErrorCode.EVENT_HAD_TICKETS);
+    }
+
+    @Test
+    @DisplayName("티켓은 없어도 지금 자리를 잡고 결제하는 관객이 있으면 지우지 못한다 — 티켓이 있었으면 그 까닭을 먼저 알린다")
+    void notDeletableWhileBeingBooked() {
+        assertRejected(() -> springPlayIn(EventStatus.ON_SALE).requireDeletable(false, true), EventErrorCode.EVENT_BEING_BOOKED);
+        assertRejected(() -> springPlayIn(EventStatus.ON_SALE).requireDeletable(true, true), EventErrorCode.EVENT_HAD_TICKETS);
     }
 
     @Test
@@ -54,7 +61,7 @@ class EventDeletionTest {
     void ownerDeletesOnSaleEventWithoutSales() {
         Event event = springPlayIn(EventStatus.ON_SALE);
 
-        assertThatNoException().isThrownBy(() -> event.requireDeletable(false));
+        assertThatNoException().isThrownBy(() -> event.requireDeletable(false, false));
         assertThat(event.deleteAction()).isEqualTo(StaffAction.DELETE_EVENT_AFTER_SALES_STARTED);
     }
 }

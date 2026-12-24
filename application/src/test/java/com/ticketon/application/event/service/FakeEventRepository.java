@@ -3,6 +3,7 @@ package com.ticketon.application.event.service;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.domain.event.Event;
 import com.ticketon.domain.event.EventPublicAddress;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -65,6 +66,11 @@ final class FakeEventRepository implements EventRepository {
         }
         rowLockLog.record("행사 " + id + " FOR UPDATE");
         return findById(id);
+    }
+
+    @Override
+    public void delete(long eventId, Instant now) {
+        events.remove(eventId);
     }
 
     /** {@link #findByIdForUpdate}와 같되 잠금 기록에 "FOR KEY SHARE"로 남긴다. */
