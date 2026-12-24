@@ -5,6 +5,7 @@ import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.PerformerChangeRepository;
 import com.ticketon.application.event.service.EventChangeHistoryRecorder;
 import com.ticketon.application.eventchange.port.in.AnnouncePerformerChangeCommand;
+import com.ticketon.application.eventchange.port.in.AnnouncePerformerChangeOnBehalfUseCase;
 import com.ticketon.application.eventchange.port.in.AnnouncePerformerChangeUseCase;
 import com.ticketon.application.eventchange.port.in.EventSessionQuery;
 import com.ticketon.application.eventchange.port.in.PerformerChangeAnnouncedResult;
@@ -16,6 +17,7 @@ import com.ticketon.application.eventchange.service.EventChangeEditing.Target;
 import com.ticketon.common.WebAddress;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.event.EventChangeHistory;
+import com.ticketon.domain.event.EventChangeHistoryVersion;
 import com.ticketon.domain.event.PerformerChange;
 import com.ticketon.domain.event.SessionPerformers;
 import com.ticketon.domain.eventchange.EventChangeErrorCode;
@@ -24,17 +26,19 @@ import com.ticketon.domain.notification.NotificationContent;
 import com.ticketon.domain.notification.NotificationKind;
 import com.ticketon.domain.organizer.StaffAction;
 import com.ticketon.domain.ticket.DeductionExemptionCause;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 출연자 변경 알림 — 행사 줄 → 회차 줄 → 예매 건 줄 → 티켓 줄 순서로 잠근다. 알린 때에 이미 산 표가 모두 대상이다. 뒤에 산 사람은 알고 산 것이다.
  */
 @Service
-public class AnnouncePerformerChangeService implements AnnouncePerformerChangeUseCase {
+public class AnnouncePerformerChangeService implements AnnouncePerformerChangeUseCase, AnnouncePerformerChangeOnBehalfUseCase {
 
     private final EventChangeEditing editing;
     private final AffectedTickets affectedTickets;
@@ -61,8 +65,16 @@ public class AnnouncePerformerChangeService implements AnnouncePerformerChangeUs
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PerformerChangePreviewResult preview(EventSessionQuery query) {
-        Target target = editing.read(query.actingStaff(), query.eventId(), StaffAction.NOTIFY_PERFORMER_CHANGE);
-        long sessionId = query.sessionId();
+        return preview(editing.read(query.actingStaff(), query.eventId(), StaffAction.NOTIFY_PERFORMER_CHANGE), query.sessionId());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PerformerChangePreviewResult previewOnBehalf(long eventId, long sessionId) {
+        return preview(editing.readForAdmin(eventId), sessionId);
+    }
+
+    private PerformerChangePreviewResult preview(Target target, long sessionId) {
         PerformerChangeDeadline deadline = PerformerChangeDeadline.of(target.schedule(), sessionId);
         deadline.requireOpen(target.now());
         Affected affected = affectedTickets.read(Set.of(sessionId));
@@ -75,14 +87,23 @@ public class AnnouncePerformerChangeService implements AnnouncePerformerChangeUs
     @Override
     @Transactional
     public PerformerChangeAnnouncedResult announce(AnnouncePerformerChangeCommand command) {
-        Target target = editing.lock(command.actingStaff(), command.eventId(), StaffAction.NOTIFY_PERFORMER_CHANGE);
-        long sessionId = command.sessionId();
+        return announce(editing.lock(command.actingStaff(), command.eventId(), StaffAction.NOTIFY_PERFORMER_CHANGE), command.sessionId(),
+                command.description(), command.performers());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public PerformerChangeAnnouncedResult announceOnBehalf(long eventId, long sessionId, String description, Optional<SessionPerformers> performers) {
+        return announce(editing.lockForAdmin(eventId), sessionId, description, performers);
+    }
+
+    private PerformerChangeAnnouncedResult announce(Target target, long sessionId, String description, Optional<SessionPerformers> performers) {
         PerformerChangeDeadline.of(target.schedule(), sessionId).requireOpen(target.now());
         scheduleRepository.lockForChange(Set.of(sessionId));
         Affected affected = affectedTickets.exempt(Set.of(sessionId), DeductionExemptionCause.PERFORMER_CHANGE);
-        PerformerChange change = new PerformerChange(sessionId, command.description(), target.now());
-        performerChangeRepository.add(command.eventId(), change);
-        changePerformers(target, command);
+        PerformerChange change = new PerformerChange(sessionId, description, target.now());
+        performerChangeRepository.add(target.eventId(), change);
+        changePerformers(target, sessionId, performers);
         String session = EventChangeText.shortDateOf(target.schedule(), sessionId);
         editing.record(target, "출연자 변경 알림: %s (%s)".formatted(session, change.description()));
         noticeSender.start(affected, noticeOf(target, session, change));
@@ -90,21 +111,22 @@ public class AnnouncePerformerChangeService implements AnnouncePerformerChangeUs
     }
 
     /** 출연 칸이 있으면 바뀐 내용으로 고치고, 이력에 알렸다고 남긴다. */
-    private void changePerformers(Target target, AnnouncePerformerChangeCommand command) {
-        Optional<SessionPerformers> before = target.schedule().session(command.sessionId()).performers();
-        if (before.isEmpty() && command.performers().isEmpty()) {
+    private void changePerformers(Target target, long sessionId, Optional<SessionPerformers> changed) {
+        Optional<SessionPerformers> before = target.schedule().session(sessionId).performers();
+        if (before.isEmpty() && changed.isEmpty()) {
             return;
         }
-        SessionPerformers after = command.performers().orElseThrow(
-                () -> new RuleViolationException(EventChangeErrorCode.CHANGED_PERFORMERS_REQUIRED, "회차 " + command.sessionId()));
-        if (!target.event().changeSessionPerformers(target.schedule(), command.sessionId(), after, target.now())) {
+        SessionPerformers after = changed.orElseThrow(
+                () -> new RuleViolationException(EventChangeErrorCode.CHANGED_PERFORMERS_REQUIRED, "회차 " + sessionId));
+        if (!target.event().changeSessionPerformers(target.schedule(), sessionId, after, target.now())) {
             return;
         }
         scheduleRepository.save(target.schedule(), target.now());
         eventRepository.save(target.event());
-        historyRecorder.record(target.permission(), command.eventId(),
-                EventChangeHistory.performersVersion(target.event(), target.schedule(), command.sessionId(), before).stream().toList(), true,
-                target.now());
+        List<EventChangeHistoryVersion> versions = EventChangeHistory.performersVersion(target.event(), target.schedule(), sessionId, before)
+                .stream().toList();
+        target.staff().ifPresentOrElse(staff -> historyRecorder.record(staff, target.eventId(), versions, true, target.now()),
+                () -> historyRecorder.recordByAdmin(target.eventId(), versions, target.now()));
     }
 
     private ChangeNotice noticeOf(Target target, String session, PerformerChange change) {

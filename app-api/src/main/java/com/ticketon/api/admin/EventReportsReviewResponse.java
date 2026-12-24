@@ -135,7 +135,7 @@ public record EventReportsReviewResponse(
             @Schema(description = "바꾼 시각", requiredMode = REQUIRED)
             OffsetDateTime changedAt,
 
-            @Schema(description = "바꾼 운영진의 닉네임", requiredMode = REQUIRED)
+            @Schema(description = "바꾼 운영진의 닉네임. 관리자가 대신 바꿨으면 '관리자'", requiredMode = REQUIRED)
             String changedBy,
 
             @Schema(description = "예매자에게 알렸는지", requiredMode = REQUIRED)

@@ -343,6 +343,23 @@ public final class AdminOperationRecord {
                 "미수금 납부 확인 — %s · %,d원 · 입금일 %s".formatted(target, amount.won(), paidOn), null, confirmedAt);
     }
 
+    /**
+     * 공연 지연 대신 처리 기록.
+     *
+     * @param target 행사 이름과 회차 날짜 — "새벽의 끝 · 5월 8일(토)"
+     */
+    public static AdminOperationRecord performanceDelayHandled(AccountRef admin, long eventId, String target, int tickets, Instant handledAt) {
+        return of(admin, AdminOperationKind.HANDLE_PERFORMANCE_DELAY, eventId, "공연 지연 대신 처리 — %s · %d장 환급".formatted(target, tickets), null,
+                handledAt);
+    }
+
+    /** 출연자 변경 대신 알림 기록. target은 {@link #performanceDelayHandled}와 같다. */
+    public static AdminOperationRecord performerChangeAnnounced(AccountRef admin, long eventId, String target, String description,
+            Instant announcedAt) {
+        return of(admin, AdminOperationKind.ANNOUNCE_PERFORMER_CHANGE, eventId, "출연자 변경 대신 알림 — %s (%s)".formatted(target, description.strip()),
+                null, announcedAt);
+    }
+
     /** 조작한 관리자. */
     public AccountRef operator() {
         return operator;

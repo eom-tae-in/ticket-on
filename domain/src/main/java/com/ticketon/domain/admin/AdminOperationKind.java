@@ -88,7 +88,13 @@ public enum AdminOperationKind {
     REJECT_ORGANIZER_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
 
     /** 새 주최자 신청을 다시 열기 신청으로 돌림. */
-    TURN_APPLICATION_INTO_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION);
+    TURN_APPLICATION_INTO_REOPENING(AdminOperationTargetKind.ORGANIZER_APPLICATION),
+
+    /** 공연 지연 대신 처리(docs/08 "공연 지연"). */
+    HANDLE_PERFORMANCE_DELAY(AdminOperationTargetKind.EVENT),
+
+    /** 출연자 변경 대신 알림(docs/04 "출연자 변경"). */
+    ANNOUNCE_PERFORMER_CHANGE(AdminOperationTargetKind.EVENT);
 
     private final AdminOperationTargetKind targetKind;
 

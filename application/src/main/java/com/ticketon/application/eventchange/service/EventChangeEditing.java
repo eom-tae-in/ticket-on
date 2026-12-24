@@ -23,6 +23,7 @@ import com.ticketon.domain.organizer.StaffOperationTargetKind;
 import java.text.Normalizer;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -55,10 +56,10 @@ class EventChangeEditing {
     /**
      * 조치할 행사.
      *
-     * @param permission 확인한 권한 — 조작 기록에 남긴다
+     * @param staff      확인한 운영진 권한 — 조작 기록에 남긴다. 관리자가 대신 하면 비어 있고, 기록은 관리자 쪽이 남긴다
      * @param now        행사 줄을 잠근 뒤의 시각. 이 조치는 모두 이 시각으로 본다
      */
-    record Target(StaffPermissionResult permission, Event event, EventSchedule schedule, Instant now) {
+    record Target(Optional<StaffPermissionResult> staff, Event event, EventSchedule schedule, Instant now) {
 
         long eventId() {
             return schedule.eventId();
@@ -88,29 +89,48 @@ class EventChangeEditing {
         StaffPermissionResult permission = EventEditingLocks.lockOrganizer(checkStaffPermissionUseCase, staffAccountRepository,
                 organizerRepository, new CheckStaffPermissionQuery(actingStaff, action));
         Event event = EventEditingLocks.lockEvent(eventRepository, scheduleRepository, permission, eventId, clock);
-        return target(permission, event, clock.instant());
+        return target(Optional.of(permission), event, clock.instant());
+    }
+
+    /** 관리자가 주최자 대신 조치할 행사를 잠근다 — 권한은 관리자 쪽이 확인했다. */
+    Target lockForAdmin(long eventId) {
+        Event event = eventRepository.findByIdForUpdate(eventId).orElseThrow(() -> notFound(eventId));
+        Target target = target(Optional.empty(), event, clock.instant());
+        if (event.advanceByTime(target.schedule(), target.now())) {
+            eventRepository.save(event);
+        }
+        return target;
     }
 
     /** 잠그지 않고 읽는다 — 조치하기 전에 보는 화면이 쓴다. 스냅숏 하나(REPEATABLE READ)인 트랜잭션에서 부른다. */
     Target read(ActingStaff actingStaff, long eventId, StaffAction action) {
         StaffPermissionResult permission = checkStaffPermissionUseCase.check(new CheckStaffPermissionQuery(actingStaff, action));
         Event event = eventRepository.findById(eventId).filter(found -> permission.covers(found.organizerId()))
-                .orElseThrow(() -> new NotFoundException(EventErrorCode.EVENT_NOT_FOUND,
-                        "행사 " + eventId + ", 주최자 " + permission.organizerId()));
-        return target(permission, event, clock.instant());
+                .orElseThrow(() -> notFound(eventId));
+        return target(Optional.of(permission), event, clock.instant());
+    }
+
+    /** 관리자가 조치하기 전에 보는 화면이 쓴다. */
+    Target readForAdmin(long eventId) {
+        return target(Optional.empty(), eventRepository.findById(eventId).orElseThrow(() -> notFound(eventId)), clock.instant());
+    }
+
+    private static NotFoundException notFound(long eventId) {
+        return new NotFoundException(EventErrorCode.EVENT_NOT_FOUND, "행사 " + eventId);
     }
 
     /** 판매를 시작하지 않은 행사에는 조치할 것이 없다 — 위저드에서 고치거나 지운다. */
-    private Target target(StaffPermissionResult permission, Event event, Instant now) {
+    private Target target(Optional<StaffPermissionResult> staff, Event event, Instant now) {
         long eventId = event.id().orElseThrow();
         if (event.status() == EventStatus.DRAFT) {
             throw new RuleViolationException(EventErrorCode.EVENT_NOT_CANCELLABLE, "행사 " + eventId + " — 작성 중");
         }
-        return new Target(permission, event, scheduleRepository.findByEventId(eventId).orElseThrow(), now);
+        return new Target(staff, event, scheduleRepository.findByEventId(eventId).orElseThrow(), now);
     }
 
+    /** 운영진의 조작 기록에 남긴다. 관리자가 대신 했으면 남기지 않는다. */
     void record(Target target, String summary) {
-        recordStaffOperationUseCase.record(new RecordStaffOperationCommand(target.permission(), StaffOperationTargetKind.EVENT,
-                target.eventId(), summary, target.now()));
+        target.staff().ifPresent(staff -> recordStaffOperationUseCase.record(new RecordStaffOperationCommand(staff,
+                StaffOperationTargetKind.EVENT, target.eventId(), summary, target.now())));
     }
 }
