@@ -3,8 +3,11 @@ package com.ticketon.domain.booking;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.ticketon.domain.booking.BookedTicket.BookedSession;
+import com.ticketon.domain.booking.Booking.ApprovalRequest;
+import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.pricing.DiscountKind;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.pricing.SessionPrice;
@@ -22,12 +25,40 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("예매 건")
 class BookingTest {
 
+    private static final ApprovalRequest APPROVAL = new ApprovalRequest("toss-key", BookingFixtures.DURING_SALES);
     private static final LocalDate SESSION_DATE = LocalDate.of(2026, 3, 14);
 
     @Test
     @DisplayName("결제할 금액은 티켓마다 낼 가격의 합이다")
     void amount() {
         assertThat(booking(BookingPaymentStatus.AWAITING_PAYMENT, null).amount()).isEqualTo(Money.of(90_000));
+    }
+
+    @Test
+    @DisplayName("승인을 요청하면 결과를 받을 때까지 확인 필요이고, 승인되면 결제 완료다")
+    void approval() {
+        Booking booking = booking(BookingPaymentStatus.AWAITING_PAYMENT, null);
+
+        booking.requestApproval("toss-key", Money.of(90_000), BookingFixtures.DURING_SALES);
+        assertThat(booking.status()).isEqualTo(BookingPaymentStatus.NEEDS_CONFIRMATION);
+        assertThat(booking.approvalRequest()).contains(APPROVAL);
+
+        booking.confirmPaid(BookingFixtures.DURING_SALES.plusSeconds(2));
+        assertThat(booking.status()).isEqualTo(BookingPaymentStatus.PAID);
+        assertThat(booking.paidAt()).contains(BookingFixtures.DURING_SALES.plusSeconds(2));
+        assertThatIllegalStateException()
+                .isThrownBy(() -> booking.requestApproval("toss-key", Money.of(90_000), BookingFixtures.DURING_SALES));
+    }
+
+    @Test
+    @DisplayName("결제창에서 돌아온 금액이 다르면 승인을 요청하지 않고 결제 대기로 남는다")
+    void amountMismatch() {
+        Booking booking = booking(BookingPaymentStatus.AWAITING_PAYMENT, null);
+
+        assertThatThrownBy(() -> booking.requestApproval("toss-key", Money.of(100), BookingFixtures.DURING_SALES))
+                .isInstanceOfSatisfying(RuleViolationException.class,
+                        refused -> assertThat(refused.errorCode()).isEqualTo(BookingErrorCode.PAYMENT_AMOUNT_MISMATCH));
+        assertThat(booking.status()).isEqualTo(BookingPaymentStatus.AWAITING_PAYMENT);
     }
 
     @Test
@@ -78,6 +109,8 @@ class BookingTest {
                         new TicketPrice(Money.of(50_000), DiscountKind.COUPON, Money.of(10_000))));
         return Booking.restore(BookingFixtures.BOOKING_ID, new BookingNumber("482915060091"), BookingFixtures.PLAY_EVENT_ID,
                 BookingFixtures.AUDIENCE_ID, 900L, null, BookerAgeGroup.TWENTIES, tickets, Set.of(BookingConsentItem.CANCELLATION_POLICY),
-                BookingFixtures.DURING_SALES, status, failure);
+                BookingFixtures.DURING_SALES, status, failure,
+                status == BookingPaymentStatus.NEEDS_CONFIRMATION || status == BookingPaymentStatus.PAID ? APPROVAL : null,
+                status == BookingPaymentStatus.PAID ? BookingFixtures.DURING_SALES : null);
     }
 }

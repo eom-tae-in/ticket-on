@@ -14,5 +14,8 @@ public enum SeatHoldStatus {
     REPLACED,
 
     /** 시간이 끝나 풀렸다. */
-    EXPIRED
+    EXPIRED,
+
+    /** 결제를 마쳤다 — 잡은 자리는 팔렸다. */
+    COMPLETED
 }

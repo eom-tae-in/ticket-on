@@ -184,6 +184,7 @@ public final class SeatHold {
             case ACTIVE -> timer.requireRunningAt(now);
             case REPLACED -> throw new ConflictException(BookingErrorCode.SEAT_HOLD_REPLACED, describe());
             case EXPIRED -> throw new RuleViolationException(BookingErrorCode.SEAT_HOLD_EXPIRED, describe());
+            case COMPLETED -> throw new RuleViolationException(BookingErrorCode.SEAT_HOLD_COMPLETED, describe());
         }
     }
 
@@ -361,6 +362,19 @@ public final class SeatHold {
             throw new IllegalStateException("결제 시간이 끝난 선점이 아닙니다: " + describe());
         }
         return end(SeatHoldStatus.EXPIRED);
+    }
+
+    /**
+     * 결제가 승인됐다 — 잡은 자리를 판다. 결제 시간이 그 사이 끝났어도 끝낸다: 돈을 받았으면 좌석은 반드시 준다(docs/06 "타이머는 결제창을 열면 재설정").
+     *
+     * @throws IllegalStateException 끝난 선점이거나 결제창을 열지 않았으면
+     */
+    public void complete() {
+        requireActive();
+        if (timer.stage() != SeatHoldTimerStage.PAYMENT) {
+            throw new IllegalStateException("결제창을 열지 않은 선점입니다: " + describe());
+        }
+        end(SeatHoldStatus.COMPLETED);
     }
 
     private List<HeldTicket> end(SeatHoldStatus ended) {
