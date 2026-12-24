@@ -45,6 +45,9 @@ public interface TicketRepository {
 
     Optional<Ticket> findByIdForUpdate(long ticketId);
 
+    /** 그 티켓의 행사 — 검표가 "이 행사의 티켓이 아닙니다"를 가린다. */
+    Optional<Long> findEventIdOf(long ticketId);
+
     /** 지금 열쇠로 찾는다 — 취소된 티켓도 찾는다. 검표가 "취소된 티켓"이라고 알려 주어야 한다. */
     Optional<Ticket> findByCurrentQrKey(QrKey qrKey);
 

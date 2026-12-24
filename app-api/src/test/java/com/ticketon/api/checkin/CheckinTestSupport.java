@@ -4,6 +4,7 @@ import com.ticketon.api.booking.BoughtTicketsTestSupport;
 import com.ticketon.common.MutableClock;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.context.bean.override.convention.TestBean;
@@ -59,6 +60,29 @@ abstract class CheckinTestSupport extends BoughtTicketsTestSupport {
     void openAsStaff(Browser staff, long entranceId) throws Exception {
         staff.send("PUT", "/api/checkin/event", Map.of("organizerId", organizerId(), "eventId", eventId), 200);
         staff.send("PUT", "/api/checkin/entrance", Map.of("entranceId", entranceId), 200);
+    }
+
+    static final String SCANS = "/api/checkin/scans";
+
+    static JsonNode scan(Browser tablet, String qr, boolean force) throws Exception {
+        return tablet.send("POST", SCANS, Map.of("qrText", qr, "force", force), 200);
+    }
+
+    /** 새 관객이 토요일 좌석을 앞에서부터 사고, 그 표들의 QR을 순번대로 돌려준다. */
+    List<String> buySaturdaySeats(int count) throws Exception {
+        openSales();
+        Browser seoyeon = audience();
+        return qrsOf(buy(seoyeon, holdSeats(seoyeon, count)));
+    }
+
+    List<String> qrsOf(long bookingId) {
+        return jdbcTemplate.queryForList("SELECT qr_key FROM ticket WHERE parent_kind = 'BOOKING' AND parent_id = ? ORDER BY sequence", String.class,
+                bookingId);
+    }
+
+    /** 이 행사의 입장 기록 — 쌓인 순서대로. */
+    List<Map<String, Object>> entries() {
+        return jdbcTemplate.queryForList("SELECT * FROM entry_record WHERE event_id = ? ORDER BY id", eventId);
     }
 
     long organizerId() {
