@@ -6,6 +6,7 @@ import com.ticketon.application.booking.port.in.BookingHistoryResult;
 import com.ticketon.common.KoreanTime;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -113,6 +114,8 @@ public record BookingHistoryResponse(
      * @param statusLabel  상태 문구. 취소됐으면 까닭이 붙는다
      * @param showsQr      QR과 공유 버튼을 보일지
      * @param sessions     가리키는 회차 — 날짜 순
+     * @param forfeitedDays    묶음권에서 포기한 날 — 날짜 순
+     * @param forfeitableDates 묶음권에서 출연자가 바뀌어 지금 포기할 수 있는 날 — 날짜 순
      */
     @Schema(description = "티켓 한 줄")
     public record TicketLineResponse(
@@ -141,12 +144,40 @@ public record BookingHistoryResponse(
             boolean showsQr,
 
             @ArraySchema(arraySchema = @Schema(description = "가리키는 회차 — 날짜 순", requiredMode = REQUIRED))
-            List<TicketSessionResponse> sessions) {
+            List<TicketSessionResponse> sessions,
+
+            @ArraySchema(arraySchema = @Schema(description = "묶음권에서 포기한 날 — 날짜 순", requiredMode = REQUIRED))
+            List<ForfeitedDayResponse> forfeitedDays,
+
+            @ArraySchema(arraySchema = @Schema(description = "묶음권에서 출연자가 바뀌어 지금 포기할 수 있는 날 — 날짜 순", requiredMode = REQUIRED))
+            List<LocalDate> forfeitableDates) {
 
         static TicketLineResponse from(BookingHistoryResult.TicketLine line) {
             return new TicketLineResponse(line.ticketId(), line.label(), line.number(), line.price(), DiscountKindCode.from(line.discountKind()),
                     TicketDisplayStatusCode.from(line.status()), line.statusLabel(), line.showsQr(),
-                    line.sessions().stream().map(TicketSessionResponse::from).toList());
+                    line.sessions().stream().map(TicketSessionResponse::from).toList(),
+                    line.forfeitedDays().stream()
+                            .map(day -> new ForfeitedDayResponse(day.date(), day.refundAmount(), day.compensation())).toList(),
+                    line.forfeitableDates());
         }
+    }
+
+    /**
+     * 묶음권에서 포기한 하루.
+     *
+     * @param date         날짜
+     * @param refundAmount 돌려받은 그날 몫(원)
+     * @param compensation 배상액(원)
+     */
+    @Schema(description = "묶음권에서 포기한 하루")
+    public record ForfeitedDayResponse(
+            @Schema(description = "날짜", example = "2027-05-04", requiredMode = REQUIRED)
+            LocalDate date,
+
+            @Schema(description = "돌려받은 그날 몫(원)", example = "29833", requiredMode = REQUIRED)
+            long refundAmount,
+
+            @Schema(description = "배상액(원)", example = "2983", requiredMode = REQUIRED)
+            long compensation) {
     }
 }

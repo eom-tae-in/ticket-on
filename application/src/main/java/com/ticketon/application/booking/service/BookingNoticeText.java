@@ -29,7 +29,8 @@ final class BookingNoticeText {
                 .collect(Collectors.joining(", "));
     }
 
-    private static String dateOf(EventForSale sale, long sessionId) {
+    /** "2027년 5월 8일(토) 19:00". 종일형은 날짜만 쓴다. */
+    static String dateOf(EventForSale sale, long sessionId) {
         LocalDate date = sale.schedule().dateOf(sessionId).date();
         return DATE.format(date) + sale.schedule().session(sessionId).time().map(time -> " " + TIME.format(time.startTime())).orElse("");
     }

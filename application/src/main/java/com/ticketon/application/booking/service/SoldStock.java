@@ -41,6 +41,15 @@ class SoldStock {
         bySession.forEach(this::giveBackIn);
     }
 
+    /**
+     * 묶음권에서 포기한 하루의 자리만 돌린다(docs/07 "포기한 날의 자리는 바로 다시 팔립니다"). 나머지 날의 자리는 그대로다.
+     *
+     * @throws IllegalStateException 재고가 그 티켓의 자리로 적혀 있지 않으면
+     */
+    void giveBackDay(Ticket bundleTicket, long sessionId) {
+        giveBackIn(sessionId, List.of(bundleTicket));
+    }
+
     private void giveBackIn(long sessionId, List<Ticket> tickets) {
         tickets.stream().filter(ticket -> ticket.seatId().isPresent())
                 .sorted(Comparator.comparingLong(ticket -> ticket.seatId().getAsLong()))
