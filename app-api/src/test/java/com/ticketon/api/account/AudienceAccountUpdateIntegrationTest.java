@@ -188,7 +188,8 @@ class AudienceAccountUpdateIntegrationTest {
 
         mockMvc.perform(changeMarketing(seoyun, false))
                 .andExpect(status().isOk())
-                .andExpect(content().json("{\"agreed\": false, \"agreedAt\": null}", JsonCompareMode.STRICT));
+                .andExpect(content().json("{\"agreed\": false, \"agreedAt\": null, \"withdrawnAt\": \"2026-04-10T21:00:00+09:00\"}",
+                        JsonCompareMode.STRICT));
 
         assertThat(marketingConsentRecordsOf(seoyun)).containsExactly(
                 "true:2026-02-20T10:00+09:00", "false:2026-04-10T21:00+09:00");
@@ -211,7 +212,7 @@ class AudienceAccountUpdateIntegrationTest {
 
         mockMvc.perform(changeMarketing(seoyun, true))
                 .andExpect(status().isOk())
-                .andExpect(content().json("{\"agreed\": true, \"agreedAt\": \"2026-03-01T09:30:00+09:00\"}",
+                .andExpect(content().json("{\"agreed\": true, \"agreedAt\": \"2026-03-01T09:30:00+09:00\", \"withdrawnAt\": null}",
                         JsonCompareMode.STRICT));
         MUTABLE_CLOCK.moveTo(WITHDRAWN_AT);
         mockMvc.perform(changeMarketing(seoyun, true))

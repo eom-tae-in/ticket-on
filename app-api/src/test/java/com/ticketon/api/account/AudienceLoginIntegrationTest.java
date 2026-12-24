@@ -13,6 +13,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublisher;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,7 +98,7 @@ class AudienceLoginIntegrationTest {
             HttpResponse<String> account = browser.get(ACCOUNT_PATH);
             assertThat(account.statusCode()).isEqualTo(200);
             assertThat(jsonMapper.readValue(account.body(), MyAudienceAccountResponse.class)).isEqualTo(
-                    new MyAudienceAccountResponse("한서윤", email, "01022220001", false, List.of()));
+                    new MyAudienceAccountResponse("한서윤", LocalDate.of(1998, 4, 2), email, "01022220001", false, List.of()));
 
             expectError(browser.get("/api/organizer/events"), 401, "UNAUTHENTICATED");
 

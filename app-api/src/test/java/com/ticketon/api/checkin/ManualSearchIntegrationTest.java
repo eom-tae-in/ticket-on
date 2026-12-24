@@ -34,7 +34,8 @@ class ManualSearchIntegrationTest extends CheckinTestSupport {
         assertThat(found.get("step").asString()).isEqualTo("FOUND");
         assertThat(found.get("asksPhoneNumber").asBoolean()).isFalse();
         assertThat(found.get("tickets")).extracting(ticket -> ticket.get("headline").asString()).containsExactly("1열 1번", "1열 2번");
-        assertThat(found.toString()).doesNotContain("서연", phoneNumber, phoneNumber.substring(7));
+        // 티켓 번호는 무작위 숫자라 뒷 4자리와 우연히 겹칠 수 있어 빼고 본다
+        assertThat(found.toString().replaceAll("\"ticketNumber\":\"[^\"]*\"", "")).doesNotContain("서연", phoneNumber, phoneNumber.substring(7));
 
         long ticketId = found.get("tickets").get(1).get("ticketId").asLong();
         Map<String, Object> entry = Map.of("ticketId", ticketId, "force", false);

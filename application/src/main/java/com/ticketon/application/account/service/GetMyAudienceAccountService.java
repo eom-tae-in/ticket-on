@@ -42,7 +42,7 @@ public class GetMyAudienceAccountService implements GetMyAudienceAccountUseCase 
         }
         AudiencePersonalInformation personalInformation = account.personalInformation();
         AudienceLoginMethods loginMethods = AudienceLoginMethods.of(account, linkRepository.findByAccountId(accountId));
-        return new GetMyAudienceAccountResult(personalInformation.name(), personalInformation.email().value(),
-                personalInformation.phoneNumber().digits(), account.isSuspended(), loginMethods.linkedProviders());
+        return new GetMyAudienceAccountResult(personalInformation.name(), personalInformation.birthDate(),
+                personalInformation.email().value(), personalInformation.phoneNumber().digits(), account.isSuspended(), loginMethods.linkedProviders());
     }
 }

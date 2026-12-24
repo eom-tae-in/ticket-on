@@ -30,10 +30,12 @@ class AudienceAccountMarketingConsentChangeTest {
     @DisplayName("가입 때 동의하지 않은 관객이 동의하면 새 줄이 더해지고, 동의 일시는 2026-03-01이다 (docs/12 예시)")
     void agreeAddsRecord() {
         AudienceAccount account = activeAccountSignedUpWith(false);
+        assertThat(account.marketingWithdrawnAt()).as("동의한 적이 없으면 철회도 없다").isEmpty();
 
         assertThat(account.changeMarketingConsent(true, AGREED_AT))
                 .contains(new ConsentRecord(ConsentItem.MARKETING, true, AGREED_AT));
 
+        assertThat(account.marketingWithdrawnAt()).isEmpty();
         assertThat(account.isMarketingAgreed()).isTrue();
         assertThat(account.marketingAgreedAt()).contains(AGREED_AT);
         assertThat(KoreanTime.toDate(account.marketingAgreedAt().orElseThrow())).isEqualTo(LocalDate.of(2026, 3, 1));
@@ -51,6 +53,7 @@ class AudienceAccountMarketingConsentChangeTest {
 
         assertThat(account.isMarketingAgreed()).isFalse();
         assertThat(account.marketingAgreedAt()).isEmpty();
+        assertThat(account.marketingWithdrawnAt()).contains(WITHDRAWN_AT);
         assertThat(account.consentRecords()).containsExactly(
                 new ConsentRecord(ConsentItem.TERMS_OF_SERVICE, true, SIGNED_UP_AT),
                 new ConsentRecord(ConsentItem.PERSONAL_INFORMATION_COLLECTION, true, SIGNED_UP_AT),

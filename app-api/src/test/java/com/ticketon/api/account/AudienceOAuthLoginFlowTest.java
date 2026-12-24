@@ -725,7 +725,7 @@ class AudienceOAuthLoginFlowTest {
 
     private void assertLoggedInAs(MockHttpSession session, AccountRef account) throws Exception {
         given(getMyAudienceAccountUseCase.getMyAccount(any()))
-                .willReturn(new GetMyAudienceAccountResult("한서윤", "seoyun@example.com", "01012345678", false, List.of()));
+                .willReturn(new GetMyAudienceAccountResult("한서윤", LocalDate.of(1996, 5, 9), "seoyun@example.com", "01012345678", false, List.of()));
         mockMvc.perform(get(ACCOUNT_PATH).session(session)).andExpect(status().isOk());
         ArgumentCaptor<GetMyAudienceAccountQuery> query = ArgumentCaptor.forClass(GetMyAudienceAccountQuery.class);
         verify(getMyAudienceAccountUseCase, atLeastOnce()).getMyAccount(query.capture());

@@ -29,6 +29,7 @@ import com.ticketon.domain.account.AccountRef;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.OAuthProvider;
 import com.ticketon.domain.error.RuleViolationException;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -320,14 +321,14 @@ class AudienceLoginControllerTest {
             mockMvc.perform(get(ACCOUNT_PATH).with(loggedInAs(SEOYUN)))
                     .andExpect(status().isOk())
                     .andExpect(content().json("""
-                            {"name":"한서윤","email":"seoyun@example.com","phoneNumber":"01012345678",
+                            {"name":"한서윤","birthDate":"1996-05-09","email":"seoyun@example.com","phoneNumber":"01012345678",
                              "suspended":false,"linkedOAuthProviders":[]}""", JsonCompareMode.STRICT));
         }
 
         @Test
         @DisplayName("연결된 카카오·구글은 API 이름(KAKAO, GOOGLE)으로 받은 순서대로 돌려준다")
         void returnsLinkedProviders() throws Exception {
-            given(getMyAudienceAccountUseCase.getMyAccount(any())).willReturn(new GetMyAudienceAccountResult("한서윤",
+            given(getMyAudienceAccountUseCase.getMyAccount(any())).willReturn(new GetMyAudienceAccountResult("한서윤", LocalDate.of(1996, 5, 9),
                     "seoyun@example.com", "01012345678", false, List.of(OAuthProvider.KAKAO, OAuthProvider.GOOGLE)));
 
             mockMvc.perform(get(ACCOUNT_PATH).with(loggedInAs(SEOYUN)))
@@ -375,7 +376,7 @@ class AudienceLoginControllerTest {
     }
 
     private static GetMyAudienceAccountResult seoyunAccount(boolean suspended) {
-        return new GetMyAudienceAccountResult("한서윤", "seoyun@example.com", "01012345678", suspended, List.of());
+        return new GetMyAudienceAccountResult("한서윤", LocalDate.of(1996, 5, 9), "seoyun@example.com", "01012345678", suspended, List.of());
     }
 
     private static Map<String, Object> body(String email, String password) {

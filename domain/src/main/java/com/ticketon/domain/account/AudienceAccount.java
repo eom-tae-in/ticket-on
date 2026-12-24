@@ -422,6 +422,12 @@ public final class AudienceAccount {
         return latestConsent(ConsentItem.MARKETING).filter(ConsentRecord::agreed).map(ConsentRecord::recordedAt);
     }
 
+    /** 마케팅 수신 동의를 철회한 일시. 지금 동의한 상태거나 한 번도 동의한 적이 없으면 비어 있다. */
+    public Optional<Instant> marketingWithdrawnAt() {
+        boolean everAgreed = consentRecords.stream().anyMatch(consent -> consent.item() == ConsentItem.MARKETING && consent.agreed());
+        return latestConsent(ConsentItem.MARKETING).filter(consent -> everAgreed && !consent.agreed()).map(ConsentRecord::recordedAt);
+    }
+
     /** 이용 정지 이력 전부 — 해제한 정지도 사유와 함께 남는다. 일어난 순서대로. */
     public List<AudienceSuspension> suspensions() {
         return List.copyOf(suspensions);

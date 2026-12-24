@@ -5,12 +5,12 @@ import { Ticket } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { QueryView } from "@/shared/layout/QueryView";
+import { TabPage } from "@/shared/layout/TabPage";
 import { classNames } from "@/shared/lib/classNames";
 import { useAction } from "@/shared/lib/useAction";
 import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
 import { ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
-import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { EventBookingCard } from "./EventBookingCard";
 import { ShareTicketSheet } from "./ShareTicketSheet";
 import { BOOKING_HISTORY_KEY, getBookingHistory, getTicketQr, type QrTicket } from "./ticketApi";
@@ -33,8 +33,7 @@ export function MyTicketsScreen({ tab }: { tab: HistoryTab }) {
   });
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-bg-canvas">
-      <TopAppBar title="내 티켓" backHref="/" />
+    <TabPage title="내 티켓">
       <nav aria-label="예매 나누기" className="flex border-b border-border-subtle bg-bg-surface px-lg">
         {TABS.map(({ tab: each, label, href }) => (
           <Link
@@ -80,6 +79,6 @@ export function MyTicketsScreen({ tab }: { tab: HistoryTab }) {
         }
       </QueryView>
       <ShareTicketSheet ticket={sharing?.ticket} transferNotice={sharing?.transferNotice} onClose={() => setSharing(undefined)} />
-    </main>
+    </TabPage>
   );
 }

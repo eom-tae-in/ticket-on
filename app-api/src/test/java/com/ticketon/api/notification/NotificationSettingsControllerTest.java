@@ -59,7 +59,7 @@ class NotificationSettingsControllerTest {
 
     private static final AccountRef SEOYUN = AccountRef.of(AccountKind.AUDIENCE, 7);
 
-    private static final MarketingConsentResult NOT_AGREED = new MarketingConsentResult(false, null);
+    private static final MarketingConsentResult NOT_AGREED = new MarketingConsentResult(false, null, null);
 
     private static final NotificationSettingsResult DEFAULTS =
             NotificationSettingsResult.from(NotificationSettings.defaultsFor(SEOYUN.id()), NOT_AGREED);
@@ -93,7 +93,7 @@ class NotificationSettingsControllerTest {
                               {"preference": "DAY_BEFORE_REMINDER", "receives": true},
                               {"preference": "BOOKING_OPEN", "receives": true}
                             ],
-                            "marketing": {"agreed": false, "agreedAt": null}}""", JsonCompareMode.STRICT));
+                            "marketing": {"agreed": false, "agreedAt": null, "withdrawnAt": null}}""", JsonCompareMode.STRICT));
 
             ArgumentCaptor<GetNotificationSettingsQuery> query = ArgumentCaptor.forClass(GetNotificationSettingsQuery.class);
             verify(getNotificationSettingsUseCase).getSettings(query.capture());
@@ -105,7 +105,7 @@ class NotificationSettingsControllerTest {
         void returnsMarketingAgreedAtInKoreanTime() throws Exception {
             Instant agreedAt = KoreanTime.toInstant(LocalDateTime.of(2026, 3, 1, 9, 30));
             given(getNotificationSettingsUseCase.getSettings(any())).willReturn(NotificationSettingsResult.from(
-                    NotificationSettings.defaultsFor(SEOYUN.id()), new MarketingConsentResult(true, agreedAt)));
+                    NotificationSettings.defaultsFor(SEOYUN.id()), new MarketingConsentResult(true, agreedAt, null)));
 
             mockMvc.perform(get(SETTINGS_PATH).with(loggedInAs(SEOYUN)))
                     .andExpect(status().isOk())
@@ -232,13 +232,15 @@ class NotificationSettingsControllerTest {
         private static final String MARKETING_PATH = SETTINGS_PATH + "/marketing";
 
         @Test
-        @DisplayName("본문의 동의 여부를 Command로 넘기고, 바뀐 뒤의 상태를 돌려준다 — 철회하면 동의 일시가 없다")
+        @DisplayName("본문의 동의 여부를 Command로 넘기고, 바뀐 뒤의 상태를 돌려준다 — 철회하면 동의 일시 대신 철회 일시가 있다")
         void convertsRequestToCommand() throws Exception {
-            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(NOT_AGREED);
+            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(new MarketingConsentResult(false, null,
+                    KoreanTime.toInstant(LocalDateTime.of(2026, 3, 12, 9, 30))));
 
             mockMvc.perform(changeMarketing("{\"agreed\": false}").with(loggedInAs(SEOYUN)))
                     .andExpect(status().isOk())
-                    .andExpect(content().json("{\"agreed\": false, \"agreedAt\": null}", JsonCompareMode.STRICT));
+                    .andExpect(content().json("{\"agreed\": false, \"agreedAt\": null, \"withdrawnAt\": \"2026-03-12T09:30:00+09:00\"}",
+                            JsonCompareMode.STRICT));
 
             ArgumentCaptor<ChangeMarketingConsentCommand> command = ArgumentCaptor.forClass(ChangeMarketingConsentCommand.class);
             verify(changeMarketingConsentUseCase).changeConsent(command.capture());
@@ -249,11 +251,11 @@ class NotificationSettingsControllerTest {
         @DisplayName("동의하면 동의 일시를 한국 시각으로 돌려준다")
         void agreementReturnsAgreedAt() throws Exception {
             Instant agreedAt = KoreanTime.toInstant(LocalDateTime.of(2026, 3, 1, 9, 30));
-            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(new MarketingConsentResult(true, agreedAt));
+            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(new MarketingConsentResult(true, agreedAt, null));
 
             mockMvc.perform(changeMarketing("{\"agreed\": true}").with(loggedInAs(SEOYUN)))
                     .andExpect(status().isOk())
-                    .andExpect(content().json("{\"agreed\": true, \"agreedAt\": \"2026-03-01T09:30:00+09:00\"}",
+                    .andExpect(content().json("{\"agreed\": true, \"agreedAt\": \"2026-03-01T09:30:00+09:00\", \"withdrawnAt\": null}",
                             JsonCompareMode.STRICT));
         }
 
@@ -273,7 +275,8 @@ class NotificationSettingsControllerTest {
         @Test
         @DisplayName("'marketing'은 끌 수 있는 묶음 이름이 아니라 이 주소로 간다 — 알림 묶음 바꾸기를 부르지 않는다")
         void doesNotGoToPreferenceChange() throws Exception {
-            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(NOT_AGREED);
+            given(changeMarketingConsentUseCase.changeConsent(any())).willReturn(new MarketingConsentResult(false, null,
+                    KoreanTime.toInstant(LocalDateTime.of(2026, 3, 12, 9, 30))));
 
             mockMvc.perform(changeMarketing("{\"agreed\": false}").with(loggedInAs(SEOYUN)))
                     .andExpect(status().isOk());

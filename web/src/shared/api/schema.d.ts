@@ -6393,6 +6393,12 @@ export interface components {
              * @example 2026-03-01T09:30:00+09:00
              */
             agreedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description 철회한 일시 — 한국 시각(+09:00). 화면은 "3월 12일 철회 · 다시 켜면 동의 일시가 새로 기록됩니다"를 보인다. 지금 동의한 상태거나 동의한 적이 없으면 null
+             * @example 2026-03-12T09:30:00+09:00
+             */
+            withdrawnAt?: string | null;
         };
         /** @description 알림 설정 한 줄 */
         NotificationPreferenceItem: {
@@ -12167,6 +12173,12 @@ export interface components {
              * @example 한서윤
              */
             name: string;
+            /**
+             * Format: date
+             * @description 생년월일
+             * @example 1996-05-09
+             */
+            birthDate: string;
             /**
              * @description 이메일 — 가입할 때 적은 그대로
              * @example seoyun@example.com

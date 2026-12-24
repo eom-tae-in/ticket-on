@@ -14,6 +14,7 @@ import com.ticketon.domain.account.AudienceOAuthLink;
 import com.ticketon.domain.account.OAuthIdentity;
 import com.ticketon.domain.account.OAuthProvider;
 import com.ticketon.domain.error.RuleViolationException;
+import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,7 @@ class GetMyAudienceAccountServiceTest {
         GetMyAudienceAccountResult result = service.getMyAccount(queryFor(id));
 
         assertThat(result).isEqualTo(
-                new GetMyAudienceAccountResult("한서윤", "Seoyun@Example.com", "01012345678", false, List.of()));
+                new GetMyAudienceAccountResult("한서윤", LocalDate.of(1998, 4, 2), "Seoyun@Example.com", "01012345678", false, List.of()));
     }
 
     @Test
