@@ -1,5 +1,6 @@
 package com.ticketon.application.organizer.service;
 
+import com.ticketon.application.account.port.out.StaffAccountRepository;
 import com.ticketon.application.organizer.port.in.BusinessItems;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationCommand;
 import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationResult;
@@ -7,6 +8,7 @@ import com.ticketon.application.organizer.port.in.SubmitOrganizerApplicationUseC
 import com.ticketon.application.organizer.port.out.OrganizerApplicationRepository;
 import com.ticketon.application.organizer.port.out.OrganizerHomeQueryPort;
 import com.ticketon.application.organizer.port.out.OrganizerRepository;
+import com.ticketon.application.organizer.port.out.StaffBlockRepository;
 import com.ticketon.domain.error.PermissionDeniedException;
 import com.ticketon.domain.organizer.BusinessDeclaration;
 import com.ticketon.domain.organizer.Organizer;
@@ -32,13 +34,18 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
     private final OrganizerRepository organizerRepository;
     private final OrganizerApplicationRepository applicationRepository;
     private final OrganizerHomeQueryPort homeQueryPort;
+    private final StaffAccountRepository staffAccountRepository;
+    private final StaffBlockRepository blockRepository;
     private final Clock clock;
 
     public SubmitOrganizerApplicationService(OrganizerRepository organizerRepository,
-            OrganizerApplicationRepository applicationRepository, OrganizerHomeQueryPort homeQueryPort, Clock clock) {
+            OrganizerApplicationRepository applicationRepository, OrganizerHomeQueryPort homeQueryPort,
+            StaffAccountRepository staffAccountRepository, StaffBlockRepository blockRepository, Clock clock) {
         this.organizerRepository = organizerRepository;
         this.applicationRepository = applicationRepository;
         this.homeQueryPort = homeQueryPort;
+        this.staffAccountRepository = staffAccountRepository;
+        this.blockRepository = blockRepository;
         this.clock = clock;
     }
 
@@ -48,6 +55,8 @@ public class SubmitOrganizerApplicationService implements SubmitOrganizerApplica
         Instant now = clock.instant();
         long applicantStaffAccountId = command.account().id();
         OrganizerApplicationForm form = formOf(command);
+        StaffBlocks.requireNotBlocked(blockRepository,
+                staffAccountRepository.findById(applicantStaffAccountId).orElseThrow().personalInformation().email());
         OrganizerApplication.requireCanSubmit(applicationRepository.reviewStateOf(applicantStaffAccountId));
 
         OrganizerApplication application = applicationRepository.add(command.reopeningOrganizerId() == null

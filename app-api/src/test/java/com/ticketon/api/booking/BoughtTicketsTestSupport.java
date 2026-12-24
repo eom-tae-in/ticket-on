@@ -64,9 +64,17 @@ public abstract class BoughtTicketsTestSupport extends SeatHoldTestSupport {
     }
 
     protected Browser admin() throws Exception {
+        return adminOf("ADMIN");
+    }
+
+    protected Browser superAdmin() throws Exception {
+        return adminOf("SUPER_ADMIN");
+    }
+
+    private Browser adminOf(String grade) throws Exception {
         String email = "admin-" + UUID.randomUUID().toString().substring(0, 8) + "@ticket-on.example";
-        jdbcTemplate.update("INSERT INTO admin_account (grade, email, email_lowercase, password_hash, issued_at) VALUES ('ADMIN', ?, ?, ?, now())",
-                email, email, passwordHash());
+        jdbcTemplate.update("INSERT INTO admin_account (grade, email, email_lowercase, password_hash, issued_at) VALUES (?, ?, ?, ?, now())",
+                grade, email, email, passwordHash());
         Browser browser = new Browser();
         browser.send("POST", "/api/auth/admin/login", Map.of("email", email, "password", "saebyeok1234!"), 200);
         return browser;

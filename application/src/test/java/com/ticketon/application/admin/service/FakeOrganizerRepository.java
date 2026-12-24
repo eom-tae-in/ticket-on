@@ -80,6 +80,11 @@ final class FakeOrganizerRepository implements OrganizerRepository {
     }
 
     @Override
+    public void savePermanentSuspension(Organizer suspendedOrganizer) {
+        throw new UnsupportedOperationException("심사 화면·승인·반려·사후 확인에서는 정지를 저장하지 않습니다");
+    }
+
+    @Override
     public void saveName(Organizer renamedOrganizer) {
         throw new UnsupportedOperationException("심사 화면·승인·반려·사후 확인에서는 주최자명을 저장하지 않습니다");
     }

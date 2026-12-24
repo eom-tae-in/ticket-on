@@ -72,6 +72,16 @@ public final class Organizer {
     }
 
     /**
+     * 영구 정지한다(docs/01 "정지 4단계"). 주최자 페이지가 내려간다. 소속을 끝내는 일은 {@link OrganizerStaff#endAll}이 한다.
+     *
+     * @throws RuleViolationException 활동 중이 아니면({@link OrganizerErrorCode#ORGANIZER_NOT_ACTIVE})
+     */
+    public void suspendPermanently() {
+        requireActive();
+        status = OrganizerStatus.PERMANENTLY_SUSPENDED;
+    }
+
+    /**
      * 닫는다. 이름 · 공개 정보 · 지난 행사는 그대로 남는다(docs/01 "탈퇴와 주최자 닫기").
      *
      * @throws RuleViolationException 활동 중이 아니거나, 정산이 끝나지 않은 행사나 미수금이 있으면

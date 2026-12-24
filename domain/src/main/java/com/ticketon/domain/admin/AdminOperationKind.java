@@ -94,7 +94,16 @@ public enum AdminOperationKind {
     HANDLE_PERFORMANCE_DELAY(AdminOperationTargetKind.EVENT),
 
     /** 출연자 변경 대신 알림(docs/04 "출연자 변경"). */
-    ANNOUNCE_PERFORMER_CHANGE(AdminOperationTargetKind.EVENT);
+    ANNOUNCE_PERFORMER_CHANGE(AdminOperationTargetKind.EVENT),
+
+    /** 주최자 정지 1~4단계(docs/01 "정지 4단계"). */
+    SUSPEND_ORGANIZER(AdminOperationTargetKind.ORGANIZER),
+
+    /** 주최자 정지 해제. */
+    LIFT_ORGANIZER_SUSPENSION(AdminOperationTargetKind.ORGANIZER),
+
+    /** 영구 정지로 차단한 사람 풀기. */
+    LIFT_STAFF_BLOCK(AdminOperationTargetKind.STAFF_ACCOUNT);
 
     private final AdminOperationTargetKind targetKind;
 

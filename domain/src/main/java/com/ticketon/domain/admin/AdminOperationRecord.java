@@ -11,6 +11,8 @@ import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerName;
 import com.ticketon.domain.organizer.OrganizerNameChange;
 import com.ticketon.domain.organizer.RejectionReason;
+import com.ticketon.domain.organizer.StaffBlock;
+import com.ticketon.domain.organizer.SuspensionStage;
 import com.ticketon.domain.pricing.Money;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -358,6 +360,23 @@ public final class AdminOperationRecord {
             Instant announcedAt) {
         return of(admin, AdminOperationKind.ANNOUNCE_PERFORMER_CHANGE, eventId, "출연자 변경 대신 알림 — %s (%s)".formatted(target, description.strip()),
                 null, announcedAt);
+    }
+
+    /** 주최자 정지 기록 — 사유는 주최자에게 전한 것이다. */
+    public static AdminOperationRecord organizerSuspended(AccountRef admin, long organizerId, OrganizerName organizerName, SuspensionStage stage,
+            int events, String reason, Instant suspendedAt) {
+        return of(admin, AdminOperationKind.SUSPEND_ORGANIZER, organizerId, "정지 %d단계 — %s%s".formatted(stage.number(), organizerName.value(),
+                events == 0 ? "" : " · 행사 " + events + "개"), reason, suspendedAt);
+    }
+
+    /** 주최자 정지 해제 기록. */
+    public static AdminOperationRecord organizerSuspensionLifted(AccountRef admin, long organizerId, OrganizerName organizerName, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_ORGANIZER_SUSPENSION, organizerId, "정지 해제 — " + organizerName.value(), null, liftedAt);
+    }
+
+    /** 사람 차단 풀기 기록. */
+    public static AdminOperationRecord staffBlockLifted(AccountRef admin, StaffBlock block, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_STAFF_BLOCK, block.staffAccountId(), "차단 해제 — " + block.name(), null, liftedAt);
     }
 
     /** 조작한 관리자. */

@@ -104,6 +104,15 @@ public class OrganizerPersistenceAdapter implements OrganizerRepository {
     }
 
     @Override
+    public void savePermanentSuspension(Organizer suspendedOrganizer) {
+        if (suspendedOrganizer.status() != OrganizerStatus.PERMANENTLY_SUSPENDED) {
+            throw new IllegalArgumentException("영구 정지한 주최자가 아닙니다: " + suspendedOrganizer.status());
+        }
+        dsl.update(ORGANIZER).set(ORGANIZER.STATUS, OrganizerStatus.PERMANENTLY_SUSPENDED.name())
+                .where(ORGANIZER.ID.eq(suspendedOrganizer.id().orElseThrow())).execute();
+    }
+
+    @Override
     public void saveClosing(Organizer closedOrganizer, Instant closedAt) {
         dsl.update(ORGANIZER)
                 .set(ORGANIZER.STATUS, closedOrganizer.status().name())
