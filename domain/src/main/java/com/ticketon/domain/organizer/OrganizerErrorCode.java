@@ -45,6 +45,9 @@ public enum OrganizerErrorCode implements ErrorCode {
     /** 심사 중이 아닌 주최자를 승인하려 했다. 승인은 심사 중인 주최자를 활동으로 바꾸는 일이다. */
     ORGANIZER_NOT_UNDER_REVIEW("심사 중인 주최자가 아닙니다."),
 
+    /** 없거나 공개되지 않는 주최자(승인 전 · 영구 정지)의 페이지를 열었거나, 관리자가 없는 주최자를 열었다. */
+    ORGANIZER_NOT_FOUND("주최자를 찾을 수 없습니다."),
+
     /**
      * 활동 중이 아닌 주최자(심사 중 · 닫힘 · 영구 정지)에서 운영 일을 하거나 그 정보를 바꾸려 했다. 주최자는 승인된 뒤에야 운영하고, 닫히거나
      * 영구 정지된 주최자에는 운영진이 남지 않는다(docs/01 "탈퇴와 주최자 닫기", "정지 4단계"). 운영진 권한 확인
@@ -225,9 +228,6 @@ public enum OrganizerErrorCode implements ErrorCode {
      * 않는다.
      */
     ORGANIZER_LOGO_NOT_FOUND("로고를 찾을 수 없습니다."),
-
-    /** 관리자가 없는 주최자를 열었다. */
-    ORGANIZER_NOT_FOUND("주최자를 찾을 수 없습니다."),
 
     /** 정지 중이라 새 행사를 만들 수 없다(docs/01 "정지 4단계" 1단계). */
     ORGANIZER_SUSPENDED("관리자가 이 주최자를 정지해 새 행사를 만들 수 없습니다. 메일로 받은 사유를 확인해 주세요."),

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { EventDetail } from "./EventDetail";
 import { EventPasswordForm } from "./EventPasswordForm";
-import { EventUnavailable } from "./EventUnavailable";
 import { loadEvent } from "@/shared/event/loadEvent";
+import { PageUnavailable } from "@/shared/layout/PageUnavailable";
 
 type EventPageProps = { publicAddress: string; previewToken?: string };
 
@@ -33,5 +33,5 @@ export async function EventPage({ publicAddress, previewToken }: EventPageProps)
   if (refusal.code === "EVENT_PASSWORD_NEEDED") {
     return <EventPasswordForm publicAddress={publicAddress} message={refusal.message} />;
   }
-  return <EventUnavailable message={refusal.message} />;
+  return <PageUnavailable title="행사 상세" message={refusal.message} />;
 }
