@@ -375,10 +375,9 @@ public final class EventSchedule {
                 .filter(candidate -> candidate.contains(session))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("이 일정의 회차가 아닙니다: 행사 " + eventId));
-        if (mode == SessionMode.TIMED) {
-            return SessionTimes.timed(eventDate.date(), session.time().orElseThrow());
-        }
-        return SessionTimes.allDay(eventDate.date(), operatingHoursOn(eventDate.date()));
+        SessionTimes planned = mode == SessionMode.TIMED ? SessionTimes.timed(eventDate.date(), session.time().orElseThrow())
+                : SessionTimes.allDay(eventDate.date(), operatingHoursOn(eventDate.date()));
+        return session.stoppedAt().map(planned::stoppedAt).orElse(planned);
     }
 
     /**
@@ -421,6 +420,26 @@ public final class EventSchedule {
      */
     public void cancelSession(long sessionId, Instant now) {
         session(sessionId).cancel(now);
+    }
+
+    /**
+     * 공연 중단으로 처리한 회차에 멈춘 시각을 적는다 — 그 뒤로는 팔지 않는다. 처리할 수 있는지는 {@code domain.eventchange}가 본다.
+     *
+     * @throws NotFoundException     일정에 없는 회차면({@link EventErrorCode#SESSION_NOT_FOUND})
+     * @throws IllegalStateException 이미 중단으로 처리한 회차면
+     */
+    public void stopSession(long sessionId, Instant stoppedAt) {
+        session(sessionId).stop(stoppedAt);
+    }
+
+    /**
+     * 공연 지연으로 처리한 회차에 실제 시작 시각을 적는다 — 한 회차에 한 번이다.
+     *
+     * @throws NotFoundException     일정에 없는 회차면({@link EventErrorCode#SESSION_NOT_FOUND})
+     * @throws IllegalStateException 이미 지연을 처리한 회차면
+     */
+    public void recordSessionActualStart(long sessionId, Instant startedAt) {
+        session(sessionId).recordActualStart(startedAt);
     }
 
     /**

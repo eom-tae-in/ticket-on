@@ -1,6 +1,7 @@
 package com.ticketon.domain.eventchange;
 
 import com.ticketon.domain.event.EventSchedule;
+import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketSession;
@@ -32,7 +33,7 @@ public final class SessionCancellation {
     private final CancellationCause cause;
 
     /**
-     * @param schedule   그 행사의 일정 — 앞서 취소된 회차를 안다
+     * @param schedule   그 행사의 일정 — 앞서 취소되거나 멈춘 회차를 안다
      * @param sessionIds 이번에 취소하거나 멈춘 회차
      * @param reason     티켓에 남는 사유 — 회차 취소 · 행사 취소 · 공연 중단
      */
@@ -66,7 +67,11 @@ public final class SessionCancellation {
     }
 
     private boolean remainsUsable(TicketSession session) {
-        return !session.isForfeited() && !sessionIds.contains(session.sessionId()) && !schedule.session(session.sessionId()).isCancelled();
+        if (session.isForfeited() || sessionIds.contains(session.sessionId())) {
+            return false;
+        }
+        EventSession other = schedule.session(session.sessionId());
+        return !other.isCancelled() && other.stoppedAt().isEmpty();
     }
 
     public Set<Long> sessionIds() {

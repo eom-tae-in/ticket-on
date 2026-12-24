@@ -34,13 +34,15 @@ public final class SessionTimes {
     private final Instant startsAt;
     private final Instant endsAt;
     private final Instant lastEntryAt;
+    private final Instant stoppedAt;
 
-    private SessionTimes(SessionMode mode, LocalDate date, Instant startsAt, Instant endsAt, Instant lastEntryAt) {
+    private SessionTimes(SessionMode mode, LocalDate date, Instant startsAt, Instant endsAt, Instant lastEntryAt, Instant stoppedAt) {
         this.mode = mode;
         this.date = date;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.lastEntryAt = lastEntryAt;
+        this.stoppedAt = stoppedAt;
     }
 
     /** 회차형 회차의 시각 — 그 날짜의 시작 · 종료(비어 있으면 비어 있음). */
@@ -48,7 +50,7 @@ public final class SessionTimes {
         Objects.requireNonNull(date, "date");
         Objects.requireNonNull(time, "time");
         Instant endsAt = time.end().map(endTime -> KoreanTime.toInstant(date.atTime(endTime))).orElse(null);
-        return new SessionTimes(SessionMode.TIMED, date, KoreanTime.toInstant(date.atTime(time.startTime())), endsAt, null);
+        return new SessionTimes(SessionMode.TIMED, date, KoreanTime.toInstant(date.atTime(time.startTime())), endsAt, null, null);
     }
 
     /** 종일형 회차의 시각 — 그 날짜의 운영 시작 · 운영 종료 · 마지막 입장(비우면 운영 종료). */
@@ -58,7 +60,12 @@ public final class SessionTimes {
         return new SessionTimes(SessionMode.ALL_DAY, date,
                 KoreanTime.toInstant(date.atTime(operatingHours.openTime())),
                 KoreanTime.toInstant(date.atTime(operatingHours.closeTime())),
-                KoreanTime.toInstant(date.atTime(operatingHours.effectiveLastEntryTime())));
+                KoreanTime.toInstant(date.atTime(operatingHours.effectiveLastEntryTime())), null);
+    }
+
+    /** 같은 회차가 도중에 멈춘 것 — 멈춘 시각부터 끝난 회차로 본다. 예정 종료 시각은 그대로 읽는다. */
+    SessionTimes stoppedAt(Instant stoppedAt) {
+        return new SessionTimes(mode, date, startsAt, endsAt, lastEntryAt, Objects.requireNonNull(stoppedAt, "stoppedAt"));
     }
 
     public SessionMode mode() {
@@ -120,7 +127,7 @@ public final class SessionTimes {
      */
     public SessionStatus status(BookingSettings bookingSettings, Instant now) {
         Objects.requireNonNull(now, "now");
-        if (endsAt != null && !now.isBefore(endsAt)) {
+        if (hasPassed(endsAt, now) || hasPassed(stoppedAt, now)) {
             return SessionStatus.ENDED;
         }
         if (!now.isBefore(bookingClosesAt(bookingSettings))) {
@@ -166,6 +173,10 @@ public final class SessionTimes {
         return !equals(before) && !onlyFillsEndTime;
     }
 
+    private static boolean hasPassed(Instant at, Instant now) {
+        return at != null && !now.isBefore(at);
+    }
+
     @Override
     public boolean equals(Object other) {
         if (this == other) {
@@ -175,16 +186,18 @@ public final class SessionTimes {
             return false;
         }
         return mode == that.mode && date.equals(that.date) && startsAt.equals(that.startsAt)
-                && Objects.equals(endsAt, that.endsAt) && Objects.equals(lastEntryAt, that.lastEntryAt);
+                && Objects.equals(endsAt, that.endsAt) && Objects.equals(lastEntryAt, that.lastEntryAt)
+                && Objects.equals(stoppedAt, that.stoppedAt);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mode, date, startsAt, endsAt, lastEntryAt);
+        return Objects.hash(mode, date, startsAt, endsAt, lastEntryAt, stoppedAt);
     }
 
     @Override
     public String toString() {
-        return "SessionTimes[" + mode + " " + date + ", startsAt=" + startsAt + ", endsAt=" + endsAt + ", lastEntryAt=" + lastEntryAt + "]";
+        return "SessionTimes[" + mode + " " + date + ", startsAt=" + startsAt + ", endsAt=" + endsAt + ", lastEntryAt=" + lastEntryAt + ", stoppedAt="
+                + stoppedAt + "]";
     }
 }

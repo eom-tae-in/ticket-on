@@ -17,8 +17,14 @@ public enum EventChangeErrorCode implements ErrorCode {
     /** 확인하려고 적은 행사명이 다르다. */
     EVENT_TITLE_MISMATCH("행사명이 일치하지 않습니다. 행사명을 그대로 입력해 주세요."),
 
-    /** 확인 화면을 본 뒤 예매자 수가 바뀌었다 — 바뀐 숫자를 보고 다시 정한다. */
-    CANCELLATION_IMPACT_CHANGED("그사이 예매 상황이 바뀌었습니다. 바뀐 내용을 확인한 뒤 다시 진행해 주세요."),
+    /** 불가항력을 고르고 까닭을 적지 않았다 — 관리자가 확인할 것이 없다. */
+    FORCE_MAJEURE_EXPLANATION_REQUIRED("불가항력이라면 어떤 일이 있었는지 적어 주세요. 관리자가 확인할 때 봅니다."),
+
+    /** 없는 취소 처리다. */
+    CANCELLATION_NOT_FOUND("찾을 수 없는 취소 처리입니다."),
+
+    /** 배상을 이미 정했거나 보류한 배상이 없다. */
+    COMPENSATION_ALREADY_DECIDED("이미 처리한 불가항력 확인입니다."),
 
     /** 아직 시작하지 않은 회차의 중단 · 지연을 처리하려 했다. */
     SESSION_NOT_STARTED("아직 시작하지 않은 회차입니다."),
@@ -48,6 +54,9 @@ public enum EventChangeErrorCode implements ErrorCode {
     DELAY_ALREADY_HANDLED("이미 공연 지연을 처리한 회차입니다."),
 
     /** 행사가 끝난 지 30일이 지났다 — 대상을 정하는 입장 기록이 지워졌다. */
+    /** 지연 환급은 입장한 티켓에만 한다(docs/08 "공연 지연"). */
+    NO_ENTERED_TICKET("이 회차에 입장한 티켓이 없어 환급할 대상이 없습니다."),
+
     DELAY_HANDLING_CLOSED("행사가 끝난 뒤 30일이 지나 공연 지연을 처리할 수 없습니다.");
 
     private final String message;

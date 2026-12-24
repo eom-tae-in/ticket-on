@@ -5,6 +5,7 @@ import com.ticketon.domain.event.EventDate;
 import com.ticketon.domain.event.EventSchedule;
 import com.ticketon.domain.event.EventSession;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -97,5 +98,15 @@ final class FakeEventScheduleRepository implements EventScheduleRepository {
     private static EventSession copyOf(EventSession session, long id) {
         return EventSession.restore(id, session.time().orElse(null), session.performers().orElse(null), session.priceAdjustment(),
                 session.cancelledAt().orElse(null));
+    }
+
+    @Override
+    public void lockForChange(Collection<Long> sessionIds) {
+        // 한 스레드로 도는 시험이라 잠글 것이 없다
+    }
+
+    @Override
+    public boolean lockForSale(Collection<Long> sessionIds) {
+        return true;
     }
 }

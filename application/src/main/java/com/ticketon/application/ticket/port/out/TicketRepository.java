@@ -4,6 +4,7 @@ import com.ticketon.domain.ticket.PreviousQrKey;
 import com.ticketon.domain.ticket.QrKey;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketParentKind;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -76,6 +77,9 @@ public interface TicketRepository {
      * @param seatIds 물어볼 좌석
      */
     Set<Long> findSeatIdsWithLiveTicket(Set<Long> seatIds);
+
+    /** 취소 · 회수되지 않은 티켓이 그 회차들 중 하나라도 가리키는 예매 건 · 초대권의 id, 작은 것부터. 그날을 포기한 티켓은 빼고 본다. */
+    List<Long> findParentIdsWithLiveTicketIn(TicketParentKind parentKind, Collection<Long> sessionIds);
 
     /** 취소 · 회수되지 않은 티켓이 그 회차에 걸렸는지. 묶음권에서 그날을 포기한 티켓도 살아 있는 티켓이라 센다. */
     boolean existsLiveTicketInSession(long sessionId);

@@ -22,6 +22,7 @@ import java.time.LocalTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -109,6 +110,26 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
             savedDates.add(EventDate.restore(dateId, date.date(), date.operatingHoursOverride().orElse(null), savedSessions));
         }
         return EventSchedule.restore(eventId, schedule.mode(), schedule.defaultOperatingHours().orElse(null), savedDates);
+    }
+
+    @Override
+    public void lockForChange(Collection<Long> sessionIds) {
+        dsl.select(EVENT_SESSION.ID).from(EVENT_SESSION).where(EVENT_SESSION.ID.in(sessionIds)).orderBy(EVENT_SESSION.ID).forNoKeyUpdate().fetch();
+    }
+
+    @Override
+    public boolean lockForSale(Collection<Long> sessionIds) {
+        Set<Long> wanted = Set.copyOf(sessionIds);
+        return dsl.select(EVENT_SESSION.ID)
+                .from(EVENT_SESSION)
+                .where(EVENT_SESSION.ID.in(wanted))
+                .and(EVENT_SESSION.DELETED_AT.isNull())
+                .and(EVENT_SESSION.CANCELLED_AT.isNull())
+                .and(EVENT_SESSION.STOPPED_AT.isNull())
+                .orderBy(EVENT_SESSION.ID)
+                .forShare()
+                .fetch()
+                .size() == wanted.size();
     }
 
     /**
@@ -208,7 +229,7 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
         return row.getId();
     }
 
-    /** 회차의 날짜 · 시간 · 출연 · 가격 조정 · 취소 시각이 표와 다르면 고치고, 그대로 되살린 회차를 돌려준다. */
+    /** 회차의 날짜 · 시간 · 출연 · 가격 조정 · 취소 시각 · 공연 당일에 처리한 것이 표와 다르면 고치고, 그대로 되살린 회차를 돌려준다. */
     private EventSession updateIfChanged(EventSession session, long dateId, EventSessionRecord row) {
         SessionValues values = SessionValues.of(dateId, session);
         if (!values.equals(SessionValues.of(row))) {
@@ -220,6 +241,8 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
                     .set(EVENT_SESSION.PRICE_ADJUSTMENT_KIND, values.priceAdjustmentKind())
                     .set(EVENT_SESSION.PRICE_ADJUSTMENT_VALUE, values.priceAdjustmentValue())
                     .set(EVENT_SESSION.CANCELLED_AT, values.cancelledAt())
+                    .set(EVENT_SESSION.ACTUAL_STARTED_AT, toDatabaseTime(values.actualStartedAt()))
+                    .set(EVENT_SESSION.STOPPED_AT, toDatabaseTime(values.stoppedAt()))
                     .where(EVENT_SESSION.ID.eq(row.getId()))
                     .execute();
         }
@@ -268,7 +291,7 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
         SessionPerformers performers = row.getPerformers() == null ? null : new SessionPerformers(row.getPerformers());
         return EventSession.restore(row.getId(), time, performers,
                 toPriceAdjustment(row.getPriceAdjustmentKind(), row.getPriceAdjustmentValue()),
-                row.getCancelledAt() == null ? null : row.getCancelledAt().toInstant());
+                toInstant(row.getCancelledAt()), toInstant(row.getActualStartedAt()), toInstant(row.getStoppedAt()));
     }
 
     /** 운영 시작 · 종료가 없으면 운영 시간이 없다(회차형 일정, 덮어쓰지 않은 날짜). */
@@ -288,9 +311,13 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
     }
 
+    private static Instant toInstant(OffsetDateTime databaseTime) {
+        return databaseTime == null ? null : databaseTime.toInstant();
+    }
+
     /** 회차 줄에서 고치는 칸 — 표와 견줘 바뀌었는지 본다. */
     private record SessionValues(long dateId, LocalTime startTime, LocalTime endTime, String performers, String priceAdjustmentKind,
-            Long priceAdjustmentValue, Instant cancelledAtInstant) {
+            Long priceAdjustmentValue, Instant cancelledAtInstant, Instant actualStartedAt, Instant stoppedAt) {
 
         static SessionValues of(long dateId, EventSession session) {
             TimedSessionTime time = session.time().orElse(null);
@@ -302,13 +329,13 @@ public class EventSchedulePersistenceAdapter implements EventScheduleRepository 
             };
             return new SessionValues(dateId, time == null ? null : time.startTime(), time == null ? null : time.endTime(),
                     session.performers().map(SessionPerformers::value).orElse(null), adjustment.kind().name(), adjustmentValue,
-                    session.cancelledAt().orElse(null));
+                    session.cancelledAt().orElse(null), session.actualStartedAt().orElse(null), session.stoppedAt().orElse(null));
         }
 
         static SessionValues of(EventSessionRecord row) {
             return new SessionValues(row.getDateId(), row.getStartTime(), row.getEndTime(), row.getPerformers(),
                     row.getPriceAdjustmentKind(), row.getPriceAdjustmentValue(),
-                    row.getCancelledAt() == null ? null : row.getCancelledAt().toInstant());
+                    toInstant(row.getCancelledAt()), toInstant(row.getActualStartedAt()), toInstant(row.getStoppedAt()));
         }
 
         OffsetDateTime cancelledAt() {

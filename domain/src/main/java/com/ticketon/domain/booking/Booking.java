@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 예매 건 — 무엇을, 어느 자리로, 얼마에 사려는지의 기록이다. <b>결제창을 열기 전에 만든다</b>(docs/06 "결제창을 열기 전에 예매 건을 먼저
@@ -201,6 +202,11 @@ public final class Booking {
 
     public BookerAgeGroup ageGroup() {
         return ageGroup;
+    }
+
+    /** 사려는 티켓이 가리키는 회차 — 겹치지 않게. */
+    public Set<Long> sessionIds() {
+        return tickets.stream().flatMap(ticket -> ticket.sessions().stream()).map(session -> session.sessionId()).collect(Collectors.toSet());
     }
 
     /** 사려는 티켓 — 티켓 순번대로. */
