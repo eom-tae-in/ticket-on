@@ -8,7 +8,7 @@ import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import { formatMonthDay, formatPeriod, formatRecentTime, formatTime } from "@/shared/lib/koreanTime";
 import { formatNumber } from "@/shared/lib/money";
 import { QueryView } from "@/shared/layout/QueryView";
-import { checkinSetupPage, entryStatusPage, invitationsPage } from "@/shared/navigation/organizerPages";
+import { bookingStatusPage, checkinSetupPage, entryStatusPage, eventSettingsPage, invitationsPage } from "@/shared/navigation/organizerPages";
 import { Badge } from "@/shared/ui/Badge";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -17,6 +17,7 @@ import { Menu } from "@/shared/ui/Menu";
 import { PageHeader } from "@/shared/ui/PageHeader";
 import { ProgressBar } from "@/shared/ui/ProgressBar";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
+import { DeleteEventDialog } from "./DeleteEventDialog";
 import { DuplicateDialog } from "./DuplicateDialog";
 import { eventListKey, getEventList, type DraftEvent, type EventListData, type ListedEvent } from "./eventSetupApi";
 import { NEW_EVENT_ID, SETUP_STEPS, setupPage, stepIndexOf } from "./setupSteps";
@@ -130,6 +131,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
 
 function DraftCard({ organizerId, draft }: { organizerId: string; draft: DraftEvent }) {
   const { step, stepNumber, stepCount } = draft.wizardProgress;
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <article className="flex flex-wrap items-center justify-between gap-md rounded-lg border border-border-default bg-bg-surface p-xl">
@@ -142,14 +144,31 @@ function DraftCard({ organizerId, draft }: { organizerId: string; draft: DraftEv
           {stepNumber} / {stepCount}단계 · {SETUP_STEPS[stepIndexOf(step)].label}까지 · 마지막 수정 {formatRecentTime(draft.lastModifiedAt)}
         </p>
       </div>
-      <ButtonLink
-        href={setupPage(organizerId, draft.eventId, draft.resumeStep)}
-        aria-label={`${draft.title} 이어서 작성`}
-        variant="secondary"
-        size="medium"
-      >
-        이어서 작성
-      </ButtonLink>
+      <div className="flex items-center gap-xs">
+        <ButtonLink
+          href={setupPage(organizerId, draft.eventId, draft.resumeStep)}
+          aria-label={`${draft.title} 이어서 작성`}
+          variant="secondary"
+          size="medium"
+        >
+          이어서 작성
+        </ButtonLink>
+        <Menu
+          label={`${draft.title} 메뉴`}
+          align="end"
+          items={[{ label: "삭제", onSelect: () => setDeleting(true) }]}
+          trigger={(button) => (
+            <IconButton {...button} label={`${draft.title} 메뉴`} icon={<EllipsisVertical aria-hidden className="size-icon-md" />} />
+          )}
+        />
+      </div>
+      {deleting && (
+        <DeleteEventDialog
+          path={{ organizerId: Number(organizerId), eventId: draft.eventId }}
+          title={draft.title}
+          onClose={() => setDeleting(false)}
+        />
+      )}
     </article>
   );
 }
@@ -173,7 +192,7 @@ function EventTable({ organizerId, label, events, onDuplicate }: EventTableProps
         return (
           <TableRow key={event.eventId}>
             <TableCell primary caption={[event.venueName, event.sessionCount > 0 && `${event.sessionCount}회차`].filter(Boolean).join(" · ")}>
-              <Link href={invitationsPage(organizerId, event.eventId)} className="hover:text-text-brand hover:underline">
+              <Link href={bookingStatusPage(organizerId, event.eventId)} className="hover:text-text-brand hover:underline">
                 {event.title}
               </Link>
             </TableCell>
@@ -190,9 +209,11 @@ function EventTable({ organizerId, label, events, onDuplicate }: EventTableProps
                 label={`${event.title} 메뉴`}
                 align="end"
                 items={[
+                  { label: "예매 현황", href: bookingStatusPage(organizerId, event.eventId) },
                   { label: "관계자석 · 초대권", href: invitationsPage(organizerId, event.eventId) },
                   { label: "입장 현황", href: entryStatusPage(organizerId, event.eventId) },
                   { label: "검표", href: checkinSetupPage(organizerId, event.eventId) },
+                  { label: "설정", href: eventSettingsPage(organizerId, event.eventId) },
                   { label: "복제", onSelect: () => onDuplicate(event.eventId) },
                 ]}
                 trigger={(button) => (

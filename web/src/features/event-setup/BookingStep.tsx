@@ -10,8 +10,9 @@ import { RadioGroup } from "@/shared/ui/RadioGroup";
 import { Select } from "@/shared/ui/Select";
 import { Switch } from "@/shared/ui/Switch";
 import { TextField } from "@/shared/ui/TextField";
-import { formatLead, toBookingForm, toBookingSettings, type BookingForm } from "./bookingForm";
-import { formatRate, rateAt, selectableRates, STANDARD_TIERS } from "./cancellationPolicy";
+import { toBookingForm, toBookingSettings, type BookingForm } from "./bookingForm";
+import { ageOptions, DEFAULT_TICKET_LIMIT, leadOptions, SESSION_CHOICES, TICKET_BASES, VISIBILITIES } from "./bookingOptions";
+import { CancellationPolicyField } from "./CancellationPolicyField";
 import type { StepProps } from "./EventSetup";
 import { eventListKey, eventPartKey, getFloorPlan, saveBookingSettings } from "./eventSetupApi";
 import { describeSeatLimit } from "./seatLimit";
@@ -19,24 +20,6 @@ import { SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 import { useAutoSave } from "./useAutoSave";
 import { summarizeZones, totalSeatsOf } from "./zoneSummary";
 
-const VISIBILITIES: { value: BookingForm["visibility"]; label: string; description: string }[] = [
-  { value: "PUBLIC", label: "공개", description: "목록·검색에 나옵니다" },
-  { value: "LINK_ONLY", label: "링크 전용", description: "링크를 아는 사람만 — 목록·검색에 안 나옵니다" },
-  { value: "PASSWORD_PROTECTED", label: "암호 보호", description: "링크 + 암호 — 유료 내부 행사용" },
-];
-const TICKET_BASES: { value: BookingForm["ticketBasis"]; label: string }[] = [
-  { value: "PER_DATE", label: "날짜별" },
-  { value: "EVENT_TOTAL", label: "행사 전체" },
-  { value: "UNLIMITED", label: "제한 없음" },
-];
-const SESSION_CHOICES: { value: BookingForm["sessionChoice"]; label: string }[] = [
-  { value: "NONE", label: "제한 없음" },
-  { value: "ONE_SESSION_PER_DATE", label: "하루에 한 회차만" },
-  { value: "ONE_SESSION_PER_EVENT", label: "행사 전체에서 한 회차만" },
-];
-const LEAD_MINUTES = [0, 30, 60, 90, 120, 180, 360, 720, 1440];
-const AGES = [7, 12, 15, 19];
-const DEFAULT_TICKET_LIMIT = "4";
 
 /** 5단계 판매 설정 — 모두 처음 값이 있어 그대로 넘어가도 된다 */
 export function BookingStep({ path, wizard }: StepProps) {
@@ -241,73 +224,9 @@ export function BookingStep({ path, wizard }: StepProps) {
           title="취소·환불 규정"
           description="소비자분쟁해결기준이 기본입니다. 관객에게 유리한 쪽으로만 바꿀 수 있고, 예매가 열리면 고정됩니다."
         >
-          <ul className="rounded-lg border border-border-default">
-            {STANDARD_TIERS.map(({ fromDaysBefore, deductionRatePercent: standard, label }) => (
-              <CancellationRow
-                key={fromDaysBefore}
-                label={label}
-                standard={standard}
-                rate={rateAt(form.cancellationFeeTiers, fromDaysBefore)}
-                onChange={(rate) =>
-                  pick({
-                    cancellationFeeTiers: STANDARD_TIERS.map((tier) => ({
-                      fromDaysBefore: tier.fromDaysBefore,
-                      deductionRatePercent:
-                        tier.fromDaysBefore === fromDaysBefore ? rate : rateAt(form.cancellationFeeTiers, tier.fromDaysBefore),
-                    })),
-                  })
-                }
-              />
-            ))}
-          </ul>
+          <CancellationPolicyField tiers={form.cancellationFeeTiers} onChange={(cancellationFeeTiers) => pick({ cancellationFeeTiers })} />
         </StepSection>
       </div>
     </SetupFrame>
   );
-}
-
-type CancellationRowProps = { label: string; standard: number; rate: number; onChange: (rate: number) => void };
-
-function CancellationRow({ label, standard, rate, onChange }: CancellationRowProps) {
-  return (
-    <li className="flex min-h-[52px] flex-wrap items-center justify-between gap-md border-t border-border-subtle px-md py-xs text-body-medium first:border-t-0">
-      <span className="text-text-primary">{label}</span>
-      <span className="flex items-center gap-sm">
-        {rate < standard && (
-          <span className="text-caption text-text-success">
-            기준 {formatRate(standard)}보다 {standard - rate}%p 적게 뗍니다
-          </span>
-        )}
-        {standard === 0 ? (
-          <span className="px-md text-text-secondary">{formatRate(0)}</span>
-        ) : (
-          <select
-            aria-label={`${label} 공제율`}
-            value={rate}
-            onChange={(event) => onChange(Number(event.target.value))}
-            className="h-control-sm rounded-md border border-border-strong bg-bg-surface px-sm text-body-medium text-text-primary focus:outline-2 focus:-outline-offset-2 focus:outline-border-focus"
-          >
-            {withCurrent(selectableRates(standard), rate).map((option) => (
-              <option key={option} value={option}>
-                {formatRate(option)}
-              </option>
-            ))}
-          </select>
-        )}
-      </span>
-    </li>
-  );
-}
-
-/** 화면에 없는 값으로 저장돼 있어도 그대로 보인다 */
-function withCurrent(options: readonly number[], current: number | null | undefined): number[] {
-  return current === null || current === undefined || options.includes(current) ? [...options] : [...options, current];
-}
-
-function leadOptions(current: number) {
-  return withCurrent(LEAD_MINUTES, current).map((minutes) => ({ value: String(minutes), label: `회차 ${minutes === 0 ? "" : "시작 "}${formatLead(minutes)}` }));
-}
-
-function ageOptions(current: number | null | undefined) {
-  return [{ value: "", label: "제한 없음" }, ...withCurrent(AGES, current).map((age) => ({ value: String(age), label: `만 ${age}세 이상` }))];
 }

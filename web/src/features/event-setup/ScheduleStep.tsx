@@ -6,6 +6,7 @@ import { QueryView } from "@/shared/layout/QueryView";
 import { classNames } from "@/shared/lib/classNames";
 import { useAction } from "@/shared/lib/useAction";
 import { AllDaySchedule } from "./AllDaySchedule";
+import { editPhaseOf } from "./editPhase";
 import type { StepProps } from "./EventSetup";
 import { chooseSessionMode, eventKey, eventPartKey, getSchedule, type EventSchedule } from "./eventSetupApi";
 import { SetupFrame, StepSection, StepTitle } from "./SetupFrame";
@@ -24,6 +25,7 @@ const FIRST_OPERATING_HOURS = { openTime: "10:00", closeTime: "18:00" };
 export function ScheduleStep({ path, wizard }: StepProps) {
   const queryClient = useQueryClient();
   const schedule = useQuery({ queryKey: eventPartKey(path, "schedule"), queryFn: () => getSchedule(path) });
+  const phase = editPhaseOf(wizard);
   const reload = () => queryClient.invalidateQueries({ queryKey: eventKey(path) });
 
   const choose = useAction(async (sessionMode: SessionMode) => {
@@ -58,14 +60,14 @@ export function ScheduleStep({ path, wizard }: StepProps) {
                       label={label}
                       description={description}
                       checked={data.sessionMode === mode}
-                      disabled={choose.pending || (data.dates.length > 0 && data.sessionMode !== mode)}
+                      disabled={choose.pending || phase === "closed" || (data.dates.length > 0 && data.sessionMode !== mode)}
                       onSelect={() => choose.run(mode)}
                     />
                   ))}
                 </div>
               </StepSection>
-              {data.sessionMode === "TIMED" && <TimedSchedule path={path} schedule={data} onChange={reload} />}
-              {data.sessionMode === "ALL_DAY" && <AllDaySchedule path={path} schedule={data} onChange={reload} />}
+              {data.sessionMode === "TIMED" && <TimedSchedule path={path} schedule={data} phase={phase} onChange={reload} />}
+              {data.sessionMode === "ALL_DAY" && <AllDaySchedule path={path} schedule={data} phase={phase} onChange={reload} />}
             </>
           )}
         </QueryView>

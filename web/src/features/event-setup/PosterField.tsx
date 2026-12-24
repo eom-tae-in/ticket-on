@@ -9,11 +9,13 @@ type PosterFieldProps = {
   /** 이미 올린 포스터 */
   posterUrl?: string | null;
   error?: string;
+  /** 더는 바꿀 수 없으면 그림만 보인다 */
+  locked?: boolean;
   onPick: (poster: Blob) => void;
 };
 
 /** 포스터 고르기 — 그림을 고르면 3:4로 자르는 창을 연다 */
-export function PosterField({ posterUrl, error, onPick }: PosterFieldProps) {
+export function PosterField({ posterUrl, error, locked = false, onPick }: PosterFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const showToast = useToast();
   const [original, setOriginal] = useState<string>();
@@ -31,17 +33,18 @@ export function PosterField({ posterUrl, error, onPick }: PosterFieldProps) {
       </p>
       <button
         type="button"
+        disabled={locked}
         aria-labelledby="poster-label"
         aria-describedby="poster-help"
         onClick={() => inputRef.current?.click()}
-        className="group relative flex h-[240px] w-[180px] flex-col items-center justify-center gap-xs overflow-hidden rounded-md border border-dashed border-border-strong bg-bg-canvas hover:bg-bg-subtle"
+        className="group relative flex h-[240px] w-[180px] flex-col items-center justify-center gap-xs overflow-hidden rounded-md border border-dashed border-border-strong bg-bg-canvas hover:bg-bg-subtle disabled:cursor-not-allowed"
       >
         {shown ? (
           <>
             {/* 서버가 준 주소나 방금 고른 파일이라 next/image로 줄일 수 없다 */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shown} alt="올린 포스터" className="size-full object-cover" />
-            <span className="absolute inset-x-0 bottom-0 bg-bg-scrim py-xs text-label-medium text-text-on-brand">바꾸기</span>
+            {!locked && <span className="absolute inset-x-0 bottom-0 bg-bg-scrim py-xs text-label-medium text-text-on-brand">바꾸기</span>}
           </>
         ) : (
           <>
@@ -51,7 +54,7 @@ export function PosterField({ posterUrl, error, onPick }: PosterFieldProps) {
         )}
       </button>
       <p id="poster-help" className={error ? "text-caption text-text-danger" : "text-caption text-text-secondary"}>
-        {error ?? "3:4 세로 고정 · 고른 뒤 잘라 맞춥니다"}
+        {error ?? (locked ? undefined : "3:4 세로 고정 · 고른 뒤 잘라 맞춥니다")}
       </p>
       <input
         ref={inputRef}
