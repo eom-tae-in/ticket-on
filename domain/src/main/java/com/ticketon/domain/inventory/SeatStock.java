@@ -104,6 +104,11 @@ public final class SeatStock {
         return status == SeatSaleStatus.EXCLUDED || (status == SeatSaleStatus.INVITED && invitedOnExcludedSeat);
     }
 
+    /** 초대권이 걸렸는지 — 판매 제외 좌석이든 예매 마감 뒤의 일반 좌석이든. */
+    public boolean isInvited() {
+        return status == SeatSaleStatus.INVITED;
+    }
+
     /** 관객에게 팔지 않는 좌석인지 — 판매 제외이거나 초대권이 걸렸다. 매진 임박의 "절반 이상 팔림"에서 뺀다({@link RemainingSeats}). */
     public boolean isWithheldFromAudience() {
         return status == SeatSaleStatus.EXCLUDED || status == SeatSaleStatus.INVITED;

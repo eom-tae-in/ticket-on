@@ -139,6 +139,32 @@ public final class EventInventory {
         return blockingSessions(seatInSessions(seatId, sessions()), SeatStock::inclusionRejection);
     }
 
+    // ── 관계자 확보
+
+    /**
+     * 고른 회차들에서 수량형 구역의 관계자 확보 수를 같은 값으로 정한다(docs/02 "판매 제외는 회차 단위입니다"의 수량형 — "관계자 확보 N석").
+     *
+     * @return 하나라도 바뀌었는지
+     * @throws RuleViolationException 한 회차에서라도 정할 수 없으면 — 가장 앞 회차의 까닭({@link QuantityZoneStock#staffReservationRejection}). 어느
+     *                                회차도 바꾸지 않는다
+     * @throws NotFoundException      이 행사에 없는 회차이거나 그 구역의 수량형 재고가 없으면
+     */
+    public boolean changeStaffReservation(long zoneId, int newCount, Collection<Long> sessionIds) {
+        List<QuantityZoneStock> targets = sessionsOf(sessionIds).stream().map(session -> session.quantityZone(zoneId)).toList();
+        for (QuantityZoneStock stock : targets) {
+            Optional<InventoryErrorCode> rejection = stock.staffReservationRejection(newCount);
+            if (rejection.isPresent()) {
+                throw new RuleViolationException(rejection.get(),
+                        "행사 " + eventId + ", 구역 " + zoneId + ", 회차 " + stock.sessionId() + ", 새 관계자 확보 수 " + newCount);
+            }
+        }
+        boolean changed = false;
+        for (QuantityZoneStock stock : targets) {
+            changed |= stock.changeStaffReservation(newCount);
+        }
+        return changed;
+    }
+
     // ── 회차 · 도면 변화 (#54가 event의 알림을 듣고 부른다)
 
     /**

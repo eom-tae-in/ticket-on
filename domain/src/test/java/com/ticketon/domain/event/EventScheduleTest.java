@@ -514,6 +514,21 @@ class EventScheduleTest {
         }
 
         @Test
+        @DisplayName("아직 끝나지 않은 회차 — 끝난 회차와 취소된 회차를 빼고, 종료 시각을 비워 둔 회차는 끝나지 않은 것으로 본다")
+        void unfinishedSessions() {
+            EventSchedule schedule = EventSchedule.restore(EVENT_ID, SessionMode.TIMED, null, List.of(
+                    EventDate.restore(11, MARCH_14, null, List.of(timedSession(101, TimedSessionTime.startingAt(LocalTime.of(11, 0))),
+                            timedSession(102, time(15, 17)))),
+                    EventDate.restore(12, MARCH_15, null,
+                            List.of(timedSession(103, time(15, 17)), cancelledTimedSession(104, time(19, 21))))));
+
+            assertThat(schedule.unfinishedSessions(korean(MARCH_14, 16, 59))).extracting(session -> session.id().orElseThrow())
+                    .containsExactly(101L, 102L, 103L);
+            assertThat(schedule.unfinishedSessions(korean(MARCH_14, 17, 0))).extracting(session -> session.id().orElseThrow())
+                    .containsExactly(101L, 103L);
+        }
+
+        @Test
         @DisplayName("회차가 없거나 모두 취소됐으면 마지막 회차가 없다")
         void none() {
             EventSchedule allCancelled = EventSchedule.restore(EVENT_ID, SessionMode.TIMED, null, List.of(

@@ -15,6 +15,7 @@ import { MoneyField } from "./MoneyField";
 import { PriceAdjustmentSection } from "./PriceAdjustmentSection";
 import { SectionNote, SetupFrame, StepSection, StepTitle } from "./SetupFrame";
 import { setupPage } from "./setupSteps";
+import { StaffReservationSection } from "./StaffReservationSection";
 import { useAutoSave } from "./useAutoSave";
 
 /** 4단계 가격·할인 */
@@ -104,6 +105,7 @@ function PricingForm({ path, wizard, pricing, zones }: PricingFormProps) {
           )}
         </StepSection>
         <PriceAdjustmentSection path={path} pricing={pricing} onSaved={reload} />
+        <StaffReservationSection path={path} zones={zones} />
         <EarlyBirdSection path={path} pricing={pricing} onSaved={reload} />
         <CouponSection path={path} pricing={pricing} onSaved={reload} />
         <BundleSection path={path} pricing={pricing} onSaved={reload} />

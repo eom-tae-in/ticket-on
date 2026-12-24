@@ -1,6 +1,6 @@
 "use client";
 
-import { Accessibility, EyeOff } from "lucide-react";
+import { Accessibility, EyeOff, Lock } from "lucide-react";
 import { useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { classNames } from "@/shared/lib/classNames";
 import { blockBounds, blockCenter, mapBounds, SEAT_PITCH, seatCenter, STAGE_SIZE, stagePosition } from "@/shared/seatmap/geometry";
@@ -28,6 +28,8 @@ export type SeatCanvasProps = {
   /** 화면 픽셀 / 배치도 길이 */
   scale: number;
   selectedSeats: ReadonlySet<number>;
+  /** 판매 제외한 좌석(관계자석) */
+  excludedSeats: ReadonlySet<number>;
   selectedBlockId?: number;
   onSelectSeats: (seatIds: ReadonlySet<number>) => void;
   onSelectBlock: (blockId: number) => void;
@@ -43,6 +45,7 @@ export function SeatCanvas({
   plan,
   scale,
   selectedSeats,
+  excludedSeats,
   selectedBlockId,
   onSelectSeats,
   onSelectBlock,
@@ -184,6 +187,7 @@ export function SeatCanvas({
           block={drag?.kind === "block" && drag.blockId === block.blockId ? { ...block, position: drag.to } : block}
           zoneColors={new Map(plan.zones.map(({ zoneId, color }) => [zoneId, color]))}
           selectedSeats={selectedSeats}
+          excludedSeats={excludedSeats}
           selected={block.blockId === selectedBlockId}
           onGrab={(event) => grab(event, { kind: "block", blockId: block.blockId }, block.position)}
           onHandleKey={(event) => {
@@ -219,6 +223,7 @@ type BlockProps = {
   block: SeatBlock;
   zoneColors: ReadonlyMap<number, string>;
   selectedSeats: ReadonlySet<number>;
+  excludedSeats: ReadonlySet<number>;
   selected: boolean;
   onGrab: (event: PointerEvent) => void;
   onHandleKey: (event: KeyboardEvent) => void;
@@ -226,7 +231,7 @@ type BlockProps = {
   onSelectRow: (row: number, additive: boolean) => void;
 };
 
-function Block({ block, zoneColors, selectedSeats, selected, onGrab, onHandleKey, onToggle, onSelectRow }: BlockProps) {
+function Block({ block, zoneColors, selectedSeats, excludedSeats, selected, onGrab, onHandleKey, onToggle, onSelectRow }: BlockProps) {
   const [focusedSeatId, setFocusedSeatId] = useState(block.seats[0]?.seatId);
   const ref = useRef<SVGGElement>(null);
   const center = blockCenter(block);
@@ -293,6 +298,7 @@ function Block({ block, zoneColors, selectedSeats, selected, onGrab, onHandleKey
             label={`${block.name} ${seat.row}열 ${seat.number}번`}
             color={seat.zoneId ? zoneColors.get(seat.zoneId) : undefined}
             selected={selectedSeats.has(seat.seatId)}
+            excluded={excludedSeats.has(seat.seatId)}
             tabIndex={seat.seatId === focusedSeatId ? 0 : -1}
             onKeyDown={(event) => moveFocus(event, seat)}
           />
@@ -331,14 +337,21 @@ type SeatShapeProps = {
   /** 구역의 색. 배정하지 않았으면 없다 */
   color?: string;
   selected: boolean;
+  /** 판매 제외한 좌석 */
+  excluded: boolean;
   tabIndex: number;
   onKeyDown: (event: KeyboardEvent) => void;
 };
 
-/** Figma Editor Seat — 구역 색으로 칠하고, 지운 자리는 점선으로 남긴다 */
-function SeatShape({ seat, x, y, label, color, selected, tabIndex, onKeyDown }: SeatShapeProps) {
-  const Icon = seat.attribute === "WHEELCHAIR" ? Accessibility : seat.attribute === "RESTRICTED_VIEW" ? EyeOff : undefined;
-  const state = [!seat.active && "지운 자리", seat.attribute === "WHEELCHAIR" && "휠체어석", seat.attribute === "RESTRICTED_VIEW" && "시야 제한석"];
+/** Figma Editor Seat — 구역 색으로 칠하고, 지운 자리는 점선으로 남긴다. 관계자석은 자물쇠로 알린다 */
+function SeatShape({ seat, x, y, label, color, selected, excluded, tabIndex, onKeyDown }: SeatShapeProps) {
+  const Icon = excluded ? Lock : seat.attribute === "WHEELCHAIR" ? Accessibility : seat.attribute === "RESTRICTED_VIEW" ? EyeOff : undefined;
+  const state = [
+    !seat.active && "지운 자리",
+    excluded && "관계자석",
+    seat.attribute === "WHEELCHAIR" && "휠체어석",
+    seat.attribute === "RESTRICTED_VIEW" && "시야 제한석",
+  ];
 
   return (
     <g

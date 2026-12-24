@@ -148,7 +148,7 @@ async function createEvent(page: Page) {
   await page.getByRole("button", { name: /^블록 1 블록/ }).click();
   await page.getByRole("button", { name: "좌석 모두 고르기" }).click();
   await page.getByRole("radio", { name: "R석" }).click();
-  await expect(page.getByRole("region", { name: "구역", exact: true })).toContainText("판매할 자리100석");
+  await expect(page.getByRole("region", { name: "구역", exact: true })).toContainText("전체100석");
   await next("가격·할인");
   await expect(page.getByLabel("R석 기본가 (원)")).toHaveValue("30,000");
   await next("판매 설정");
