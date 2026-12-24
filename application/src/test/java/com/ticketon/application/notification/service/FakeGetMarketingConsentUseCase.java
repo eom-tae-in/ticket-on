@@ -17,6 +17,6 @@ final class FakeGetMarketingConsentUseCase implements GetMarketingConsentUseCase
 
     @Override
     public MarketingConsentResult getConsent(GetMarketingConsentQuery query) {
-        return consents.getOrDefault(query.account().id(), new MarketingConsentResult(false, null));
+        return consents.getOrDefault(query.account().id(), new MarketingConsentResult(false, null, null));
     }
 }

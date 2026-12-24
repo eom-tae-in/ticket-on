@@ -49,7 +49,7 @@ class ChangeMarketingConsentServiceTest {
 
         MarketingConsentResult result = service.changeConsent(command(id, false));
 
-        assertThat(result).isEqualTo(new MarketingConsentResult(false, null));
+        assertThat(result).isEqualTo(new MarketingConsentResult(false, null, clock.instant()));
         assertThat(accountRepository.findById(id).orElseThrow().consentRecords())
                 .filteredOn(consentRecord -> consentRecord.item() == ConsentItem.MARKETING)
                 .containsExactly(
@@ -93,7 +93,7 @@ class ChangeMarketingConsentServiceTest {
 
         MarketingConsentResult result = service.changeConsent(command(id, true));
 
-        assertThat(result).isEqualTo(new MarketingConsentResult(true, AGREED_AT));
+        assertThat(result).isEqualTo(new MarketingConsentResult(true, AGREED_AT, null));
         assertThat(sendNotificationUseCase.sentCommands()).singleElement().satisfies(command -> {
             assertThat(command.content().title()).isEqualTo("마케팅 수신 동의가 처리되었습니다");
             assertThat(command.content().body())
@@ -121,9 +121,9 @@ class ChangeMarketingConsentServiceTest {
         long notAgreed = accounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
         long agreed = accounts.activeAgreeingToMarketing("dohyun@example.com", "010-2222-3333");
 
-        assertThat(service.changeConsent(command(notAgreed, false))).isEqualTo(new MarketingConsentResult(false, null));
+        assertThat(service.changeConsent(command(notAgreed, false))).isEqualTo(new MarketingConsentResult(false, null, null));
         assertThat(service.changeConsent(command(agreed, true)))
-                .isEqualTo(new MarketingConsentResult(true, StoredAudienceAccounts.SIGNUP_TIME));
+                .isEqualTo(new MarketingConsentResult(true, StoredAudienceAccounts.SIGNUP_TIME, null));
 
         assertThat(accountRepository.accountWrites()).containsExactly("잠금 AUDIENCE:" + notAgreed, "잠금 AUDIENCE:" + agreed);
         assertThat(sendNotificationUseCase.sentCommands()).isEmpty();
@@ -154,26 +154,26 @@ class ChangeMarketingConsentServiceTest {
     }
 
     @Test
-    @DisplayName("조회는 지금 상태와, 동의한 상태면 그 동의 일시를 돌려준다")
+    @DisplayName("조회는 지금 상태와, 동의했으면 동의 일시, 철회했으면 철회 일시를 돌려준다")
     void getsCurrentConsent() {
         long agreed = accounts.activeAgreeingToMarketing(SEOYUN_EMAIL, SEOYUN_PHONE);
         long notAgreed = accounts.active("dohyun@example.com", "010-2222-3333");
 
         assertThat(getService.getConsent(query(agreed)))
-                .isEqualTo(new MarketingConsentResult(true, StoredAudienceAccounts.SIGNUP_TIME));
-        assertThat(getService.getConsent(query(notAgreed))).isEqualTo(new MarketingConsentResult(false, null));
+                .isEqualTo(new MarketingConsentResult(true, StoredAudienceAccounts.SIGNUP_TIME, null));
+        assertThat(getService.getConsent(query(notAgreed))).isEqualTo(new MarketingConsentResult(false, null, null));
 
         service.changeConsent(command(agreed, false));
 
-        assertThat(getService.getConsent(query(agreed))).isEqualTo(new MarketingConsentResult(false, null));
+        assertThat(getService.getConsent(query(agreed))).isEqualTo(new MarketingConsentResult(false, null, clock.instant()));
     }
 
     @Test
     @DisplayName("동의 상태와 동의 일시는 함께 있거나 함께 없다")
     void resultRequiresAgreedAtOnlyWhenAgreed() {
-        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> new MarketingConsentResult(true, null));
+        assertThatExceptionOfType(IllegalArgumentException.class).isThrownBy(() -> new MarketingConsentResult(true, null, null));
         assertThatExceptionOfType(IllegalArgumentException.class)
-                .isThrownBy(() -> new MarketingConsentResult(false, AGREED_AT));
+                .isThrownBy(() -> new MarketingConsentResult(false, AGREED_AT, null));
     }
 
     private static ChangeMarketingConsentCommand command(long accountId, boolean agreed) {

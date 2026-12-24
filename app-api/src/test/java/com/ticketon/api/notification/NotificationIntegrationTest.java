@@ -100,7 +100,7 @@ class NotificationIntegrationTest {
                           {"preference": "DAY_BEFORE_REMINDER", "receives": false},
                           {"preference": "BOOKING_OPEN", "receives": true}
                         ],
-                        "marketing": {"agreed": false, "agreedAt": null}}""", JsonCompareMode.STRICT));
+                        "marketing": {"agreed": false, "agreedAt": null, "withdrawnAt": null}}""", JsonCompareMode.STRICT));
 
         send(accountId, NotificationKind.DAY_BEFORE_REMINDER);
         send(accountId, NotificationKind.SESSION_CANCELLED);
@@ -138,7 +138,7 @@ class NotificationIntegrationTest {
                           {"preference": "DAY_BEFORE_REMINDER", "receives": true},
                           {"preference": "BOOKING_OPEN", "receives": true}
                         ],
-                        "marketing": {"agreed": false, "agreedAt": null}}""", JsonCompareMode.STRICT));
+                        "marketing": {"agreed": false, "agreedAt": null, "withdrawnAt": null}}""", JsonCompareMode.STRICT));
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM audience_notification_preference WHERE audience_account_id = ?", Long.class,
                 accountId)).isZero();

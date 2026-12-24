@@ -96,25 +96,25 @@ class NotificationSettingsServiceTest {
     @Test
     @DisplayName("마케팅 수신은 묶음 목록에 섞지 않고 상태와 동의 일시를 따로 담는다 — 2026-03-01 동의 (docs/12 예시)")
     void marketingConsentSeparately() {
-        getMarketingConsentUseCase.set(SEOYUN.id(), new MarketingConsentResult(true, MARKETING_AGREED_AT));
+        getMarketingConsentUseCase.set(SEOYUN.id(), new MarketingConsentResult(true, MARKETING_AGREED_AT, null));
 
         NotificationSettingsResult result = getService.getSettings(new GetNotificationSettingsQuery(SEOYUN));
 
-        assertThat(result.marketing()).isEqualTo(new MarketingConsentResult(true, MARKETING_AGREED_AT));
+        assertThat(result.marketing()).isEqualTo(new MarketingConsentResult(true, MARKETING_AGREED_AT, null));
         assertThat(result.preferences()).hasSize(3);
         assertThat(getService.getSettings(new GetNotificationSettingsQuery(JIHOON)).marketing())
-                .isEqualTo(new MarketingConsentResult(false, null));
+                .isEqualTo(new MarketingConsentResult(false, null, null));
     }
 
     @Test
     @DisplayName("한 줄 바꾸기도 바뀐 뒤의 설정 전체와 함께 마케팅 수신 상태를 돌려준다 — 화면이 이 응답으로 다시 그린다")
     void changeAlsoReturnsMarketingConsent() {
-        getMarketingConsentUseCase.set(SEOYUN.id(), new MarketingConsentResult(true, MARKETING_AGREED_AT));
+        getMarketingConsentUseCase.set(SEOYUN.id(), new MarketingConsentResult(true, MARKETING_AGREED_AT, null));
 
         NotificationSettingsResult changed = changeService.changePreference(
                 new ChangeNotificationPreferenceCommand(SEOYUN, NotificationPreference.BOOKING_OPEN, false));
 
-        assertThat(changed.marketing()).isEqualTo(new MarketingConsentResult(true, MARKETING_AGREED_AT));
+        assertThat(changed.marketing()).isEqualTo(new MarketingConsentResult(true, MARKETING_AGREED_AT, null));
     }
 
     @Test
