@@ -348,12 +348,13 @@ class EventPersistenceAdapterTest {
     @DisplayName("지운 행사는 찾지 않고 저장하지 않는다")
     void deletedEventIsAbsent() {
         long id = adapter.add(newSpringPlay()).id().getAsLong();
-        dsl.update(EVENT).set(EVENT.DELETED_AT, SAVED_AT.atOffset(ZoneOffset.UTC)).where(EVENT.ID.eq(id)).execute();
+        adapter.delete(id, SAVED_AT);
 
         assertThat(adapter.findById(id)).isEmpty();
         assertThat(adapter.findByIdForUpdate(id)).isEmpty();
         assertThat(adapter.findByIdForKeyShare(id)).isEmpty();
         assertThatIllegalArgumentException().isThrownBy(() -> adapter.save(storedIn(id, EventStatus.DRAFT, null, List.of())));
+        assertThatIllegalArgumentException().isThrownBy(() -> adapter.delete(id, SAVED_AT));
     }
 
     @Test

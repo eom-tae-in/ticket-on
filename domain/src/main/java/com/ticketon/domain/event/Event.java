@@ -1313,12 +1313,17 @@ public final class Event {
      * 결제 · 환불 기록이 법정 보존 대상이고 초대권 링크가 이미 나갔다. 그때는 행사 취소를 쓴다.
      *
      * @param everHadTicket 이 행사에 티켓(결제된 예매 · 초대권)이 한 번이라도 있었는지 — 취소 · 회수된 티켓도 센다. 티켓은 위 층이 알므로 부르는
-     *                      쪽이 조회해 넘긴다(#66)
-     * @throws RuleViolationException 티켓이 있었으면({@link EventErrorCode#EVENT_HAD_TICKETS})
+     *                      쪽이 조회해 넘긴다
+     * @param beingBooked   지금 자리를 잡고 결제로 가는 관객이 있는지 — 지우고 나서 결제되면 돈을 낸 표의 행사가 사라진다
+     * @throws RuleViolationException 티켓이 있었으면({@link EventErrorCode#EVENT_HAD_TICKETS}), 예매 중인 관객이 있으면
+     *                                ({@link EventErrorCode#EVENT_BEING_BOOKED})
      */
-    public void requireDeletable(boolean everHadTicket) {
+    public void requireDeletable(boolean everHadTicket, boolean beingBooked) {
         if (everHadTicket) {
             throw new RuleViolationException(EventErrorCode.EVENT_HAD_TICKETS, detail());
+        }
+        if (beingBooked) {
+            throw new RuleViolationException(EventErrorCode.EVENT_BEING_BOOKED, detail());
         }
     }
 

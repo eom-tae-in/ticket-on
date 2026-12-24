@@ -5,6 +5,9 @@ import com.ticketon.application.booking.port.in.GetSeatHoldUseCase;
 import com.ticketon.application.booking.port.in.SeatHoldResult;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.domain.booking.SeatHold;
+import com.ticketon.domain.error.NotFoundException;
+import com.ticketon.domain.event.Event;
+import com.ticketon.domain.event.EventErrorCode;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -31,6 +34,12 @@ public class GetSeatHoldService implements GetSeatHoldUseCase {
         SeatHold hold = ownSeatHoldReader.read(query.account(), query.holdId());
         Instant now = clock.instant();
         hold.requireActiveAt(now);
-        return SeatHoldResults.of(hold, eventRepository.findById(hold.eventId()).orElseThrow(), now);
+        return SeatHoldResults.of(hold, eventOf(hold), now);
+    }
+
+    /** 자리를 고르기 전에는 주최자가 행사를 지울 수 있다. */
+    private Event eventOf(SeatHold hold) {
+        return eventRepository.findById(hold.eventId())
+                .orElseThrow(() -> new NotFoundException(EventErrorCode.EVENT_NOT_FOUND, "행사 " + hold.eventId()));
     }
 }
