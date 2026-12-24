@@ -262,6 +262,11 @@ public final class SeatStock {
         return Optional.empty();
     }
 
+    /** 지금 초대권을 걸 수 있는 좌석인지 — {@link #issueInvitation}이 받아 주는 좌석. 발권 화면이 고를 수 있는 좌석을 보일 때 묻는다. */
+    public boolean acceptsInvitation(SessionStatus sessionStatus) {
+        return status == SeatSaleStatus.EXCLUDED || (status == SeatSaleStatus.AVAILABLE && sessionStatus != SessionStatus.ON_SALE);
+    }
+
     /**
      * 초대권 티켓을 건다 — 판매 제외 → 초대 발권, 또는 그 회차의 예매가 마감된 뒤 빈자리 → 초대 발권(docs/09 "판매가 끝난 뒤에도 됩니다"). 기준은
      * 행사 전체가 아니라 그 회차다. 초대권을 걸 수 있는 기한(그 회차가 끝날 때까지)은 초대권이 본다.

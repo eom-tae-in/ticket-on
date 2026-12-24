@@ -1,19 +1,31 @@
 package com.ticketon.api.invitation;
 
 import com.ticketon.api.security.CurrentStaff;
+import com.ticketon.application.invitation.port.in.GetInvitablePlacesQuery;
+import com.ticketon.application.invitation.port.in.GetInvitablePlacesUseCase;
+import com.ticketon.application.invitation.port.in.IssueInvitationsCommand;
 import com.ticketon.application.invitation.port.in.IssueInvitationsUseCase;
 import com.ticketon.application.invitation.port.in.RecallInvitationUseCase;
+import com.ticketon.application.invitation.port.in.RecommendInvitationSeatsQuery;
+import com.ticketon.application.invitation.port.in.RecommendInvitationSeatsUseCase;
 import com.ticketon.application.invitation.port.in.ResendInvitationUseCase;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Positive;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.OptionalLong;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,12 +46,41 @@ public class InvitationController {
     private final IssueInvitationsUseCase issueInvitationsUseCase;
     private final RecallInvitationUseCase recallInvitationUseCase;
     private final ResendInvitationUseCase resendInvitationUseCase;
+    private final GetInvitablePlacesUseCase getInvitablePlacesUseCase;
+    private final RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase;
 
     public InvitationController(IssueInvitationsUseCase issueInvitationsUseCase, RecallInvitationUseCase recallInvitationUseCase,
-            ResendInvitationUseCase resendInvitationUseCase) {
+            ResendInvitationUseCase resendInvitationUseCase, GetInvitablePlacesUseCase getInvitablePlacesUseCase,
+            RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase) {
         this.issueInvitationsUseCase = issueInvitationsUseCase;
         this.recallInvitationUseCase = recallInvitationUseCase;
         this.resendInvitationUseCase = resendInvitationUseCase;
+        this.getInvitablePlacesUseCase = getInvitablePlacesUseCase;
+        this.recommendInvitationSeatsUseCase = recommendInvitationSeatsUseCase;
+    }
+
+    @Operation(summary = "초대에 쓸 수 있는 자리", description = "고른 회차에 지금 초대할 수 있는 좌석과 수량형 구역의 사람 수. 그 회차의 예매가 마감되기 "
+            + "전에는 관계자석만, 마감된 뒤에는 안 팔린 일반 자리도다. 끝났거나 취소된 회차면 409 SESSION_NOT_INVITABLE, 같은 날 두 회차면 409 "
+            + "ONE_SESSION_PER_DATE. " + REJECTIONS)
+    @GetMapping("/places")
+    public InvitablePlacesResponse places(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @RequestParam @NotEmpty(message = "회차를 골라 주세요.") List<@Positive(message = INVALID_ID_MESSAGE) Long> sessionIds) {
+        return InvitablePlacesResponse.from(
+                getInvitablePlacesUseCase.get(new GetInvitablePlacesQuery(actingStaff, eventId, new LinkedHashSet<>(sessionIds))));
+    }
+
+    @Operation(summary = "연석 추천", description = "붙어 앉을 자리를 찾는다 — 같은 열에 이어진 자리, 없으면 앞뒤 두 열. 통로(블록 경계와 같은 열의 꺼진 "
+            + "좌석)는 건너지 않는다. 없으면 빈 목록이다. 좌석을 잡아 두지는 않는다. 끝났거나 취소된 회차면 409 SESSION_NOT_INVITABLE. " + REJECTIONS)
+    @GetMapping("/recommended-seats")
+    public RecommendedSeatsResponse recommendSeats(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @RequestParam @Positive(message = INVALID_ID_MESSAGE) long sessionId,
+            @RequestParam(required = false) @Positive(message = INVALID_ID_MESSAGE) Long zoneId,
+            @RequestParam @Positive(message = "사람 수는 1 이상이어야 합니다.") @Max(value = IssueInvitationsCommand.MAX_TICKETS,
+                    message = "한 번에 " + IssueInvitationsCommand.MAX_TICKETS + "장까지 발권할 수 있습니다.") int count) {
+        return RecommendedSeatsResponse.from(recommendInvitationSeatsUseCase.recommend(new RecommendInvitationSeatsQuery(actingStaff, eventId,
+                sessionId, zoneId == null ? OptionalLong.empty() : OptionalLong.of(zoneId), count)));
     }
 
     @Operation(summary = "초대권 발권", description = "자리를 잡고 티켓을 만든 뒤 링크를 돌려준다. 문자나 이메일을 골랐으면 링크를 보낸다. 한 자리라도 "

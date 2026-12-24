@@ -171,6 +171,18 @@ class QuantityZoneStockTest {
         }
 
         @Test
+        @DisplayName("초대할 수 있는 사람 수 — 마감 전에는 남은 확보분, 마감 뒤에는 남은 자리까지. 그 수만큼은 걸리고 한 명 더는 막힌다")
+        void invitableCount() {
+            assertThat(standingB(480, 0, 10, 4).invitableCount(SessionStatus.ON_SALE)).isEqualTo(6);
+            assertThat(standingB(480, 0, 10, 4).invitableCount(SessionStatus.SALES_CLOSED)).isEqualTo(16);
+            assertThat(standingB(480, 0, 10, 13).invitableCount(SessionStatus.ON_SALE)).isZero();
+
+            QuantityZoneStock stock = standingB(480, 0, 10, 13);
+            stock.issueInvitations(stock.invitableCount(SessionStatus.SALES_CLOSED), SessionStatus.SALES_CLOSED);
+            assertThat(stock.invitableCount(SessionStatus.SALES_CLOSED)).isZero();
+        }
+
+        @Test
         @DisplayName("docs/99 E \"재고 · 초대권\" — 예매가 마감된 뒤에는 확보분을 넘어 안 팔린 일반 자리에서도 건다 (docs/09 \"판매가 끝난 뒤에도 됩니다\")")
         void afterBookingCloseFromGeneralSeats() {
             QuantityZoneStock stock = standingB(485, 0, 10, 10);

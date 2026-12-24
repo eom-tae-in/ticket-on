@@ -220,6 +220,36 @@ class InvitationIntegrationTest extends SeatHoldTestSupport {
         issue(Map.of("quantityZoneId", standing, "guests", List.of(Map.of("recipient", "김기자", "headcount", 201))), 400);
     }
 
+    @Test
+    @DisplayName("연석 추천과 쓸 수 있는 자리 — 마감 전에는 관계자석에서만, 이미 초대한 자리는 빼고 찾는다")
+    void recommendation() throws Exception {
+        // 1층 2열 4번 — 1열 1~3번과 2열 1~2번이 관계자석이다
+        List<Long> staffSeats = List.of(seats.get(0), seats.get(1), seats.get(2), seats.get(4), seats.get(5));
+        makeStaffSeats(staffSeats);
+        reserveStanding(2);
+        openSales();
+        String recommend = eventPath + "/invitations/recommended-seats?sessionId=" + saturday + "&count=";
+
+        JsonNode oneRow = junghoon.send("GET", recommend + 3, null, 200);
+        assertThat(ids(oneRow.get("seatIds"))).isEqualTo(seats.subList(0, 3));
+        assertThat(oneRow.get("rowCount").asInt()).isEqualTo(1);
+        assertThat(ids(junghoon.send("GET", recommend + 5, null, 200).get("seatIds"))).isEqualTo(staffSeats);
+        assertThat(ids(junghoon.send("GET", recommend + 6, null, 200).get("seatIds"))).isEmpty();
+        assertThat(ids(junghoon.send("GET", recommend + "1&zoneId=" + standing, null, 200).get("seatIds"))).isEmpty();
+
+        issueSeats(seats.subList(0, 1), 201);
+        JsonNode places = junghoon.send("GET", eventPath + "/invitations/places?sessionIds=" + saturday, null, 200);
+        assertThat(ids(places.get("seatIds"))).isEqualTo(staffSeats.subList(1, 5));
+        assertThat(places.get("quantityZones").get(0).get("headcount").asInt()).isEqualTo(2);
+        assertThat(ids(junghoon.send("GET", eventPath + "/invitations/places?sessionIds=" + saturday + "," + sunday, null, 200)
+                .get("seatIds"))).isEmpty();
+        junghoon.send("GET", eventPath + "/invitations/places?sessionIds=", null, 400);
+    }
+
+    private static List<Long> ids(JsonNode array) {
+        return array.valueStream().map(JsonNode::asLong).toList();
+    }
+
     private int sentTo(String address) {
         return jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM notification_send_record WHERE kind = 'INVITATION_DELIVERED' AND recipient_address = ? AND succeeded",
