@@ -7,7 +7,7 @@ import { RadioField } from "@/shared/ui/RadioField";
 import { RadioGroup } from "@/shared/ui/RadioGroup";
 import { TextField } from "@/shared/ui/TextField";
 import type { NewZone, Zone } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { amountOf, MoneyField } from "./MoneyField";
 import { nextZoneColor, zoneColors } from "./zoneColors";
 

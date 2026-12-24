@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Share2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { QueryView } from "@/shared/layout/QueryView";
 import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
 import { Button } from "@/shared/ui/Button";
@@ -11,6 +11,7 @@ import { TopAppBar } from "@/shared/ui/TopAppBar";
 import { ShareTicketSheet } from "./ShareTicketSheet";
 import { getTicketQr, type QrTicket, type TicketQr } from "./ticketApi";
 import { TicketFaceCard } from "./TicketFaceCard";
+import { useSwiper } from "./useSwiper";
 
 /** 티켓 — 연 티켓의 QR. 같은 예매 건의 다른 티켓은 옆으로 밀어 차례로 보인다 */
 export function TicketScreen({ ticketId }: { ticketId: number }) {
@@ -24,31 +25,15 @@ export function TicketScreen({ ticketId }: { ticketId: number }) {
 }
 
 function TicketPager({ opened: { tickets, transferNotice }, firstTicketId }: { opened: TicketQr; firstTicketId: number }) {
-  const scroller = useRef<HTMLUListElement>(null);
-  const [index, setIndex] = useState(() => Math.max(0, tickets.findIndex((ticket) => ticket.ticketId === firstTicketId)));
+  const { listProps, index, moveTo } = useSwiper(Math.max(0, tickets.findIndex((ticket) => ticket.ticketId === firstTicketId)));
   const [sharing, setSharing] = useState<QrTicket>();
   const shown = tickets[Math.min(index, tickets.length - 1)];
-
-  // 처음 열 때만 연 티켓 자리로 옮긴다. 그 뒤에는 손으로 민 자리를 따른다
-  const firstIndex = useRef(index);
-  useEffect(() => {
-    const list = scroller.current;
-    if (list) {
-      list.scrollLeft = firstIndex.current * list.clientWidth;
-    }
-  }, []);
-
-  function moveTo(next: number) {
-    const list = scroller.current;
-    list?.scrollTo({ left: next * list.clientWidth, behavior: "smooth" });
-  }
 
   return (
     <div className="flex flex-1 flex-col gap-md pb-xl">
       <ul
-        ref={scroller}
+        {...listProps}
         aria-label="같은 예매의 티켓"
-        onScroll={({ currentTarget: list }) => setIndex(Math.round(list.scrollLeft / Math.max(1, list.clientWidth)))}
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
         {tickets.map((ticket) => (

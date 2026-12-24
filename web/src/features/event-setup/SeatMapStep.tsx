@@ -40,11 +40,11 @@ import {
   type StaffSeats,
   type Zone,
 } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { CANVAS_MARGIN, SeatCanvas } from "./SeatCanvas";
 import { normalizeAngle, withActivation, withAttribute, withBlockAngle, withBlockPosition, withZone } from "./seatEditorState";
 import { SeatPanel } from "./SeatPanel";
-import { rowsOfZone } from "./seatSelection";
+import { rowsOfZone } from "@/shared/seatmap/describeSeats";
 import { SetupFrame } from "./SetupFrame";
 import { exclusionOf, type StaffSession } from "./staffSeats";
 import { TemplatePicker } from "./TemplatePicker";
@@ -211,13 +211,14 @@ function SeatMapEditor({ path, wizard, plan, sessions }: SeatMapEditorProps) {
                     scale={scale}
                     selectedSeats={selected}
                     excludedSeats={exclusion.excluded}
-                    selectedBlockId={selectedBlockId}
                     onSelectSeats={selectSeats}
-                    onSelectBlock={selectBlock}
-                    onMoveBlock={(blockId, position) =>
-                      edit(() => moveSeatBlock({ ...path, blockId }, position), (current) => withBlockPosition(current, blockId, position))
-                    }
-                    onMoveStage={(position) => edit(() => placeStage(path, position), (current) => ({ ...current, stagePosition: position }))}
+                    layout={{
+                      selectedBlockId,
+                      onSelectBlock: selectBlock,
+                      onMoveBlock: (blockId, position) =>
+                        edit(() => moveSeatBlock({ ...path, blockId }, position), (current) => withBlockPosition(current, blockId, position)),
+                      onMoveStage: (position) => edit(() => placeStage(path, position), (current) => ({ ...current, stagePosition: position })),
+                    }}
                   />
                 </div>
                 <div className="mx-auto flex flex-wrap items-center gap-x-lg gap-y-2xs">

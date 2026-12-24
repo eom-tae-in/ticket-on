@@ -1,7 +1,7 @@
-import type { Seat, SeatBlock } from "./eventSetupApi";
+import type { Seat, SeatBlock } from "@/shared/event/organizerEventApi";
 
 /** 4~7번처럼 이어진 번호를 묶는다. [4,5,6,7,9] → "4–7, 9" */
-function ranges(numbers: readonly number[]): string {
+export function ranges(numbers: readonly number[]): string {
   const sorted = [...numbers].sort((left, right) => left - right);
   const groups: [number, number][] = [];
   for (const number of sorted) {

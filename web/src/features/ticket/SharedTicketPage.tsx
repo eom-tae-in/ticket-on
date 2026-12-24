@@ -3,8 +3,8 @@ import { ApiError } from "@/shared/api/ApiError";
 import { call } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
 import { serverApi } from "@/shared/api/serverApi";
-import { Badge } from "@/shared/ui/Badge";
 import { EmptyState } from "@/shared/ui/EmptyState";
+import { LinkPage } from "./LinkPage";
 import { TicketFaceCard } from "./TicketFaceCard";
 
 type SharedTicket = components["schemas"]["SharedTicketResponse"];
@@ -14,13 +14,7 @@ export async function SharedTicketPage({ qrKey }: { qrKey: string }) {
   const ticket = await loadSharedTicket(qrKey);
   const usable = "face" in ticket && ticket.face;
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-bg-canvas px-xl pb-xl">
-      <header className="-mx-2xs flex min-h-[56px] items-center justify-between gap-sm">
-        <p className="text-heading-small text-text-primary">
-          ticket-<span className="text-text-brand">on</span>
-        </p>
-        <Badge>공유받은 티켓</Badge>
-      </header>
+    <LinkPage badge="공유받은 티켓">
       {usable ? (
         <div className="flex flex-col gap-md pt-md text-center">
           <h1 className="sr-only">공유받은 티켓</h1>
@@ -39,7 +33,7 @@ export async function SharedTicketPage({ qrKey }: { qrKey: string }) {
           />
         </div>
       )}
-    </main>
+    </LinkPage>
   );
 }
 

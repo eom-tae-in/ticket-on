@@ -2,15 +2,17 @@
 
 import { useId, type ReactNode } from "react";
 import { useSubmit } from "@/shared/lib/useSubmit";
-import { Button } from "@/shared/ui/Button";
-import { Dialog } from "@/shared/ui/Dialog";
-import { Form } from "@/shared/ui/Form";
-import { FormError } from "@/shared/ui/FormError";
+import { Button } from "./Button";
+import { Dialog } from "./Dialog";
+import { Form } from "./Form";
+import { FormError } from "./FormError";
 
 type FormDialogProps = {
   title: string;
   /** 보내기 버튼 글자 — 동사로 쓴다 */
   submitLabel: string;
+  /** 되돌릴 수 없는 일이면 danger */
+  submitVariant?: "primary" | "danger";
   /** 성공하면 창이 닫힌다 */
   onSubmit: (values: FormData) => Promise<void>;
   onClose: () => void;
@@ -21,7 +23,7 @@ type FormDialogProps = {
 };
 
 /** 입력 칸이 있는 창. 여는 동안만 그린다 — 다시 열면 처음 값에서 시작한다 */
-export function FormDialog({ title, submitLabel, onSubmit, onClose, onValuesChange, fieldOfCode, children }: FormDialogProps) {
+export function FormDialog({ title, submitLabel, submitVariant, onSubmit, onClose, onValuesChange, fieldOfCode, children }: FormDialogProps) {
   const formId = useId();
   const { submit, pending, fieldErrors, formError } = useSubmit(
     async (values: FormData) => {
@@ -41,7 +43,7 @@ export function FormDialog({ title, submitLabel, onSubmit, onClose, onValuesChan
           <Button variant="secondary" size="medium" onClick={onClose}>
             취소
           </Button>
-          <Button type="submit" form={formId} size="medium" pending={pending}>
+          <Button type="submit" form={formId} variant={submitVariant} size="medium" pending={pending}>
             {submitLabel}
           </Button>
         </>

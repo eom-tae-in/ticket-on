@@ -19,11 +19,12 @@ export function Dialog({ open, title, children, actions, onClose }: DialogProps)
 
   useEffect(() => {
     const dialog = ref.current;
-    if (open && !dialog?.open) {
-      dialog?.showModal();
-    } else if (!open && dialog?.open) {
-      dialog.close();
+    if (!open || !dialog) {
+      return;
     }
+    dialog.showModal();
+    // 창을 연 채로 다른 화면으로 옮기면 이전 화면은 숨은 채 남는다. 닫지 않으면 새 화면까지 누를 수 없다
+    return () => dialog.close();
   }, [open]);
 
   return (

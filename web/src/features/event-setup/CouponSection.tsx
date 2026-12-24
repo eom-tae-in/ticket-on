@@ -14,7 +14,7 @@ import { Table, TableCell, TableRow } from "@/shared/ui/Table";
 import { TextField } from "@/shared/ui/TextField";
 import { DiscountFields, discountOf, PeriodFields, periodOf } from "./DiscountFields";
 import { changeCoupon, issueCoupon, removeCoupon, type Coupon, type EventPath, type NewCoupon, type Pricing } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { amountOf, MoneyField } from "./MoneyField";
 import { formatDiscount, formatDiscountPeriod, toDiscountPeriod } from "./prices";
 import { StepSection } from "./SetupFrame";

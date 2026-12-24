@@ -30,8 +30,13 @@ export type SeatCanvasProps = {
   selectedSeats: ReadonlySet<number>;
   /** 판매 제외한 좌석(관계자석) */
   excludedSeats: ReadonlySet<number>;
-  selectedBlockId?: number;
   onSelectSeats: (seatIds: ReadonlySet<number>) => void;
+  /** 블록과 무대 옮기기. 없으면 좌석만 고른다 */
+  layout?: LayoutEditing;
+};
+
+type LayoutEditing = {
+  selectedBlockId?: number;
   onSelectBlock: (blockId: number) => void;
   onMoveBlock: (blockId: number, position: Point) => void;
   onMoveStage: (position: Point) => void;
@@ -46,11 +51,8 @@ export function SeatCanvas({
   scale,
   selectedSeats,
   excludedSeats,
-  selectedBlockId,
   onSelectSeats,
-  onSelectBlock,
-  onMoveBlock,
-  onMoveStage,
+  layout,
 }: SeatCanvasProps) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag>();
@@ -87,7 +89,7 @@ export function SeatCanvas({
     event.stopPropagation();
     svgRef.current?.setPointerCapture(event.pointerId);
     if (moving.kind === "block") {
-      onSelectBlock(moving.blockId);
+      layout?.onSelectBlock(moving.blockId);
     }
     setDrag({ ...moving, grabbed: pointOf(event), from, to: from });
   }
@@ -115,9 +117,9 @@ export function SeatCanvas({
       finishSelecting(drag);
     } else if (drag.to.x !== drag.from.x || drag.to.y !== drag.from.y) {
       if (drag.kind === "block") {
-        onMoveBlock(drag.blockId, drag.to);
+        layout?.onMoveBlock(drag.blockId, drag.to);
       } else {
-        onMoveStage(drag.to);
+        layout?.onMoveStage(drag.to);
       }
     }
   }
@@ -169,12 +171,14 @@ export function SeatCanvas({
       className="block select-none"
     >
       <g
-        role="button"
-        tabIndex={0}
-        aria-label="무대. 화살표 키로 옮깁니다"
-        onPointerDown={(event) => grab(event, { kind: "stage" }, stage)}
-        onKeyDown={(event) => moveByKey(event, stage, onMoveStage)}
-        className="cursor-move touch-none"
+        {...(layout && {
+          role: "button",
+          tabIndex: 0,
+          "aria-label": "무대. 화살표 키로 옮깁니다",
+          onPointerDown: (event: PointerEvent) => grab(event, { kind: "stage" }, stage),
+          onKeyDown: (event: KeyboardEvent) => moveByKey(event, stage, layout.onMoveStage),
+          className: "cursor-move touch-none",
+        })}
       >
         <rect x={stageAt.x} y={stageAt.y} width={STAGE_SIZE.width} height={STAGE_SIZE.height} rx={5} className="fill-seat-stage" />
         <CenteredText x={stageAt.x + STAGE_SIZE.width / 2} y={stageAt.y + STAGE_SIZE.height / 2} className="fill-text-secondary">
@@ -188,16 +192,20 @@ export function SeatCanvas({
           zoneColors={new Map(plan.zones.map(({ zoneId, color }) => [zoneId, color]))}
           selectedSeats={selectedSeats}
           excludedSeats={excludedSeats}
-          selected={block.blockId === selectedBlockId}
-          onGrab={(event) => grab(event, { kind: "block", blockId: block.blockId }, block.position)}
-          onHandleKey={(event) => {
-            if (event.key === "Enter" || event.key === " ") {
-              event.preventDefault();
-              onSelectBlock(block.blockId);
-            } else {
-              moveByKey(event, block.position, (position) => onMoveBlock(block.blockId, position));
+          selected={block.blockId === layout?.selectedBlockId}
+          handle={
+            layout && {
+              onPointerDown: (event) => grab(event, { kind: "block", blockId: block.blockId }, block.position),
+              onKeyDown: (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  layout.onSelectBlock(block.blockId);
+                } else {
+                  moveByKey(event, block.position, (position) => layout.onMoveBlock(block.blockId, position));
+                }
+              },
             }
-          }}
+          }
           onToggle={toggle}
           onSelectRow={(row, additive) => {
             const ofRow = block.seats.filter((seat) => seat.row === row).map(({ seatId }) => seatId);
@@ -225,13 +233,13 @@ type BlockProps = {
   selectedSeats: ReadonlySet<number>;
   excludedSeats: ReadonlySet<number>;
   selected: boolean;
-  onGrab: (event: PointerEvent) => void;
-  onHandleKey: (event: KeyboardEvent) => void;
+  /** 이름을 끌거나 화살표 키로 블록을 옮긴다 */
+  handle?: { onPointerDown: (event: PointerEvent) => void; onKeyDown: (event: KeyboardEvent) => void };
   onToggle: (seatId: number) => void;
   onSelectRow: (row: number, additive: boolean) => void;
 };
 
-function Block({ block, zoneColors, selectedSeats, excludedSeats, selected, onGrab, onHandleKey, onToggle, onSelectRow }: BlockProps) {
+function Block({ block, zoneColors, selectedSeats, excludedSeats, selected, handle, onToggle, onSelectRow }: BlockProps) {
   const [focusedSeatId, setFocusedSeatId] = useState(block.seats[0]?.seatId);
   const ref = useRef<SVGGElement>(null);
   const center = blockCenter(block);
@@ -305,13 +313,14 @@ function Block({ block, zoneColors, selectedSeats, excludedSeats, selected, onGr
         ))}
       </g>
       <g
-        role="button"
-        tabIndex={0}
-        aria-label={`${block.name} 블록. 누르면 고르고 화살표 키로 옮깁니다`}
-        aria-pressed={selected}
-        onPointerDown={onGrab}
-        onKeyDown={onHandleKey}
-        className="cursor-move touch-none"
+        {...(handle && {
+          ...handle,
+          role: "button",
+          tabIndex: 0,
+          "aria-label": `${block.name} 블록. 누르면 고르고 화살표 키로 옮깁니다`,
+          "aria-pressed": selected,
+          className: "cursor-move touch-none",
+        })}
       >
         <rect
           x={labelCenter.x - labelWidth / 2}

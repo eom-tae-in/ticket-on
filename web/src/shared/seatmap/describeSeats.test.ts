@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { SeatBlock } from "./eventSetupApi";
-import { describeSeats, rowsOfZone } from "./seatSelection";
+import type { SeatBlock } from "@/shared/event/organizerEventApi";
+import { describeSeats, rowsOfZone } from "./describeSeats";
 
 function block(blockId: number, name: string, rows: number, columns: number): SeatBlock {
   return {

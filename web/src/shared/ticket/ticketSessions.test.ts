@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { longSessionsText, sessionsText, type TicketSession } from "./ticketSessions";
 
-const session = (date: string, startTime?: string): TicketSession => ({ date, startTime, forfeited: false, cancelled: false });
+const session = (date: string, startTime?: string): TicketSession => ({ date, startTime });
 
 describe("티켓의 회차 글자", () => {
   it("회차가 하나면 날짜와 시각이다. 종일형은 날짜만이다", () => {

@@ -1,25 +1,20 @@
 import { api, call } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
+import type { EventPath, EventSchedule, EventWizard, Seat, StaffSeats } from "@/shared/event/organizerEventApi";
+
+export * from "@/shared/event/organizerEventApi";
 
 type Schemas = components["schemas"];
 
 export type EventListData = Schemas["OrganizerEventListResponse"];
 export type DraftEvent = EventListData["drafts"][number];
 export type ListedEvent = EventListData["inProgress"][number];
-export type EventWizard = Schemas["EventWizardResponse"];
 export type BasicInformation = Schemas["EventBasicInformationRequest"];
 export type EventType = BasicInformation["type"];
 export type EventCategories = Schemas["EventCategoriesResponse"];
 export type BookingSettings = Schemas["EventBookingSettingsRequest"];
 export type SavedBookingSettings = Schemas["EventBookingSettingsResponse"];
-export type EventSchedule = Schemas["EventScheduleResponse"];
-export type ScheduleDate = EventSchedule["dates"][number];
-export type ScheduleSession = ScheduleDate["sessions"][number];
 export type OperatingHours = Schemas["OperatingHoursRequest"];
-export type FloorPlan = Schemas["FloorPlanResponse"];
-export type Zone = FloorPlan["zones"][number];
-export type SeatBlock = FloorPlan["blocks"][number];
-export type Seat = SeatBlock["seats"][number];
 export type SeatAttribute = Seat["attribute"];
 export type SeatingTemplate = Schemas["SeatingTemplateResponse"];
 export type NewZone = Schemas["AddZoneRequest"];
@@ -35,30 +30,16 @@ export type NewCoupon = Schemas["IssueCouponRequest"];
 export type BundleProduct = Pricing["bundleProducts"][number];
 export type NewBundleProduct = Schemas["BundleProductRequest"];
 export type Entrance = Schemas["EntranceResponse"];
-export type StaffSeats = Schemas["StaffSeatsResponse"];
-export type SessionStaffSeats = StaffSeats["sessions"][number];
 export type SalesStartGap = Schemas["SalesStartGapResponse"];
 
 /** 배치도 위의 자리 */
 export type Point = Schemas["CanvasPointResponse"];
-
-/** 지금 만들고 있는 행사 */
-export type EventPath = { organizerId: number; eventId: number };
 
 export const SEATING_TEMPLATES_KEY = ["organizer", "seating-templates"];
 export const EVENT_CATEGORIES_KEY = ["organizer", "event-categories"];
 
 export function eventListKey(organizerId: number | string) {
   return ["organizer", "event-list", String(organizerId)];
-}
-
-/** 한 행사의 모든 조회. 무엇이든 저장하면 함께 새로 고친다 — 마지막 저장 시각과 진행 단계도 바뀐다 */
-export function eventKey({ eventId }: { eventId: number }) {
-  return ["organizer", "event", eventId];
-}
-
-export function eventPartKey(event: { eventId: number }, part: "wizard" | "schedule" | "floor-plan" | "staff-seats" | "pricing" | "entrances" | "sales-start" | "preview") {
-  return [...eventKey(event), part];
 }
 
 export function getEventList(organizerId: number): Promise<EventListData> {
@@ -75,10 +56,6 @@ export function getEventCategories(): Promise<EventCategories> {
 
 export function createEvent(organizerId: number, body: BasicInformation): Promise<EventWizard> {
   return call(api.POST("/api/organizer/organizers/{organizerId}/events", { params: { path: { organizerId } }, body }));
-}
-
-export function getEventWizard(path: EventPath): Promise<EventWizard> {
-  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}", { params: { path } }));
 }
 
 export function saveBasicInformation(path: EventPath, body: BasicInformation): Promise<EventWizard> {
@@ -100,10 +77,6 @@ export function uploadPoster(path: EventPath, poster: Blob): Promise<EventWizard
 
 export function saveBookingSettings(path: EventPath, body: BookingSettings): Promise<EventWizard> {
   return call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/booking-settings", { params: { path }, body }));
-}
-
-export function getSchedule(path: EventPath): Promise<EventSchedule> {
-  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/schedule", { params: { path } }));
 }
 
 export function chooseSessionMode(path: EventPath, body: Schemas["ChooseSessionModeRequest"]): Promise<EventSchedule> {
@@ -157,15 +130,6 @@ export async function followDefaultOperatingHours(path: EventPath & { date: stri
   await call(
     api.DELETE("/api/organizer/organizers/{organizerId}/events/{eventId}/schedule/dates/{date}/operating-hours", { params: { path } }),
   );
-}
-
-export function getFloorPlan(path: EventPath): Promise<FloorPlan> {
-  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/floor-plan", { params: { path } }));
-}
-
-/** 회차마다의 관계자석 — 판매 제외 좌석과 수량형 구역의 관계자 확보 수 */
-export function getStaffSeats(path: EventPath): Promise<StaffSeats> {
-  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/staff-seats", { params: { path } }));
 }
 
 /** sessionIds가 없으면 전 회차 */

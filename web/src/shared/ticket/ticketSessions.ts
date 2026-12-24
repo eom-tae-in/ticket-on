@@ -1,7 +1,7 @@
 import type { components } from "@/shared/api/schema";
 import { formatLongMonthDay, formatMonthDayWeekday } from "@/shared/lib/koreanTime";
 
-export type TicketSession = components["schemas"]["TicketSessionResponse"];
+export type TicketSession = Pick<components["schemas"]["TicketSessionResponse"], "date" | "startTime">;
 
 /** 회차 하나 — "3/15 (일) 19:30". 종일형은 날짜만 */
 export function sessionText({ date, startTime }: TicketSession): string {

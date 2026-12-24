@@ -10,7 +10,7 @@ import { Banner } from "@/shared/ui/Banner";
 import { Button } from "@/shared/ui/Button";
 import { IconButton } from "@/shared/ui/IconButton";
 import { TextField } from "@/shared/ui/TextField";
-import { CheckboxGroup } from "./CheckboxGroup";
+import { CheckboxGroup } from "@/shared/ui/CheckboxGroup";
 import {
   addBundleProduct,
   changeBundleProduct,
@@ -20,7 +20,7 @@ import {
   type NewBundleProduct,
   type Pricing,
 } from "./eventSetupApi";
-import { FormDialog } from "./FormDialog";
+import { FormDialog } from "@/shared/ui/FormDialog";
 import { amountOf, MoneyField } from "./MoneyField";
 import { cheapestBundle, datesOf, defaultBundleRate } from "./prices";
 import { SectionNote, StepSection } from "./SetupFrame";
