@@ -41,5 +41,11 @@ public enum AdminOperationTargetKind {
     EVENT_CORRECTION_REQUEST,
 
     /** 주최자 미수금. */
-    ORGANIZER_RECEIVABLE
+    ORGANIZER_RECEIVABLE,
+
+    /** 주최자. */
+    ORGANIZER,
+
+    /** 운영진 로그인. */
+    STAFF_ACCOUNT
 }

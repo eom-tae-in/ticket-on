@@ -72,6 +72,16 @@ public final class Organizer {
     }
 
     /**
+     * 영구 정지한다(docs/01 "정지 4단계"). 주최자 페이지가 내려간다. 소속을 끝내는 일은 {@link OrganizerStaff#endAll}이 한다.
+     *
+     * @throws RuleViolationException 활동 중이 아니면({@link OrganizerErrorCode#ORGANIZER_NOT_ACTIVE})
+     */
+    public void suspendPermanently() {
+        requireActive();
+        status = OrganizerStatus.PERMANENTLY_SUSPENDED;
+    }
+
+    /**
      * 주최자명을 바꾼다. 바로 적용하고 변경 이력을 돌려준다 — 이력을 저장하고 운영진 전원과 관리자에게 알리는 일은 유스케이스가 한다
      * (docs/01 "공개 페이지 — 주최자명 변경"). 소유자만 하는 일이다({@link StaffAction#RENAME_ORGANIZER}).
      * <p>

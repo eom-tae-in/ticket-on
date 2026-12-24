@@ -49,12 +49,14 @@ public final class CancellableSessions {
     }
 
     /**
-     * 지난 회차까지 전부 — 관리자가 사기로 판단했을 때만 쓴다(docs/01 "정지 3단계"). 이미 취소하거나 중단으로 환불한 회차는 뺀다.
+     * 관리자가 강제로 취소할 회차(docs/01 "정지 4단계" 3단계). 이미 취소하거나 중단으로 환불한 회차는 뺀다.
      *
-     * @throws RuleViolationException 하나도 없으면({@link EventChangeErrorCode#NO_SESSION_TO_CANCEL})
+     * @param includingPast 지난 회차까지 — 공연이 열리지 않았다고 판단했을 때만 쓴다
+     * @return 없으면 비어 있다
      */
-    public Set<Long> allIncludingPast() {
-        return required(schedule.sessions().stream().filter(session -> !session.isCancelled() && session.stoppedAt().isEmpty()).toList());
+    public Set<Long> forcedByAdmin(boolean includingPast) {
+        return idsOf(includingPast ? schedule.sessions().stream().filter(session -> !session.isCancelled() && session.stoppedAt().isEmpty()).toList()
+                : schedule.unstartedSessions(now));
     }
 
     /** 그 회차들을 취소하면 행사가 어떻게 되는지. */
@@ -72,6 +74,10 @@ public final class CancellableSessions {
         if (sessions.isEmpty()) {
             throw new RuleViolationException(EventChangeErrorCode.NO_SESSION_TO_CANCEL, "행사 " + schedule.eventId());
         }
+        return idsOf(sessions);
+    }
+
+    private static Set<Long> idsOf(List<EventSession> sessions) {
         return sessions.stream().map(session -> session.id().orElseThrow()).collect(Collectors.toUnmodifiableSet());
     }
 }

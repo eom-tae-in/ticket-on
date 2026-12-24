@@ -207,6 +207,29 @@ class EventTransitionTest {
                     EventErrorCode.EVENT_NOT_CANCELLABLE);
             assertThat(event.status()).isEqualTo(status);
         }
+
+        @Test
+        @DisplayName("관리자가 끝난 행사의 지난 회차까지 모두 취소하면 취소됨이 되고 끝난 시각은 사라진다. 취소하지 않은 회차가 남으면 행사 종료 그대로다")
+        void forcedCancellationOfEndedEvent() {
+            Event event = springPlayIn(EventStatus.ENDED);
+            event.reflectForcedCancellation(singlePerformance(), consistentMomentFor(EventStatus.ENDED));
+            assertThat(event.status()).isEqualTo(EventStatus.ENDED);
+
+            event.reflectForcedCancellation(cancelledSinglePerformance(), consistentMomentFor(EventStatus.ENDED));
+
+            assertThat(event.status()).isEqualTo(EventStatus.CANCELLED);
+            assertThat(event.endedAt()).isEmpty();
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(value = EventStatus.class, names = {"DRAFT", "SETTLED"})
+        @DisplayName("작성 중이거나 정산을 마친 행사는 관리자도 취소하지 못한다")
+        void forcedCancellationRejected(EventStatus status) {
+            Event event = springPlayIn(status);
+
+            assertRejected(() -> event.reflectForcedCancellation(cancelledSinglePerformance(), consistentMomentFor(status)),
+                    EventErrorCode.EVENT_NOT_CANCELLABLE);
+        }
     }
 
     @Nested

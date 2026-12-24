@@ -209,7 +209,33 @@ public enum OrganizerErrorCode implements ErrorCode {
      * 공개 주소로 연 로고 파일이 없다 — 로고 열쇠의 꼴이 아니거나, 바꾸거나 지워 파일이 없어졌다. 공개 주소라 어느 경우인지 가려 알려 주지
      * 않는다.
      */
-    ORGANIZER_LOGO_NOT_FOUND("로고를 찾을 수 없습니다.");
+    ORGANIZER_LOGO_NOT_FOUND("로고를 찾을 수 없습니다."),
+
+    /** 관리자가 없는 주최자를 열었다. */
+    ORGANIZER_NOT_FOUND("주최자를 찾을 수 없습니다."),
+
+    /** 정지 중이라 새 행사를 만들 수 없다(docs/01 "정지 4단계" 1단계). */
+    ORGANIZER_SUSPENDED("관리자가 이 주최자를 정지해 새 행사를 만들 수 없습니다. 메일로 받은 사유를 확인해 주세요."),
+
+    SUSPENSION_STAGE_LOWER("지금보다 낮은 단계로는 바꿀 수 없습니다. 먼저 정지를 해제해 주세요."),
+
+    ORGANIZER_NOT_SUSPENDED("정지 중인 주최자가 아닙니다."),
+
+    PERMANENT_SUSPENSION_NOT_LIFTABLE("영구 정지는 해제할 수 없습니다."),
+
+    /** 판매 중단이나 전원 환불인데 대상 행사를 고르지 않았거나, 이 주최자의 진행 중인 행사가 아닌 것을 골랐다. */
+    SUSPENSION_EVENT_INVALID("대상 행사를 다시 골라 주세요."),
+
+    /** 확인하려고 적은 주최자명이 다르다. */
+    ORGANIZER_NAME_MISMATCH("주최자명이 다릅니다. 그대로 입력해 주세요."),
+
+    /** 정지하는 사이 운영진이 바뀌었다. */
+    STAFF_CHANGED_WHILE_SUSPENDING("그사이 운영진이 바뀌었습니다. 다시 확인해 주세요."),
+
+    /** 차단된 사람이 새 주최자를 신청하거나 초대를 수락하려 했다(docs/01 "4단계는 주최자와 그 소유자 개인 둘 다에 겁니다"). */
+    STAFF_BLOCKED("이용이 제한된 계정이라 주최자를 신청하거나 초대를 수락할 수 없습니다."),
+
+    STAFF_BLOCK_NOT_FOUND("차단 기록을 찾을 수 없습니다.");
 
     private final String message;
 

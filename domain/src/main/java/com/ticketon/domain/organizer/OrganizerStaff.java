@@ -177,6 +177,12 @@ public final class OrganizerStaff {
         return end(membership, now);
     }
 
+    /** 영구 정지로 운영진 전원이 빠진다. 다른 주최자의 소속은 그대로다. */
+    public List<StaffMembership> endAll(Instant now) {
+        Objects.requireNonNull(now, "now");
+        return activeMemberships().stream().map(membership -> end(membership, now)).toList();
+    }
+
     /**
      * 운영자를 내보낸다 — 소유자만 한다({@link StaffAction#REMOVE_STAFF}). 내보내진 사람의 소속 이력은 남는다.
      *

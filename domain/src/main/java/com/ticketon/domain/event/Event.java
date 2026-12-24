@@ -1142,6 +1142,24 @@ public final class Event {
     }
 
     /**
+     * 관리자가 강제로 취소한 회차를 행사 상태에 반영한다(정지 3 · 4단계). {@link #reflectSessionCancellation}과 같되 <b>행사 종료</b>에서도 한다 —
+     * 열리지 않은 공연의 지난 회차까지 환불할 때다. 회차가 모두 취소됐으면 공연한 회차가 없는 것이므로 취소됨이 되고, 아니면 행사 종료 그대로다.
+     *
+     * @throws RuleViolationException 작성 중이거나 정산을 마쳤으면({@link EventErrorCode#EVENT_NOT_CANCELLABLE})
+     */
+    public void reflectForcedCancellation(EventSchedule schedule, Instant now) {
+        if (status != EventStatus.ENDED) {
+            reflectSessionCancellation(schedule, now);
+            return;
+        }
+        requireOwnSchedule(schedule);
+        if (allSessionsCancelled(schedule)) {
+            status = EventStatus.CANCELLED;
+            endedAt = null;
+        }
+    }
+
+    /**
      * 관리자가 승인한 장소를 반영한다(docs/04 "장소 변경"). 승인을 거쳤으므로 수정 범위를 보지 않는다.
      *
      * @param changed 장소와 그 안내만 바꾼 기본 정보

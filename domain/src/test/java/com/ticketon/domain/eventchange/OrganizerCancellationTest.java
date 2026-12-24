@@ -46,7 +46,8 @@ class OrganizerCancellationTest {
         CancellableSessions sessions = new CancellableSessions(schedule, korean(2026, 5, 7, 10, 0));
 
         assertThat(sessions.allUnstarted()).containsExactlyInAnyOrder(7L, 8L, 9L);
-        assertThat(sessions.allIncludingPast()).hasSize(9);
+        assertThat(sessions.forcedByAdmin(false)).isEqualTo(sessions.allUnstarted());
+        assertThat(sessions.forcedByAdmin(true)).hasSize(9);
         assertRefused(() -> new CancellableSessions(schedule, korean(2026, 5, 10, 0, 0)).allUnstarted(), EventChangeErrorCode.NO_SESSION_TO_CANCEL);
     }
 

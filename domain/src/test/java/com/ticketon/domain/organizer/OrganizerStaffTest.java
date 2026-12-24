@@ -466,6 +466,15 @@ class OrganizerStaffTest {
     }
 
     @Test
+    @DisplayName("영구 정지하면 소유자와 운영자 모두 소속이 끝난다")
+    void permanentSuspensionEndsEveryone() {
+        OrganizerStaff staff = twelveMonthsStaff();
+
+        assertThat(staff.endAll(LATER)).extracting(StaffMembership::staffAccountId).containsExactlyInAnyOrder(JUNGHOON, PLANNER);
+        assertThat(staff.activeMemberships()).isEmpty();
+    }
+
+    @Test
     @DisplayName("역할은 소유자와 운영자 두 가지뿐이다 (docs/99 B \"운영자의 행사별 권한\", \"소유자 여러 명\")")
     void twoRolesOnly() {
         assertThat(Arrays.asList(StaffRole.values())).containsExactly(StaffRole.OWNER, StaffRole.OPERATOR);
