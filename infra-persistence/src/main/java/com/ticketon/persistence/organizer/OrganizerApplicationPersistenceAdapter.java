@@ -12,6 +12,7 @@ import com.ticketon.domain.organizer.BusinessInformation;
 import com.ticketon.domain.organizer.ExternalLink;
 import com.ticketon.domain.organizer.OrganizerApplication;
 import com.ticketon.domain.organizer.OrganizerApplicationForm;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerName;
@@ -117,12 +118,27 @@ public class OrganizerApplicationPersistenceAdapter implements OrganizerApplicat
         }
     }
 
+    @Override
+    public void saveTurnedIntoReopening(OrganizerApplication application) {
+        int updated = dsl.update(ORGANIZER_APPLICATION)
+                .set(ORGANIZER_APPLICATION.KIND, application.kind().name())
+                .set(ORGANIZER_APPLICATION.ORGANIZER_ID, application.organizerId())
+                .where(ORGANIZER_APPLICATION.ID.eq(application.id().orElseThrow()))
+                .and(ORGANIZER_APPLICATION.STATUS.eq(OrganizerApplicationStatus.UNDER_REVIEW.name()))
+                .execute();
+        if (updated == 0) {
+            throw new ConflictException(OrganizerErrorCode.APPLICATION_ALREADY_REVIEWED,
+                    "심사 경합 — 신청서 " + application.id().getAsLong() + "를 다른 처리가 먼저 마침");
+        }
+    }
+
     private Optional<Long> insertApplication(OrganizerApplication application) {
         OrganizerApplicationForm form = application.form();
         Optional<BusinessInformation> business = Optional.ofNullable(form.businessDeclaration().businessInformation());
         SettlementAccount settlementAccount = form.settlementAccount();
         return dsl.insertInto(ORGANIZER_APPLICATION)
                 .set(ORGANIZER_APPLICATION.ORGANIZER_ID, application.organizerId())
+                .set(ORGANIZER_APPLICATION.KIND, application.kind().name())
                 .set(ORGANIZER_APPLICATION.APPLICANT_STAFF_ACCOUNT_ID, application.applicantStaffAccountId())
                 .set(ORGANIZER_APPLICATION.STATUS, application.status().name())
                 .set(ORGANIZER_APPLICATION.ORGANIZER_TYPE, form.organizerType().name())
@@ -187,7 +203,8 @@ public class OrganizerApplicationPersistenceAdapter implements OrganizerApplicat
         Instant reviewedAt = application.getReviewedAt() == null ? null : application.getReviewedAt().toInstant();
         RejectionReason rejectionReason = application.getRejectionReason() == null ? null
                 : new RejectionReason(application.getRejectionReason());
-        return OrganizerApplication.restore(application.getId(), application.getOrganizerId(),
+        return OrganizerApplication.restore(application.getId(),
+                OrganizerApplicationKind.valueOf(application.getKind()), application.getOrganizerId(),
                 application.getApplicantStaffAccountId(), form, application.getSubmittedAt().toInstant(),
                 OrganizerApplicationStatus.valueOf(application.getStatus()), reviewedAt, rejectionReason);
     }

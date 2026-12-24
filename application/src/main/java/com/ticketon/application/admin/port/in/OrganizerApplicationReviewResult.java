@@ -1,8 +1,10 @@
 package com.ticketon.application.admin.port.in;
 
 import com.ticketon.application.admin.query.OrganizerApplicant;
+import com.ticketon.application.admin.query.ReopeningHistory;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.domain.organizer.BusinessStatus;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerReviewChecklistItem;
 import com.ticketon.domain.organizer.OrganizerType;
@@ -28,15 +30,19 @@ import java.util.Objects;
  * @param form                     신청서에 적은 내용
  * @param checklist                체크리스트 — 화면 순서
  * @param rejectionReasonTemplates 반려 사유 템플릿 글 — 이 밖의 사유는 직접 입력한다
- * @param similarClosedOrganizers  같은 소유자 또는 같은 단체명의 닫힌 주최자 — 없으면 빈 목록
+ * @param similarClosedOrganizers  같은 소유자 또는 같은 단체명의 닫힌 주최자 — 없으면 빈 목록. 다시 열기 신청이면 늘 빈 목록.
+ * @param kind                     새 신청인지 다시 열기 신청인지
+ * @param reopeningHistory         다시 열 주최자의 이력. 새 신청이면 null.
  */
 public record OrganizerApplicationReviewResult(long applicationId, long organizerId, long applicantStaffAccountId,
         OrganizerApplicant applicant, OrganizerApplicationStatus status, Instant submittedAt,
         LocalDate reviewDueDate, Instant reviewedAt, String rejectionReason, Form form, List<OrganizerReviewChecklistItem> checklist,
-        List<String> rejectionReasonTemplates, List<SimilarClosedOrganizer> similarClosedOrganizers) {
+        List<String> rejectionReasonTemplates, List<SimilarClosedOrganizer> similarClosedOrganizers,
+        OrganizerApplicationKind kind, ReopeningHistory reopeningHistory) {
 
     public OrganizerApplicationReviewResult {
         Objects.requireNonNull(applicant, "applicant");
+        Objects.requireNonNull(kind, "kind");
         Objects.requireNonNull(status, "status");
         Objects.requireNonNull(submittedAt, "submittedAt");
         Objects.requireNonNull(reviewDueDate, "reviewDueDate");

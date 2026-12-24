@@ -43,8 +43,7 @@ public record OrganizerHomeResponse(
                 + "소속이 없으면 \"새 주최자 신청\"과 함께 보인다. 없으면 빈 목록", requiredMode = REQUIRED)
         List<ReceivedOrganizerInvitation> receivedInvitations,
 
-        @Schema(description = "다시 열기를 신청할 수 있는 닫힌 주최자 — 닫힌 주최자의 소유자였던 경우. 없으면 빈 목록 "
-                + "(주최자 닫기 기능이 생기기 전까지 늘 빈 목록)", requiredMode = REQUIRED)
+        @Schema(description = "다시 열기를 신청할 수 있는 닫힌 주최자 — 닫을 때 소유자였던 곳, 나중에 닫은 순서. 없으면 빈 목록", requiredMode = REQUIRED)
         List<ReopenableOrganizer> reopenableOrganizers) {
 
     static OrganizerHomeResponse from(OrganizerHomeResult result) {
@@ -60,7 +59,8 @@ public record OrganizerHomeResponse(
                         .map(ReceivedOrganizerInvitation::from)
                         .toList(),
                 result.reopenableOrganizers().stream()
-                        .map(organizer -> new ReopenableOrganizer(organizer.organizerId(), organizer.organizerName()))
+                        .map(organizer -> new ReopenableOrganizer(organizer.organizerId(), organizer.organizerName(),
+                                koreanTime(organizer.closedAt())))
                         .toList());
     }
 
@@ -88,6 +88,7 @@ public record OrganizerHomeResponse(
 
     /**
      * @param applicationId   신청서 id
+     * @param kind            새 신청인지 다시 열기 신청인지
      * @param organizerName   신청한 이름 또는 단체명
      * @param submittedAt     제출 일시 — 한국 시각
      * @param rejectedAt      반려 일시 — 한국 시각
@@ -97,6 +98,9 @@ public record OrganizerHomeResponse(
     public record RejectedOrganizerApplication(
             @Schema(description = "신청서 id", example = "3", requiredMode = REQUIRED)
             long applicationId,
+
+            @Schema(description = "새 신청인지 닫힌 주최자를 다시 여는 신청인지", requiredMode = REQUIRED)
+            OrganizerApplicationKindCode kind,
 
             @Schema(description = "신청한 이름 또는 단체명", example = "극단 열두달", requiredMode = REQUIRED)
             String organizerName,
@@ -111,7 +115,8 @@ public record OrganizerHomeResponse(
             String rejectionReason) {
 
         static RejectedOrganizerApplication from(OrganizerHomeResult.RejectedApplication application) {
-            return new RejectedOrganizerApplication(application.applicationId(), application.organizerName(),
+            return new RejectedOrganizerApplication(application.applicationId(),
+                    OrganizerApplicationKindCode.from(application.kind()), application.organizerName(),
                     koreanTime(application.submittedAt()), koreanTime(application.rejectedAt()),
                     application.rejectionReason());
         }
@@ -156,6 +161,7 @@ public record OrganizerHomeResponse(
     /**
      * @param organizerId   닫힌 주최자 id
      * @param organizerName 닫힌 주최자명
+     * @param closedAt      닫은 일시 — 한국 시각
      */
     @Schema(description = "다시 열기를 신청할 수 있는 닫힌 주최자 하나")
     public record ReopenableOrganizer(
@@ -163,6 +169,9 @@ public record OrganizerHomeResponse(
             long organizerId,
 
             @Schema(description = "닫힌 주최자명", example = "극단 봄날", requiredMode = REQUIRED)
-            String organizerName) {
+            String organizerName,
+
+            @Schema(description = "닫은 일시 — 한국 시각(+09:00)", example = "2025-09-30T15:00:00+09:00", requiredMode = REQUIRED)
+            OffsetDateTime closedAt) {
     }
 }

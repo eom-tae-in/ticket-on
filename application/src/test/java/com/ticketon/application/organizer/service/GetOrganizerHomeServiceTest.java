@@ -17,6 +17,7 @@ import com.ticketon.common.KoreanTime;
 import com.ticketon.common.MutableClock;
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerStatus;
 import com.ticketon.domain.organizer.StaffRole;
@@ -57,12 +58,12 @@ class GetOrganizerHomeServiceTest {
     @Test
     @DisplayName("가장 최근 신청이 심사 중이면 심사 중인 신청으로 보이고, 소속은 없다")
     void latestUnderReview() {
-        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, "극단 열두달",
+        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, OrganizerApplicationKind.NEW, "극단 열두달",
                 OrganizerApplicationStatus.UNDER_REVIEW, SUBMITTED_AT, null, null));
 
         OrganizerHomeResult home = service.getHome(new GetOrganizerHomeQuery(JUNGHOON));
 
-        assertThat(home.applicationUnderReview()).isEqualTo(new ApplicationUnderReview(3, "극단 열두달", SUBMITTED_AT));
+        assertThat(home.applicationUnderReview()).isEqualTo(new ApplicationUnderReview(3, OrganizerApplicationKind.NEW, "극단 열두달", SUBMITTED_AT));
         assertThat(home.rejectedApplication()).isNull();
         assertThat(home.affiliations()).isEmpty();
     }
@@ -70,12 +71,12 @@ class GetOrganizerHomeServiceTest {
     @Test
     @DisplayName("가장 최근 신청이 반려면 반려된 신청과 사유가 보인다 — 다시 신청할 수 있다")
     void latestRejected() {
-        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, "극단 열두달",
+        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, OrganizerApplicationKind.NEW, "극단 열두달",
                 OrganizerApplicationStatus.REJECTED, SUBMITTED_AT, REVIEWED_AT, "연락이 닿지 않음"));
 
         OrganizerHomeResult home = service.getHome(new GetOrganizerHomeQuery(JUNGHOON));
 
-        assertThat(home.rejectedApplication()).isEqualTo(new RejectedApplication(3, "극단 열두달", SUBMITTED_AT,
+        assertThat(home.rejectedApplication()).isEqualTo(new RejectedApplication(3, OrganizerApplicationKind.NEW, "극단 열두달", SUBMITTED_AT,
                 REVIEWED_AT, "연락이 닿지 않음"));
         assertThat(home.applicationUnderReview()).isNull();
     }
@@ -83,7 +84,7 @@ class GetOrganizerHomeServiceTest {
     @Test
     @DisplayName("가장 최근 신청이 승인이면 신청은 보이지 않고 소속에 나온다")
     void latestApproved() {
-        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, "극단 열두달",
+        homeQueryPort.setLatestApplication(JUNGHOON.id(), new LatestOrganizerApplication(3, OrganizerApplicationKind.NEW, "극단 열두달",
                 OrganizerApplicationStatus.APPROVED, SUBMITTED_AT, REVIEWED_AT, null));
         homeQueryPort.addAffiliation(JUNGHOON.id(),
                 new CurrentAffiliation(12, "극단 열두달", StaffRole.OWNER, REVIEWED_AT, OrganizerStatus.ACTIVE));
@@ -116,20 +117,20 @@ class GetOrganizerHomeServiceTest {
         Instant expiresAt = SUBMITTED_AT.plus(Duration.ofDays(7));
         homeQueryPort.addInvitation(JUNGHOON.id(), new ReceivedOrganizerInvitation(51, 30, "늦여름", "조용한고래",
                 SUBMITTED_AT, expiresAt));
-        homeQueryPort.addReopenableOrganizer(JUNGHOON.id(), new ReopenableClosedOrganizer(8, "극단 봄날"));
+        homeQueryPort.addReopenableOrganizer(JUNGHOON.id(), new ReopenableClosedOrganizer(8, "극단 봄날", SUBMITTED_AT));
 
         OrganizerHomeResult home = service.getHome(new GetOrganizerHomeQuery(JUNGHOON));
 
         assertThat(home.receivedInvitations())
                 .containsExactly(new ReceivedInvitation(51, 30, "늦여름", "조용한고래", SUBMITTED_AT, expiresAt));
-        assertThat(home.reopenableOrganizers()).containsExactly(new ReopenableOrganizer(8, "극단 봄날"));
+        assertThat(home.reopenableOrganizers()).containsExactly(new ReopenableOrganizer(8, "극단 봄날", SUBMITTED_AT));
         assertThat(homeQueryPort.lastInvitationQueryTime()).isEqualTo(NOW);
     }
 
     @Test
     @DisplayName("다른 사람의 신청·소속은 섞이지 않는다")
     void onlyThatPerson() {
-        homeQueryPort.setLatestApplication(4, new LatestOrganizerApplication(5, "늦여름",
+        homeQueryPort.setLatestApplication(4, new LatestOrganizerApplication(5, OrganizerApplicationKind.NEW, "늦여름",
                 OrganizerApplicationStatus.UNDER_REVIEW, SUBMITTED_AT, null, null));
         homeQueryPort.addAffiliation(4,
                 new CurrentAffiliation(30, "늦여름", StaffRole.OWNER, REVIEWED_AT, OrganizerStatus.ACTIVE));

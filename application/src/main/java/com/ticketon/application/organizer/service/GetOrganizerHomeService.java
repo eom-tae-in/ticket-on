@@ -70,17 +70,18 @@ public class GetOrganizerHomeService implements GetOrganizerHomeUseCase {
 
     private List<ReopenableOrganizer> reopenableOrganizersOf(long staffAccountId) {
         return homeQueryPort.reopenableOrganizersOf(staffAccountId).stream()
-                .map(organizer -> new ReopenableOrganizer(organizer.organizerId(), organizer.organizerName()))
+                .map(organizer -> new ReopenableOrganizer(organizer.organizerId(), organizer.organizerName(),
+                        organizer.closedAt()))
                 .toList();
     }
 
     private static ApplicationUnderReview toUnderReview(LatestOrganizerApplication application) {
-        return new ApplicationUnderReview(application.applicationId(), application.organizerName(),
+        return new ApplicationUnderReview(application.applicationId(), application.kind(), application.organizerName(),
                 application.submittedAt());
     }
 
     private static RejectedApplication toRejected(LatestOrganizerApplication application) {
-        return new RejectedApplication(application.applicationId(), application.organizerName(),
+        return new RejectedApplication(application.applicationId(), application.kind(), application.organizerName(),
                 application.submittedAt(), application.reviewedAt(), application.rejectionReason());
     }
 }

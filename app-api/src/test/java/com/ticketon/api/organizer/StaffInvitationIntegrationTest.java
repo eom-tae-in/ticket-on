@@ -425,7 +425,7 @@ class StaffInvitationIntegrationTest {
 
     /** 주최자 한 줄 — 승인은 #23이 하지만 여기서는 표에 바로 넣는다. */
     private long storeOrganizer(String name, String status) {
-        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status) VALUES (?, ?) RETURNING id",
+        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status, closed_at) VALUES (?, ?, now()) RETURNING id",
                 Long.class, name, status);
         assertThat(id).isNotNull();
         return id;

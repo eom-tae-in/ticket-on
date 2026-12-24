@@ -50,7 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 승인·반려 → 상태 · 소속 · 메일 · 관리자 조작 기록까지 끝까지 돌린다(#23 완료 조건). Docker가 없는 환경에서는 건너뛴다.
  * <p>
  * 한 세션에는 주체 하나만 로그인하므로 운영진과 관리자는 각자 브라우저({@link Browser})를 쓴다. 맨 처음 관리자를 만드는 방법은 #22가 정하므로
- * 관리자는 표에 바로 넣는다. 주최자를 닫는 기능은 아직 없어(#134) 닫힌 주최자도 표에 바로 넣는다. 메일은 '기록만' 어댑터를 그대로 두고
+ * 관리자는 표에 바로 넣는다. 닫힌 주최자도 표에 바로 넣는다. 메일은 '기록만' 어댑터를 그대로 두고
  * 엿본다. 테스트끼리 같은 DB를 쓰므로 테스트마다 다른 이메일 · 닉네임 · 단체명을 쓰고, 처리 목록은 그 테스트의 신청서만 본다.
  */
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
@@ -341,9 +341,9 @@ class OrganizerReviewIntegrationTest {
         return id;
     }
 
-    /** 주최자 한 줄 — 닫기는 #134가 만들므로 닫힌 주최자는 표에 바로 넣는다. */
+    /** 주최자 한 줄. */
     private long storeOrganizer(String name, String status) {
-        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status) VALUES (?, ?) RETURNING id",
+        Long id = jdbcTemplate.queryForObject("INSERT INTO organizer (name, status, closed_at) VALUES (?, ?, now()) RETURNING id",
                 Long.class, name, status);
         assertThat(id).isNotNull();
         return id;

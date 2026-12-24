@@ -26,6 +26,7 @@ import com.ticketon.application.admin.port.in.OrganizerApplicationReviewResult;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationCommand;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationResult;
 import com.ticketon.application.admin.port.in.RejectOrganizerApplicationUseCase;
+import com.ticketon.application.admin.port.in.TurnApplicationIntoReopeningUseCase;
 import com.ticketon.application.admin.query.OrganizerApplicant;
 import com.ticketon.application.admin.query.SimilarClosedOrganizer;
 import com.ticketon.common.KoreanTime;
@@ -36,6 +37,7 @@ import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
 import com.ticketon.domain.organizer.BusinessStatus;
+import com.ticketon.domain.organizer.OrganizerApplicationKind;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
 import com.ticketon.domain.organizer.OrganizerReviewChecklistItem;
@@ -98,6 +100,9 @@ class OrganizerApplicationReviewControllerTest {
     @MockitoBean
     private RejectOrganizerApplicationUseCase rejectUseCase;
 
+    @MockitoBean
+    private TurnApplicationIntoReopeningUseCase turnIntoReopeningUseCase;
+
     @Nested
     @DisplayName("심사 화면")
     class Review {
@@ -149,7 +154,8 @@ class OrganizerApplicationReviewControllerTest {
                               "rejectionReasonTemplates": ["연락이 닿지 않음", "정보가 부족함", "서비스 성격과 맞지 않음"],
                               "similarClosedOrganizers": [
                                 {"organizerId": 8, "organizerName": "늦여름", "sameOwner": false, "sameName": true}
-                              ]
+                              ],
+                              "kind": "NEW", "reopeningHistory": null
                             }""", JsonCompareMode.STRICT));
 
             ArgumentCaptor<GetOrganizerApplicationReviewQuery> query =
@@ -362,7 +368,7 @@ class OrganizerApplicationReviewControllerTest {
                         new OrganizerApplicationReviewResult.MaskedSettlementAccount("신한은행", "***-***-**6789", "늦여름 레코드")),
                 List.of(OrganizerReviewChecklistItem.values()),
                 List.of("연락이 닿지 않음", "정보가 부족함", "서비스 성격과 맞지 않음"),
-                List.of(new SimilarClosedOrganizer(8, "늦여름", false, true)));
+                List.of(new SimilarClosedOrganizer(8, "늦여름", false, true)), OrganizerApplicationKind.NEW, null);
     }
 
     private static OrganizerApplicationReviewResult rejectedTwelveMonthsReview() {
@@ -373,6 +379,6 @@ class OrganizerApplicationReviewControllerTest {
                         new OrganizerApplicationReviewResult.MaskedSettlementAccount("국민은행", "******-**-**1234", "박정훈")),
                 List.of(OrganizerReviewChecklistItem.values()),
                 List.of("연락이 닿지 않음", "정보가 부족함", "서비스 성격과 맞지 않음"),
-                List.of());
+                List.of(), OrganizerApplicationKind.NEW, null);
     }
 }

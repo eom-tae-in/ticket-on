@@ -25,7 +25,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
  * 진짜 PostgreSQL에 마이그레이션 전체를 올리고 심사 화면의 이력 세탁 대조 — 같은 소유자 또는 같은 단체명의 닫힌 주최자 — 를 본다
- * (docs/01 "닫힌 주최자를 다시 열 때"). 주최자를 닫는 기능은 아직 없어(#134) 닫힌 주최자와 지난 소속은 표에 바로 넣는다.
+ * (docs/01 "닫힌 주최자를 다시 열 때"). 닫힌 주최자와 지난 소속은 표에 바로 넣는다.
  * Docker가 없는 환경에서는 건너뛴다.
  */
 @Testcontainers(disabledWithoutDocker = true)

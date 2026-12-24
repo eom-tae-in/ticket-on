@@ -79,7 +79,7 @@ class OrganizerApplicationIntegrationTest {
                     jsonMapper.readValue(submitted.body(), OrganizerApplicationUnderReviewResponse.class);
             assertThat(underReview.organizerName()).isEqualTo("극단 열두달");
             assertThat(jsonMapper.readTree(submitted.body()).propertyNames())
-                    .containsExactlyInAnyOrder("applicationId", "organizerName", "submittedAt");
+                    .containsExactlyInAnyOrder("applicationId", "kind", "organizerName", "submittedAt");
             assertThat(organizerStatusOf(underReview.applicationId())).isEqualTo("UNDER_REVIEW");
             assertThat(applicationStatusOf(underReview.applicationId())).isEqualTo("UNDER_REVIEW");
             assertThat(membershipCountOf(junghoon)).isZero();
