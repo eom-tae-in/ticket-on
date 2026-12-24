@@ -55,6 +55,15 @@ const PRICING: Pricing = {
   ],
 };
 
+const staffSession = (sessionId: number, date: string, staffReservedCount: number) => ({
+  sessionId,
+  date,
+  excludedSeatIds: [],
+  invitedSeatIds: [],
+  notExcludableSeatIds: [],
+  quantityZones: [{ zoneId: 31, staffReservedCount, invitedCount: 0, remaining: 490 }],
+});
+
 async function open(pricing: Partial<Pricing> = {}) {
   vi.mocked(setupApi.getPricing).mockResolvedValue({ ...PRICING, ...pricing });
   renderWithQuery(<PricingStep path={PATH} wizard={WIZARD} />);
@@ -67,6 +76,22 @@ describe("가격·할인 단계", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.mocked(setupApi.getFloorPlan).mockResolvedValue(FLOOR_PLAN);
+    vi.mocked(setupApi.getStaffSeats).mockResolvedValue({ sessions: [staffSession(101, "2026-05-01", 10), staffSession(102, "2026-05-02", 0)] });
+  });
+
+  it("수량형 구역은 회차를 골라 관계자석 수를 정한다", async () => {
+    vi.mocked(setupApi.changeStaffReservation).mockResolvedValue(undefined as never);
+    await open();
+
+    const table = within(await screen.findByRole("table", { name: "회차별 관계자석" }));
+    expect(table.getByRole("row", { name: /5\/1.*10석/ })).toBeInTheDocument();
+    await click("관계자석 확보하기");
+    const dialog = within(screen.getByRole("dialog"));
+    await userEvent.click(dialog.getByRole("checkbox", { name: "5/1 (금)" }));
+    await userEvent.type(dialog.getByLabelText("관계자석 수"), "5");
+    await userEvent.click(dialog.getByRole("button", { name: "확보하기" }));
+
+    await waitFor(() => expect(setupApi.changeStaffReservation).toHaveBeenCalledWith(PATH, { zoneId: 31, count: 5, sessionIds: [102] }));
   });
 
   it("기본가는 칸을 벗어날 때 이름과 색, 정원을 그대로 두고 저장한다", async () => {

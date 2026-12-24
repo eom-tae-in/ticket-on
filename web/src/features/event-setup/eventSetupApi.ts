@@ -35,6 +35,8 @@ export type NewCoupon = Schemas["IssueCouponRequest"];
 export type BundleProduct = Pricing["bundleProducts"][number];
 export type NewBundleProduct = Schemas["BundleProductRequest"];
 export type Entrance = Schemas["EntranceResponse"];
+export type StaffSeats = Schemas["StaffSeatsResponse"];
+export type SessionStaffSeats = StaffSeats["sessions"][number];
 export type SalesStartGap = Schemas["SalesStartGapResponse"];
 
 /** 배치도 위의 자리 */
@@ -55,7 +57,7 @@ export function eventKey({ eventId }: { eventId: number }) {
   return ["organizer", "event", eventId];
 }
 
-export function eventPartKey(event: { eventId: number }, part: "wizard" | "schedule" | "floor-plan" | "pricing" | "entrances" | "sales-start" | "preview") {
+export function eventPartKey(event: { eventId: number }, part: "wizard" | "schedule" | "floor-plan" | "staff-seats" | "pricing" | "entrances" | "sales-start" | "preview") {
   return [...eventKey(event), part];
 }
 
@@ -159,6 +161,21 @@ export async function followDefaultOperatingHours(path: EventPath & { date: stri
 
 export function getFloorPlan(path: EventPath): Promise<FloorPlan> {
   return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/floor-plan", { params: { path } }));
+}
+
+/** 회차마다의 관계자석 — 판매 제외 좌석과 수량형 구역의 관계자 확보 수 */
+export function getStaffSeats(path: EventPath): Promise<StaffSeats> {
+  return call(api.GET("/api/organizer/organizers/{organizerId}/events/{eventId}/staff-seats", { params: { path } }));
+}
+
+/** sessionIds가 없으면 전 회차 */
+export function changeSeatExclusion(path: EventPath, body: Schemas["ChangeSeatExclusionRequest"]): Promise<StaffSeats> {
+  return call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/staff-seats/exclusion", { params: { path }, body }));
+}
+
+/** sessionIds가 없으면 전 회차 */
+export function changeStaffReservation(path: EventPath, body: Schemas["ChangeStaffReservationRequest"]): Promise<StaffSeats> {
+  return call(api.PUT("/api/organizer/organizers/{organizerId}/events/{eventId}/staff-seats/reservation", { params: { path }, body }));
 }
 
 export function getSeatingTemplates(): Promise<SeatingTemplate[]> {
