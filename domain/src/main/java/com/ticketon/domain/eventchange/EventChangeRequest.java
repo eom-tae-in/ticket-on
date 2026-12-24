@@ -23,6 +23,7 @@ public final class EventChangeRequest {
     private final long eventId;
     private final VenueMove venueMove;
     private final SessionMoves sessionMoves;
+    private final NewFloorPlan newFloorPlan;
     private final ChangeReason reason;
     private final long requesterStaffAccountId;
     private final Instant requestedAt;
@@ -30,11 +31,14 @@ public final class EventChangeRequest {
     private Instant closedAt;
     private RejectionReason rejectionReason;
 
-    private EventChangeRequest(Long id, long eventId, VenueMove venueMove, SessionMoves sessionMoves, ChangeReason reason,
-            long requesterStaffAccountId, Instant requestedAt, EventChangeRequestStatus status, Instant closedAt,
+    private EventChangeRequest(Long id, long eventId, VenueMove venueMove, SessionMoves sessionMoves, NewFloorPlan newFloorPlan,
+            ChangeReason reason, long requesterStaffAccountId, Instant requestedAt, EventChangeRequestStatus status, Instant closedAt,
             RejectionReason rejectionReason) {
         if (venueMove == null && sessionMoves.values().size() != 1) {
             throw new IllegalArgumentException("연기는 회차 하나를 옮깁니다: " + sessionMoves);
+        }
+        if (venueMove == null && newFloorPlan != null) {
+            throw new IllegalArgumentException("도면은 장소를 바꿀 때만 바꿉니다: 행사 " + eventId);
         }
         if ((status == EventChangeRequestStatus.REQUESTED) != (closedAt == null)
                 || (status == EventChangeRequestStatus.REJECTED) != (rejectionReason != null)) {
@@ -44,6 +48,7 @@ public final class EventChangeRequest {
         this.eventId = eventId;
         this.venueMove = venueMove;
         this.sessionMoves = sessionMoves;
+        this.newFloorPlan = newFloorPlan;
         this.reason = Objects.requireNonNull(reason, "reason");
         this.requesterStaffAccountId = requesterStaffAccountId;
         this.requestedAt = Objects.requireNonNull(requestedAt, "requestedAt");
@@ -56,11 +61,12 @@ public final class EventChangeRequest {
      * 신청한다. 승인하면 될 일인지 지금 일정에 옮겨 보고 받는다 — 넘긴 일정은 바뀌므로 저장하지 않는다.
      *
      * @param venueMove 장소도 바꾸면 그 내용, 연기면 null
+     * @param newFloorPlan 배치도 다르면 새 도면과 재배정 안, 아니면 null
      * @param pending   그 행사에서 승인을 기다리는 신청
      * @throws RuleViolationException 같은 회차의 연기나 장소 변경이 이미 기다리면, 새 장소가 지금과 같으면, 옮길 수 없는 회차가 있으면, 앞으로 열릴 회차가 없으면
      */
     public static EventChangeRequest submit(Event event, EventSchedule schedule, VenueMove venueMove, SessionMoves sessionMoves,
-            ChangeReason reason, long requesterStaffAccountId, List<EventChangeRequest> pending, Instant now) {
+            NewFloorPlan newFloorPlan, ChangeReason reason, long requesterStaffAccountId, List<EventChangeRequest> pending, Instant now) {
         long eventId = schedule.eventId();
         if (pending.stream().anyMatch(other -> other.overlaps(venueMove != null, sessionMoves.sessionIds()))) {
             throw new RuleViolationException(EventChangeErrorCode.CHANGE_REQUEST_ALREADY_PENDING, "행사 " + eventId);
@@ -68,18 +74,20 @@ public final class EventChangeRequest {
         if (venueMove != null && venueMove.after().equals(event.basicInformation().venue())) {
             throw new RuleViolationException(EventChangeErrorCode.VENUE_SAME_AS_CURRENT, "행사 " + eventId);
         }
-        EventChangeRequest request = new EventChangeRequest(null, eventId, venueMove, sessionMoves, reason, requesterStaffAccountId, now,
-                EventChangeRequestStatus.REQUESTED, null, null);
+        EventChangeRequest request = new EventChangeRequest(null, eventId, venueMove, sessionMoves, newFloorPlan, reason, requesterStaffAccountId,
+                now, EventChangeRequestStatus.REQUESTED, null, null);
         request.affectedSessionIds(schedule, now);
+        request.requireFloorPlanChangeable(schedule, now);
         sessionMoves.applyTo(schedule, now);
         return request;
     }
 
     /** 저장소에서 읽은 값으로 되살린다. */
-    public static EventChangeRequest restore(long id, long eventId, VenueMove venueMove, SessionMoves sessionMoves, ChangeReason reason,
-            long requesterStaffAccountId, Instant requestedAt, EventChangeRequestStatus status, Instant closedAt, RejectionReason rejectionReason) {
-        return new EventChangeRequest(id, eventId, venueMove, sessionMoves, reason, requesterStaffAccountId, requestedAt, status, closedAt,
-                rejectionReason);
+    public static EventChangeRequest restore(long id, long eventId, VenueMove venueMove, SessionMoves sessionMoves, NewFloorPlan newFloorPlan,
+            ChangeReason reason, long requesterStaffAccountId, Instant requestedAt, EventChangeRequestStatus status, Instant closedAt,
+            RejectionReason rejectionReason) {
+        return new EventChangeRequest(id, eventId, venueMove, sessionMoves, newFloorPlan, reason, requesterStaffAccountId, requestedAt, status,
+                closedAt, rejectionReason);
     }
 
     private boolean overlaps(boolean changesVenue, Set<Long> sessionIds) {
@@ -120,11 +128,18 @@ public final class EventChangeRequest {
      */
     public void approve(Event event, EventSchedule schedule, Instant now) {
         close(EventChangeRequestStatus.APPROVED, now);
+        requireFloorPlanChangeable(schedule, now);
         sessionMoves.withoutCancelled(schedule).applyTo(schedule, now);
         if (venueMove != null) {
             event.applyApprovedVenue(venueMove.applyTo(event.basicInformation()), now);
         }
         event.reflectSessionMoves(schedule, now);
+    }
+
+    private void requireFloorPlanChangeable(EventSchedule schedule, Instant now) {
+        if (newFloorPlan != null) {
+            NewFloorPlan.requireBeforeFirstSession(schedule, now);
+        }
     }
 
     /** @throws RuleViolationException 이미 처리했으면({@link EventChangeErrorCode#CHANGE_REQUEST_ALREADY_CLOSED}) */
@@ -171,6 +186,11 @@ public final class EventChangeRequest {
 
     public SessionMoves sessionMoves() {
         return sessionMoves;
+    }
+
+    /** 좌석 배치가 그대로면 비어 있다. */
+    public Optional<NewFloorPlan> newFloorPlan() {
+        return Optional.ofNullable(newFloorPlan);
     }
 
     public ChangeReason reason() {

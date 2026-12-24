@@ -18,6 +18,7 @@ import com.ticketon.domain.organizer.RejectionReason;
 import com.ticketon.domain.ticket.TicketSession;
 import java.util.Comparator;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -27,6 +28,8 @@ import org.springframework.stereotype.Component;
 class ScheduleChangeNotices {
 
     private static final String FOR_GUEST = "\n받으신 초대권으로 그대로 입장하실 수 있습니다.\n";
+
+    private static final String FOR_MOVED_GUEST = "\n좌석 배치가 달라 좌석이 바뀌었을 수 있습니다. 새 좌석은 받으신 초대권 링크에서 확인해 주세요. 초대권은 그대로 쓰실 수 있습니다.\n";
 
     private final WebAddress webAddress;
 
@@ -54,14 +57,20 @@ class ScheduleChangeNotices {
                 postponed ? "회차 연기" : "회차 시간 변경");
     }
 
-    /** 관리자가 승인한 연기 · 장소 변경. 장소와 일시가 함께 바뀌어도 한 번에 알린다. */
-    ChangeNotice approved(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, EventChangeRequest request) {
+    /**
+     * 관리자가 승인한 연기 · 장소 변경. 장소와 일시가 함께 바뀌어도 한 번에 알린다.
+     *
+     * @param movedSeats 새 배치도로 옮긴 티켓마다 "R석 1열 1번 → R석 2열 3번". 배치가 그대로면 비어 있다
+     */
+    ChangeNotice approved(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, EventChangeRequest request,
+            Map<Long, String> movedSeats) {
         return request.venueMove()
-                .map(venue -> venueChanged(event, schedule, before, venue, request.reason()))
+                .map(venue -> venueChanged(event, schedule, before, venue, request.newFloorPlan().isPresent(), movedSeats, request.reason()))
                 .orElseGet(() -> timesChanged(NotificationKind.SESSION_POSTPONED, event, schedule, before, request.reason()));
     }
 
-    private ChangeNotice venueChanged(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, VenueMove move, ChangeReason reason) {
+    private ChangeNotice venueChanged(Event event, EventSchedule schedule, Map<Long, SessionTimes> before, VenueMove move,
+            boolean newFloorPlan, Map<Long, String> movedSeats, ChangeReason reason) {
         String title = event.basicInformation().title().value();
         String subject = "'%s' 장소가 바뀌었습니다".formatted(title);
         String opening = "'%s' 장소가 바뀌었습니다.\n바뀌기 전: %s\n바뀐 장소: %s\n주소: %s\n%s".formatted(title, move.before().name(),
@@ -69,8 +78,16 @@ class ScheduleChangeNotices {
         String because = reasonLine(reason);
         return new ChangeNotice(NotificationKind.VENUE_CHANGED,
                 booker -> new NotificationContent(subject, opening + timesToo(schedule, before, sessionIdsOf(booker)) + because
-                        + "\n좌석과 QR은 그대로입니다. 새 장소로 오실 수 있으면 하실 일이 없습니다.\n" + cancelLine(event, "새 장소로 오시기 어려우면")),
-                new NotificationContent(subject, opening + timesToo(schedule, before, before.keySet()) + because + FOR_GUEST), "장소 변경");
+                        + seatLines(booker, movedSeats) + "새 장소로 오실 수 있으면 하실 일이 없습니다.\n" + cancelLine(event, "새 장소로 오시기 어려우면")),
+                new NotificationContent(subject, opening + timesToo(schedule, before, before.keySet()) + because
+                        + (newFloorPlan ? FOR_MOVED_GUEST : FOR_GUEST)), "장소 변경");
+    }
+
+    private static String seatLines(Booker booker, Map<Long, String> movedSeats) {
+        String lines = booker.tickets().stream().map(ticket -> movedSeats.get(ticket.id().orElseThrow())).filter(Objects::nonNull)
+                .map(line -> line + '\n').collect(Collectors.joining());
+        return lines.isEmpty() ? "\n좌석과 QR은 그대로입니다. "
+                : "\n좌석 배치가 달라 같은 구역의 새 좌석으로 옮겼습니다.\n" + lines + "QR은 그대로입니다. ";
     }
 
     private static String timesToo(EventSchedule schedule, Map<Long, SessionTimes> before, Set<Long> sessionIds) {
@@ -84,7 +101,8 @@ class ScheduleChangeNotices {
                 '%s'에 신청하신 변경을 관리자가 승인했습니다.
                 %s
                 예매자 %d명에게 메일과 문자를 보냅니다. 이미 산 표는 공제 없이 취소할 수 있습니다.
-                """.formatted(title, changeOf(request), affected.bookers().size()));
+                %s""".formatted(title, changeOf(request), affected.bookers().size(), request.newFloorPlan().isEmpty() ? ""
+                : "새 배치도에는 판매 제외 좌석이 옮겨지지 않았습니다. 관계자석이 필요하면 초대권 화면에서 다시 정해 주세요.\n"));
     }
 
     SendNotificationCommand rejectedToOrganizer(Event event, EventChangeRequest request, RejectionReason reason) {

@@ -3,6 +3,7 @@ package com.ticketon.api.admin;
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
 import com.ticketon.api.eventchange.EventChangeRequestKindCode;
+import com.ticketon.api.eventchange.ReassignmentResponse;
 import com.ticketon.api.eventchange.SessionMoveResponse;
 import com.ticketon.api.eventchange.VenueMoveResponse;
 import com.ticketon.application.eventchange.port.in.EventChangeReviewResult;
@@ -36,6 +37,10 @@ public record EventChangeReviewResponse(
         int bookingTickets,
         @Schema(description = "바뀌는 회차의 초대권 티켓 수", example = "2", requiredMode = REQUIRED)
         int invitationTickets,
+        @Schema(description = "좌석 배치도 함께 바꾸는지", requiredMode = REQUIRED)
+        boolean newFloorPlan,
+        @Schema(description = "재배정 안. 승인했으면 재배정표", requiredMode = REQUIRED)
+        ReassignmentResponse reassignment,
         @Schema(description = "상태", requiredMode = REQUIRED)
         EventChangeRequestStatusCode status,
         @Schema(description = "처리한 시각. 기다리는 중이면 없다", nullable = true)
@@ -47,7 +52,8 @@ public record EventChangeReviewResponse(
         return new EventChangeReviewResponse(review.requestId(), EventChangeRequestKindCode.from(review.kind()), review.organizerName(),
                 review.eventTitle(), review.venueMove() == null ? null : VenueMoveResponse.from(review.venueMove()),
                 review.sessionMoves().stream().map(SessionMoveResponse::from).toList(), review.reason(), korean(review.requestedAt()),
-                review.bookingTickets(), review.invitationTickets(), EventChangeRequestStatusCode.from(review.status()),
+                review.bookingTickets(), review.invitationTickets(), review.newFloorPlan(), ReassignmentResponse.from(review.reassignment()),
+                EventChangeRequestStatusCode.from(review.status()),
                 review.closedAt() == null ? null : korean(review.closedAt()), review.rejectionReason());
     }
 

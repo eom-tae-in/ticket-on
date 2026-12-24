@@ -57,6 +57,9 @@ public interface InventoryRepository {
     /** 좌석이 지워졌다 — 재고를 지운다. */
     void removeSeats(List<SeatStock> seats);
 
+    /** 도면을 통째로 바꿨다 — 그 행사의 좌석 재고를 모두 지우고 넘긴 것으로 넣는다. */
+    void replaceSeats(long eventId, List<SeatStock> seats);
+
     /** 수량형 구역이 지워졌다 — 재고를 지운다. */
     void removeQuantityZones(List<QuantityZoneStock> quantityZones);
 }

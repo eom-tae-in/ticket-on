@@ -86,7 +86,7 @@ class EventChangeRequestTest {
     private static EventChangeRequest venueChange() {
         VenueMove move = new VenueMove(new Venue("새벽 소극장", "종로구 대학로 1"), new Venue("소극장 물결", "종로구 대학로 12"), " ", null);
         assertThat(move.venueDetails()).isNull();
-        return EventChangeRequest.restore(7, 7, move, SessionMoves.none(), REASON, 3, EventChangeFixtures.BOUGHT,
+        return EventChangeRequest.restore(7, 7, move, SessionMoves.none(), null, REASON, 3, EventChangeFixtures.BOUGHT,
                 EventChangeRequestStatus.REQUESTED, null, null);
     }
 

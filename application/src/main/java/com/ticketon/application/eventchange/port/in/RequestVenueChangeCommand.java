@@ -14,14 +14,17 @@ import java.util.Objects;
  * @param venueDetails 새 장소의 상세 안내. 없으면 null
  * @param mapLink      새 장소의 지도 링크. 없으면 null
  * @param newTimes     일시도 함께 바꾸는 회차와 새 일시. 없으면 빈 값
+ * @param newFloorPlan 좌석 배치도 다른지 — 고치던 초안을 함께 신청한다
+ * @param seatOfTicket 주최자가 조정한 자리(티켓 → 초안의 좌석). 넣지 않은 티켓은 재배정 안대로 앉힌다
  */
 public record RequestVenueChangeCommand(ActingStaff actingStaff, long eventId, Venue venue, String venueDetails, ExternalLink mapLink,
-        Map<Long, DateAndTime> newTimes, ChangeReason reason) {
+        Map<Long, DateAndTime> newTimes, boolean newFloorPlan, Map<Long, Long> seatOfTicket, ChangeReason reason) {
 
     public RequestVenueChangeCommand {
         Objects.requireNonNull(actingStaff, "actingStaff");
         Objects.requireNonNull(venue, "venue");
         newTimes = Map.copyOf(newTimes);
+        seatOfTicket = Map.copyOf(seatOfTicket);
         Objects.requireNonNull(reason, "reason");
     }
 }

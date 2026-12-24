@@ -58,6 +58,7 @@ public class OrganizerEventListQueryPersistenceAdapter implements OrganizerEvent
                 .from(EVENT)
                 .where(EVENT.ORGANIZER_ID.eq(organizerId))
                 .and(EVENT.DELETED_AT.isNull())
+                .and(EVENT.PLAN_DRAFT_OF.isNull())
                 .orderBy(EVENT.ID)
                 .fetch(row -> new OrganizerEventSummary(row.value1(), row.value2(), EventStatus.valueOf(row.value3()),
                         EventWizardStep.valueOf(row.value4()), row.value5().toInstant(),

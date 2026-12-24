@@ -30,6 +30,8 @@ public record PendingEventChangesResponse(
             VenueMoveResponse venue,
             @ArraySchema(arraySchema = @Schema(description = "옮기는 회차 — 이른 순", requiredMode = REQUIRED))
             List<SessionMoveResponse> sessions,
+            @Schema(description = "좌석 배치도 함께 바꾸는지", requiredMode = REQUIRED)
+            boolean newFloorPlan,
             @Schema(description = "사유", example = "출연 배우의 부상으로 공연을 한 주 미룹니다.", requiredMode = REQUIRED)
             String reason,
             @Schema(description = "신청한 시각", example = "2027-04-20T10:00:00+09:00", requiredMode = REQUIRED)
@@ -38,7 +40,7 @@ public record PendingEventChangesResponse(
         private static PendingEventChangeResponse from(PendingEventChangeResult result) {
             return new PendingEventChangeResponse(result.requestId(), EventChangeRequestKindCode.from(result.kind()),
                     result.venueMove() == null ? null : VenueMoveResponse.from(result.venueMove()),
-                    result.sessionMoves().stream().map(SessionMoveResponse::from).toList(), result.reason(),
+                    result.sessionMoves().stream().map(SessionMoveResponse::from).toList(), result.newFloorPlan(), result.reason(),
                     result.requestedAt().atZone(KoreanTime.ZONE).toOffsetDateTime());
         }
     }

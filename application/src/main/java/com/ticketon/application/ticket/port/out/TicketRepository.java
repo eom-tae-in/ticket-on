@@ -27,7 +27,7 @@ public interface TicketRepository {
     List<Ticket> addAll(long eventId, List<Ticket> tickets);
 
     /**
-     * 바뀐 티켓을 저장한다 — 취소, 부분 환불, 공제 면제 · 배상 표시, 회차별 포기. QR 열쇠는 {@link #replaceQrKey}로만 바꾼다.
+     * 바뀐 티켓을 저장한다 — 취소, 부분 환불, 공제 면제 · 배상 표시, 회차별 포기, 도면을 바꿀 때 옮긴 좌석. QR 열쇠는 {@link #replaceQrKey}로만 바꾼다.
      *
      * @throws IllegalArgumentException 저장 전 티켓이거나 표에 없으면
      */

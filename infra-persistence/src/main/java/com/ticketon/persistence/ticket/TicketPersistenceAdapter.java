@@ -116,6 +116,7 @@ public class TicketPersistenceAdapter implements TicketRepository {
 
     private static void setChangeableColumns(TicketRecord row, Ticket ticket) {
         Set<DeductionExemptionCause> causes = ticket.deductionExemptionCauses();
+        row.setSeatId(ticket.seatId().isPresent() ? ticket.seatId().getAsLong() : null);
         row.setPartiallyRefundedAmount(ticket.partiallyRefundedAmount().won());
         row.setExemptPostponement(causes.contains(DeductionExemptionCause.POSTPONEMENT));
         row.setExemptVenueChange(causes.contains(DeductionExemptionCause.VENUE_CHANGE));

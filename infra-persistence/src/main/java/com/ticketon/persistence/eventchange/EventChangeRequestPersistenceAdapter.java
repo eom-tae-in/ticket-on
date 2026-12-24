@@ -1,6 +1,7 @@
 package com.ticketon.persistence.eventchange;
 
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST;
+import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST_SEAT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST_SESSION;
 
 import com.ticketon.application.eventchange.port.out.EventChangeRequestRepository;
@@ -9,6 +10,7 @@ import com.ticketon.domain.eventchange.ChangeReason;
 import com.ticketon.domain.eventchange.EventChangeRequest;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
+import com.ticketon.domain.eventchange.NewFloorPlan;
 import com.ticketon.domain.eventchange.SessionMove;
 import com.ticketon.domain.eventchange.SessionMove.DateAndTime;
 import com.ticketon.domain.eventchange.SessionMoves;
@@ -52,10 +54,17 @@ public class EventChangeRequestPersistenceAdapter implements EventChangeRequestR
             row.setVenueDetailsAfter(venue.venueDetails());
             row.setMapLinkAfter(venue.mapLink() == null ? null : venue.mapLink().value());
         });
+        request.newFloorPlan().ifPresent(plan -> row.setNewPlanEventId(plan.draftEventId()));
         row.setRequesterStaffAccountId(request.requesterStaffAccountId());
         row.setRequestedAt(toDatabaseTime(request.requestedAt()));
         row.store();
         request.sessionMoves().values().forEach(move -> addMove(row, move));
+        request.newFloorPlan().ifPresent(plan -> dsl.batch(plan.seatOfTicket().entrySet().stream()
+                .map(seat -> dsl.insertInto(EVENT_CHANGE_REQUEST_SEAT)
+                        .set(EVENT_CHANGE_REQUEST_SEAT.REQUEST_ID, row.getId())
+                        .set(EVENT_CHANGE_REQUEST_SEAT.TICKET_ID, seat.getKey())
+                        .set(EVENT_CHANGE_REQUEST_SEAT.SEAT_ID, seat.getValue()))
+                .toList()).execute());
         return findById(row.getId()).orElseThrow();
     }
 
@@ -101,7 +110,8 @@ public class EventChangeRequestPersistenceAdapter implements EventChangeRequestR
     }
 
     private EventChangeRequest toRequest(EventChangeRequestRecord row) {
-        return EventChangeRequest.restore(row.getId(), row.getEventId(), venueMoveOf(row), movesOf(row.getId()), new ChangeReason(row.getReason()),
+        return EventChangeRequest.restore(row.getId(), row.getEventId(), venueMoveOf(row), movesOf(row.getId()), newFloorPlanOf(row),
+                new ChangeReason(row.getReason()),
                 row.getRequesterStaffAccountId(), row.getRequestedAt().toInstant(), EventChangeRequestStatus.valueOf(row.getStatus()),
                 row.getClosedAt() == null ? null : row.getClosedAt().toInstant(),
                 row.getRejectionReason() == null ? null : RejectionReason.of(row.getRejectionReason()));
@@ -112,6 +122,12 @@ public class EventChangeRequestPersistenceAdapter implements EventChangeRequestR
                 : new VenueMove(new Venue(row.getVenueNameBefore(), row.getVenueAddressBefore()),
                         new Venue(row.getVenueNameAfter(), row.getVenueAddressAfter()), row.getVenueDetailsAfter(),
                         row.getMapLinkAfter() == null ? null : ExternalLink.of(row.getMapLinkAfter()));
+    }
+
+    private NewFloorPlan newFloorPlanOf(EventChangeRequestRecord row) {
+        return row.getNewPlanEventId() == null ? null : new NewFloorPlan(row.getNewPlanEventId(),
+                dsl.selectFrom(EVENT_CHANGE_REQUEST_SEAT).where(EVENT_CHANGE_REQUEST_SEAT.REQUEST_ID.eq(row.getId()))
+                        .fetchMap(EVENT_CHANGE_REQUEST_SEAT.TICKET_ID, EVENT_CHANGE_REQUEST_SEAT.SEAT_ID));
     }
 
     private SessionMoves movesOf(long requestId) {

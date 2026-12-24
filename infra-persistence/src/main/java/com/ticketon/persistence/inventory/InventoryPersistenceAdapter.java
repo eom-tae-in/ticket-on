@@ -170,6 +170,15 @@ public class InventoryPersistenceAdapter implements InventoryRepository {
     }
 
     @Override
+    public void replaceSeats(long eventId, List<SeatStock> seats) {
+        dsl.deleteFrom(SEAT_STOCK).where(SEAT_STOCK.EVENT_ID.eq(eventId)).execute();
+        List<SeatStock> taken = seats.stream().filter(stock -> !stock.isAvailable()).toList();
+        addSeats(eventId, seats.stream().map(stock -> stock.isAvailable() ? stock
+                : SeatStock.restore(stock.sessionId(), stock.seatId(), SeatSaleStatus.AVAILABLE, null, null, false)).toList());
+        updateSeats(taken);
+    }
+
+    @Override
     public void removeQuantityZones(List<QuantityZoneStock> quantityZones) {
         for (QuantityZoneStock stock : quantityZones) {
             dsl.deleteFrom(QUANTITY_ZONE_STOCK)

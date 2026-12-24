@@ -1,6 +1,7 @@
 package com.ticketon.persistence.event;
 
 import static com.ticketon.persistence.jooq.Tables.EVENT_BLOCK;
+import static com.ticketon.persistence.jooq.Tables.EVENT_CHANGE_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.EVENT_SEAT;
 import static com.ticketon.persistence.jooq.Tables.EVENT_STAGE_POSITION;
 import static com.ticketon.persistence.jooq.Tables.EVENT_ZONE;
@@ -11,9 +12,11 @@ import com.ticketon.domain.event.BlockName;
 import com.ticketon.domain.event.BlockSize;
 import com.ticketon.domain.event.CanvasPoint;
 import com.ticketon.domain.event.FloorPlan;
+import com.ticketon.domain.event.FloorPlan.RetiredSeat;
 import com.ticketon.domain.event.Seat;
 import com.ticketon.domain.event.SeatAttribute;
 import com.ticketon.domain.event.SeatBlock;
+import com.ticketon.domain.event.SeatLabel;
 import com.ticketon.domain.event.SeatNumber;
 import com.ticketon.domain.event.Zone;
 import com.ticketon.domain.event.ZoneBasePrice;
@@ -21,6 +24,7 @@ import com.ticketon.domain.event.ZoneCapacity;
 import com.ticketon.domain.event.ZoneColor;
 import com.ticketon.domain.event.ZoneKind;
 import com.ticketon.domain.event.ZoneName;
+import com.ticketon.domain.eventchange.EventChangeRequestStatus;
 import com.ticketon.persistence.jooq.tables.records.EventBlockRecord;
 import com.ticketon.persistence.jooq.tables.records.EventSeatRecord;
 import com.ticketon.persistence.jooq.tables.records.EventZoneRecord;
@@ -37,7 +41,9 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.Record3;
+import org.jooq.Table;
 import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
@@ -101,7 +107,29 @@ public class FloorPlanPersistenceAdapter implements FloorPlanRepository {
                 .where(EVENT_STAGE_POSITION.EVENT_ID.eq(eventId))
                 .fetchOptional(stage -> CanvasPoint.of(stage.getX(), stage.getY()))
                 .orElse(null);
-        return FloorPlan.restore(eventId, zones, blocks, stagePosition);
+        return FloorPlan.restore(eventId, zones, blocks, stagePosition).withRetiredSeats(retiredSeats(eventId));
+    }
+
+    /** 배치가 다른 곳으로 옮기며 통째로 바꾼 옛 도면의 좌석 — 승인한 시각에 지운 블록이다(V51). 한 번도 바꾸지 않은 행사는 비어 있다. */
+    private List<RetiredSeat> retiredSeats(long eventId) {
+        Field<Integer> blockCount = DSL.count().over().partitionBy(EVENT_BLOCK.DELETED_AT).as("block_count");
+        Table<?> retired = DSL.select(EVENT_BLOCK.ID, EVENT_BLOCK.NAME, blockCount)
+                .from(EVENT_BLOCK)
+                .where(EVENT_BLOCK.EVENT_ID.eq(eventId))
+                .and(EVENT_BLOCK.DELETED_AT.in(DSL.select(EVENT_CHANGE_REQUEST.CLOSED_AT).from(EVENT_CHANGE_REQUEST)
+                        .where(EVENT_CHANGE_REQUEST.EVENT_ID.eq(eventId))
+                        .and(EVENT_CHANGE_REQUEST.STATUS.eq(EventChangeRequestStatus.APPROVED.name()))
+                        .and(EVENT_CHANGE_REQUEST.NEW_PLAN_EVENT_ID.isNotNull())))
+                .asTable("retired");
+        return dsl.select(EVENT_SEAT, retired.field(EVENT_BLOCK.NAME), retired.field(blockCount))
+                .from(EVENT_SEAT)
+                .join(retired).on(retired.field(EVENT_BLOCK.ID).eq(EVENT_SEAT.BLOCK_ID))
+                .fetch(row -> {
+                    EventSeatRecord seat = row.value1();
+                    SeatNumber number = SeatNumber.of(seat.getSeatRow(), seat.getSeatNumber());
+                    return new RetiredSeat(Seat.restore(seat.getId(), number, seat.getZoneId(), SeatAttribute.valueOf(seat.getAttribute()), false),
+                            SeatLabel.of(BlockName.of(row.value2()), number, row.value3()));
+                });
     }
 
     @Override
