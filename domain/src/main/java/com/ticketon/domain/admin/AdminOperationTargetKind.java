@@ -47,5 +47,11 @@ public enum AdminOperationTargetKind {
     ORGANIZER,
 
     /** 운영진 로그인. */
-    STAFF_ACCOUNT
+    STAFF_ACCOUNT,
+
+    /** 관객 계정. */
+    AUDIENCE_ACCOUNT,
+
+    /** 예매 건. */
+    BOOKING
 }

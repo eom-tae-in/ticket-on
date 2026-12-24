@@ -96,7 +96,22 @@ public enum AdminOperationKind {
     LIFT_ORGANIZER_SUSPENSION(AdminOperationTargetKind.ORGANIZER),
 
     /** 영구 정지로 차단한 사람 풀기. */
-    LIFT_STAFF_BLOCK(AdminOperationTargetKind.STAFF_ACCOUNT);
+    LIFT_STAFF_BLOCK(AdminOperationTargetKind.STAFF_ACCOUNT),
+
+    /** 관객 이용 정지(docs/01 "관객 이용 정지"). */
+    SUSPEND_AUDIENCE(AdminOperationTargetKind.AUDIENCE_ACCOUNT),
+
+    /** 관객 이용 정지 해제. */
+    LIFT_AUDIENCE_SUSPENSION(AdminOperationTargetKind.AUDIENCE_ACCOUNT),
+
+    /** 대신 취소 문의 등록(docs/08 "관리자 대신 취소"). */
+    REGISTER_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING),
+
+    /** 예매 대신 취소. */
+    CANCEL_BOOKING_ON_BEHALF(AdminOperationTargetKind.BOOKING),
+
+    /** 대신 취소 문의 반려. */
+    REJECT_CANCELLATION_INQUIRY(AdminOperationTargetKind.BOOKING);
 
     private final AdminOperationTargetKind targetKind;
 

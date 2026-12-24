@@ -146,7 +146,19 @@ public enum BookingErrorCode implements ErrorCode {
     FORFEIT_AFTER_ENTRY("이미 입장한 날은 포기할 수 없습니다."),
 
     /** 그날 공연이 시작했거나(회차형) 운영이 끝났다(종일형). */
-    FORFEIT_CLOSED("포기할 수 있는 기한이 지났습니다.");
+    FORFEIT_CLOSED("포기할 수 있는 기한이 지났습니다."),
+
+    /** 관리자가 등록한 대신 취소 문의의 시각이 예매하기 전이거나 아직 오지 않았다. */
+    CANCELLATION_INQUIRY_TIME_INVALID("문의한 시각은 예매한 뒤부터 지금까지여야 합니다."),
+
+    /** 그 예매 건에 처리하지 않은 대신 취소 문의가 이미 있다. */
+    CANCELLATION_INQUIRY_ALREADY_WAITING("이 예매에 처리하지 않은 문의가 이미 있습니다."),
+
+    /** 이미 처리한 대신 취소 문의다. */
+    CANCELLATION_INQUIRY_ALREADY_CLOSED("이미 처리한 문의입니다."),
+
+    /** 없는 대신 취소 문의다. */
+    CANCELLATION_INQUIRY_NOT_FOUND("문의를 찾을 수 없습니다.");
 
     private final String message;
 

@@ -2,6 +2,7 @@ package com.ticketon.domain.admin;
 
 import com.ticketon.domain.account.AccountKind;
 import com.ticketon.domain.account.AccountRef;
+import com.ticketon.domain.booking.CancellationInquiry;
 import com.ticketon.domain.account.AdminGrade;
 import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.event.EventCorrectionRequest;
@@ -356,6 +357,36 @@ public final class AdminOperationRecord {
     /** 사람 차단 풀기 기록. */
     public static AdminOperationRecord staffBlockLifted(AccountRef admin, StaffBlock block, Instant liftedAt) {
         return of(admin, AdminOperationKind.LIFT_STAFF_BLOCK, block.staffAccountId(), "차단 해제 — " + block.name(), null, liftedAt);
+    }
+
+    /** 관객 이용 정지 기록 — 이름과 연락처는 남기지 않는다. 대상 id로 찾는다. */
+    public static AdminOperationRecord audienceSuspended(AccountRef admin, long audienceAccountId, String reason, Instant suspendedAt) {
+        return of(admin, AdminOperationKind.SUSPEND_AUDIENCE, audienceAccountId, "관객 이용 정지", reason, suspendedAt);
+    }
+
+    /** 관객 이용 정지 해제 기록. */
+    public static AdminOperationRecord audienceSuspensionLifted(AccountRef admin, long audienceAccountId, Instant liftedAt) {
+        return of(admin, AdminOperationKind.LIFT_AUDIENCE_SUSPENSION, audienceAccountId, "관객 이용 정지 해제", null, liftedAt);
+    }
+
+    /** 대신 취소 문의 등록 기록. bookingNumber는 화면에 보이는 꼴이다. */
+    public static AdminOperationRecord cancellationInquiryRegistered(AccountRef admin, CancellationInquiry inquiry, String bookingNumber) {
+        return of(admin, AdminOperationKind.REGISTER_CANCELLATION_INQUIRY, inquiry.bookingId(), "대신 취소 문의 등록 — 예매 " + bookingNumber,
+                inquiry.errorDescription(), inquiry.registeredAt());
+    }
+
+    /** 대신 취소 기록 — 사유는 확인한 오류다. */
+    public static AdminOperationRecord bookingCancelledOnBehalf(AccountRef admin, CancellationInquiry inquiry, String bookingNumber, int tickets,
+            Money refund, Instant cancelledAt) {
+        return of(admin, AdminOperationKind.CANCEL_BOOKING_ON_BEHALF, inquiry.bookingId(),
+                "예매 대신 취소 — 예매 %s · %d장 · %,d원 환불".formatted(bookingNumber, tickets, refund.won()), inquiry.errorDescription(), cancelledAt);
+    }
+
+    /** 대신 취소 문의 반려 기록. */
+    public static AdminOperationRecord cancellationInquiryRejected(AccountRef admin, CancellationInquiry inquiry, String bookingNumber,
+            Instant rejectedAt) {
+        return of(admin, AdminOperationKind.REJECT_CANCELLATION_INQUIRY, inquiry.bookingId(), "대신 취소 문의 반려 — 예매 " + bookingNumber,
+                inquiry.rejectionReason().orElseThrow(), rejectedAt);
     }
 
     /** 조작한 관리자. */
