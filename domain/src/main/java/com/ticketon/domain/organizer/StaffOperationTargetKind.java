@@ -25,5 +25,8 @@ public enum StaffOperationTargetKind {
     OWNERSHIP_CLAIM,
 
     /** 행사 — 행사를 만들거나 위저드 단계를 저장한 조작. 대상 id는 행사({@code domain.event.Event})의 id다. */
-    EVENT
+    EVENT,
+
+    /** 검표 계정 — 만들거나 비밀번호를 재발급한 조작. 대상 id는 검표 계정({@code domain.checkin.CheckinAccount})의 id다. */
+    CHECKIN_ACCOUNT
 }

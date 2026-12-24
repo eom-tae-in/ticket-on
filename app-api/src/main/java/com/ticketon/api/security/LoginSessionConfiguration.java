@@ -1,6 +1,7 @@
 package com.ticketon.api.security;
 
 import com.ticketon.domain.policy.TimePolicy;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.context.properties.PropertyMapper;
 import org.springframework.boot.session.autoconfigure.SessionTimeout;
 import org.springframework.boot.web.server.Cookie;
@@ -8,6 +9,9 @@ import org.springframework.boot.web.server.Cookie.SameSite;
 import org.springframework.boot.web.server.autoconfigure.ServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.session.Session;
+import org.springframework.session.SessionRepository;
 import org.springframework.session.jdbc.PostgreSqlJdbcIndexedSessionRepositoryCustomizer;
 import org.springframework.session.security.web.authentication.SpringSessionRememberMeServices;
 import org.springframework.session.web.http.CookieSerializer;
@@ -42,9 +46,15 @@ public class LoginSessionConfiguration {
      * (server.servlet.session.cookie)을 그대로 쓴다. 이 빈이 있으면 Spring Boot는 쿠키 하나짜리 기본값을 만들지 않는다.
      */
     @Bean
-    public CookieSerializer loginCookieSerializer(ServerProperties serverProperties) {
+    public CookieSerializer loginCookieSerializer(ServerProperties serverProperties,
+            ObjectProvider<SessionRepository<? extends Session>> sessionRepository) {
         Cookie settings = serverProperties.getServlet().getSession().getCookie();
-        return new AreaCookieSerializer(area -> cookieSerializerOf(area, settings));
+        return new AreaCookieSerializer(area -> cookieSerializerOf(area, settings),
+                sessionId -> isLoggedIn(sessionRepository.getObject().findById(sessionId)));
+    }
+
+    private static boolean isLoggedIn(Session session) {
+        return session != null && session.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY) != null;
     }
 
     private static CookieSerializer cookieSerializerOf(LoginArea area, Cookie settings) {

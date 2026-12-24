@@ -58,7 +58,9 @@ class StaffRoleTest {
             Map.entry(StaffAction.VIEW_EVENTS, true),
             Map.entry(StaffAction.ACCEPT_STAFF_INVITATION, true),
             Map.entry(StaffAction.LEAVE_ORGANIZER, true),
-            Map.entry(StaffAction.CLAIM_OWNERSHIP, true));
+            Map.entry(StaffAction.CLAIM_OWNERSHIP, true),
+            // 표 밖: 검표 화면(docs/13 "검표 화면 열기 — 운영진도 같은 화면")
+            Map.entry(StaffAction.CHECK_IN, true));
 
     static Stream<Arguments> permissionTable() {
         return OPERATOR_CAN.entrySet().stream().map(entry -> Arguments.of(entry.getKey(), entry.getValue()));

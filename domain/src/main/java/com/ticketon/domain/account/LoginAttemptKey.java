@@ -6,17 +6,22 @@ import java.util.Objects;
  * 로그인 시도를 세는 단위 — 같은 계정에 같은 접속 주소(docs/01 "로그인 시도 제한").
  * <p>
  * 계정만 보면 남이 일부러 틀려 본인의 로그인을 막을 수 있고, 주소만 보면 공연장 와이파이를 함께 쓰는 사람들이 막힌다. 계정은 id가 아니라 적은
- * 이메일로 가른다. 가입한 적 없는 이메일도 똑같이 세고 막아, 막히는지를 보고 가입 여부를 알아낼 수 없다.
+ * 로그인 아이디로 가른다 — 이메일, 검표 계정은 검표 아이디. 가입한 적 없는 이메일도 똑같이 세고 막아, 막히는지를 보고 가입 여부를 알아낼 수 없다.
  *
  * @param accountKind   로그인하려는 계정 종류
- * @param email         적은 이메일. 대소문자는 가리지 않는다(저장소)
+ * @param loginId       적은 로그인 아이디. 대소문자는 가리지 않는다(저장소)
  * @param clientAddress 접속 주소
  */
-public record LoginAttemptKey(AccountKind accountKind, EmailAddress email, ClientAddress clientAddress) {
+public record LoginAttemptKey(AccountKind accountKind, String loginId, ClientAddress clientAddress) {
 
     public LoginAttemptKey {
         Objects.requireNonNull(accountKind, "accountKind");
-        Objects.requireNonNull(email, "email");
+        Objects.requireNonNull(loginId, "loginId");
         Objects.requireNonNull(clientAddress, "clientAddress");
+    }
+
+    /** 이메일로 로그인하는 계정. */
+    public LoginAttemptKey(AccountKind accountKind, EmailAddress email, ClientAddress clientAddress) {
+        this(accountKind, email.value(), clientAddress);
     }
 }

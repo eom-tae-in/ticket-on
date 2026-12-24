@@ -924,6 +924,18 @@ public final class Event {
     }
 
     /**
+     * 위저드 6단계에서 검표 계정을 만들거나 비밀번호를 재발급할 때 부른다. 입구처럼 행사가 끝날 때까지 할 수 있고, 진행 단계와 마지막 수정 시각도 입구와
+     * 같게 바뀐다.
+     *
+     * @throws RuleViolationException 지난 행사면({@link EventErrorCode#EDIT_LOCKED_FOR_PAST_EVENT})
+     */
+    public void changeCheckinAccount(Instant now) {
+        Objects.requireNonNull(now, "now");
+        requireEditable(EventEditTarget.CHECKIN_ACCOUNTS);
+        completeWizardStep(EventWizardStep.ENTRANCES_AND_CHECKIN_ACCOUNTS, true, now);
+    }
+
+    /**
      * 위저드 6단계에서 이 행사의 입구 이름을 바꾼다. 지금과 같은 이름이면 수정 범위를 보지 않고 입구도 그대로다 — 같은 값을 몇 번 저장해도 안전하다.
      * 작성 중이면 진행 단계를 6단계까지로 올리고, 무엇이든 바뀌었으면 마지막 수정 시각을 지금으로 한다.
      *
