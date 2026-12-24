@@ -72,6 +72,6 @@ class BookingApiDocsTest {
                 .andExpect(jsonPath("$.paths['/api/audience/bookings/payment-failure']" + schema)
                         .value("#/components/schemas/BookingPaymentResponse"))
                 .andExpect(jsonPath(SCHEMAS + ".BookingPaymentResponse.required",
-                        containsInAnyOrder("bookingId", "holdId", "publicAddress", "status", "seatsHeld", "secondsLeft")));
+                        containsInAnyOrder("bookingId", "holdId", "publicAddress", "status", "refundedForError", "seatsHeld", "secondsLeft")));
     }
 }
