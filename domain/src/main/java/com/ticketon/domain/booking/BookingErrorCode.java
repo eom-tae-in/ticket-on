@@ -128,7 +128,16 @@ public enum BookingErrorCode implements ErrorCode {
     CHANGE_AFTER_ENTRY("이미 입장한 티켓은 변경할 수 없습니다."),
 
     /** 변경 기한이 지났다 — 가진 티켓의 회차가 예매를 닫았다. 취소 마감보다 짧다(docs/08 "예매 변경 — 규칙"). */
-    CHANGE_CLOSED("변경할 수 있는 기한이 지났습니다.");
+    CHANGE_CLOSED("변경할 수 있는 기한이 지났습니다."),
+
+    /** 바꿀 티켓이 이 예매 건의 유효한 티켓이 아니다 — 다른 화면에서 이미 취소하거나 바꿨다. */
+    CHANGE_CHOICE_OUTDATED("예매 내역이 바뀌었습니다. 새로 고친 뒤 다시 선택해 주세요."),
+
+    /** 바꿀 장수와 새로 고른 장수가 다르다 — 한 장씩 짝을 지어 바꾼다(docs/08 "부분 변경과 여러 장 동시 변경"). */
+    CHANGE_TICKET_COUNT_DIFFERS("바꿀 티켓 수만큼 새 자리를 골라 주세요."),
+
+    /** 화면이 보인 환불 · 결제 금액과 지금 계산이 다르다 — 화면을 보는 사이 날짜가 바뀌었다. */
+    CHANGE_AMOUNT_CHANGED("환불 또는 결제 금액이 바뀌었습니다. 금액을 다시 확인해 주세요.");
 
     private final String message;
 

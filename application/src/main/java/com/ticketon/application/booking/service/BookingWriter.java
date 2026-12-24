@@ -70,7 +70,7 @@ class BookingWriter {
     public OpenedPayment request(EventForSale sale, RequestBookingCommand command) {
         long accountId = command.account().id();
         SeatHold hold = seatHoldRepository.findByIdForUpdate(command.holdId())
-                .filter(found -> found.audienceAccountId() == accountId)
+                .filter(found -> found.audienceAccountId() == accountId && found.replacement().isEmpty())
                 .orElseThrow(() -> new NotFoundException(BookingErrorCode.SEAT_HOLD_NOT_FOUND,
                         "선점 " + command.holdId() + ", 계정 " + accountId));
         Instant now = clock.instant();
@@ -104,7 +104,7 @@ class BookingWriter {
 
     private void use(Coupon coupon, Booking booking, Instant now) {
         long couponId = coupon.id().orElseThrow();
-        if (!couponRepository.use(couponId, booking.audienceAccountId(), booking.id().orElseThrow(), now)) {
+        if (!couponRepository.use(couponId, coupon.discount(), booking.audienceAccountId(), booking.id().orElseThrow(), now)) {
             throw new RuleViolationException(PricingErrorCode.COUPON_USES_EXHAUSTED, "쿠폰 " + couponId + " — 그 사이 다 씀");
         }
     }

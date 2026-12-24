@@ -58,6 +58,18 @@ public final class BookingChangeCalculator {
     }
 
     /**
+     * 그 티켓을 바꿀 때 돌려받는 돈 — 새 자리를 고르기 전에 보인다. 배상은 붙지 않는다.
+     *
+     * @throws RuleViolationException 변경할 수 없는 티켓이면 — 까닭은 {@link #refusalOf}
+     */
+    public TicketRefund refundOf(Ticket replaced, Instant purchasedAt, Instant now) {
+        refusalOf(replaced, false, now).ifPresent(reason -> {
+            throw new RuleViolationException(reason, "티켓 " + replaced.number());
+        });
+        return refundCalculator.refundOf(replaced, purchasedAt, false, now).withoutCompensation();
+    }
+
+    /**
      * 티켓 한 장을 새 자리로 바꾸는 계산.
      *
      * @param replaced     바꿀 티켓. 입장 기록이 없어야 한다
@@ -68,12 +80,8 @@ public final class BookingChangeCalculator {
      */
     public BookingChange.ChangedTicket change(Ticket replaced, Instant purchasedAt, TicketBeforeDiscount newTicket,
             Optional<Discount> usedDiscount, Instant now) {
-        refusalOf(replaced, false, now).ifPresent(reason -> {
-            throw new RuleViolationException(reason, "티켓 " + replaced.number());
-        });
+        TicketRefund refund = refundOf(replaced, purchasedAt, now);
         TicketPrice paid = replaced.price().orElseThrow();
-        return new BookingChange.ChangedTicket(replaced,
-                refundCalculator.refundOf(replaced, purchasedAt, false, now).withoutCompensation(),
-                BookingPrice.ofChangedTicket(newTicket, CarriedCoupon.from(paid, usedDiscount)));
+        return new BookingChange.ChangedTicket(replaced, refund, BookingPrice.ofChangedTicket(newTicket, CarriedCoupon.from(paid, usedDiscount)));
     }
 }

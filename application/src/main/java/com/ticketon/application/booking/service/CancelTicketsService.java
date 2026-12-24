@@ -30,7 +30,7 @@ public class CancelTicketsService implements CancelTicketsUseCase {
     public CancelTicketsResult cancel(CancelTicketsCommand command) {
         EventForSale sale = eventForSaleReader.read(command.publicAddress());
         List<CancelledTickets> cancelled = cancellationWriter.cancelByAudience(sale, command);
-        cancelled.forEach(booking -> booking.refund().ifPresent(refundSender::send));
+        cancelled.forEach(booking -> booking.refunds().forEach(refundSender::send));
         cancelled.forEach(booking -> sendNotificationUseCase.send(TicketsCancelledNotice.of(sale, booking)));
         return new CancelTicketsResult(cancelled.stream()
                 .map(booking -> new CancelledBooking(booking.booking().id().orElseThrow(), booking.booking().number().shown(),

@@ -127,6 +127,16 @@ public class SeatHoldingPersistenceAdapter implements SeatHoldingPort {
     }
 
     @Override
+    public void lock(long sessionId, Set<Long> seatIds, Set<Long> quantityZoneIds) {
+        dsl.select(SEAT_STOCK.SEAT_ID).from(SEAT_STOCK)
+                .where(SEAT_STOCK.SESSION_ID.eq(sessionId)).and(SEAT_STOCK.SEAT_ID.in(seatIds))
+                .orderBy(SEAT_STOCK.SEAT_ID).forUpdate().execute();
+        dsl.select(QUANTITY_ZONE_STOCK.ZONE_ID).from(QUANTITY_ZONE_STOCK)
+                .where(QUANTITY_ZONE_STOCK.SESSION_ID.eq(sessionId)).and(QUANTITY_ZONE_STOCK.ZONE_ID.in(quantityZoneIds))
+                .orderBy(QUANTITY_ZONE_STOCK.ZONE_ID).forUpdate().execute();
+    }
+
+    @Override
     public boolean returnSoldSeat(long sessionId, long seatId, long ticketId) {
         return dsl.update(SEAT_STOCK)
                 .set(SEAT_STOCK.STATUS, SeatSaleStatus.AVAILABLE.name())

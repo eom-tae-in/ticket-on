@@ -129,7 +129,7 @@ public record CancellationFormResponse(
             @Schema(description = "배상액(원)", example = "0", requiredMode = REQUIRED)
             long compensation) {
 
-        private static TicketRefundResponse from(CancellationFormResult.TicketRefundLine line) {
+        static TicketRefundResponse from(CancellationFormResult.TicketRefundLine line) {
             return new TicketRefundResponse(line.paidAmount(), line.alreadyRefundedAmount(), DiscountKindCode.from(line.discountKind()),
                     line.viewingDate(), line.daysBefore(), line.deductionRate(), line.deduction(), line.deductionExempt(), line.refundAmount(),
                     line.compensation());

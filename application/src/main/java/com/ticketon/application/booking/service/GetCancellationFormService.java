@@ -3,15 +3,12 @@ package com.ticketon.application.booking.service;
 import com.ticketon.application.booking.port.in.CancellationFormResult;
 import com.ticketon.application.booking.port.in.CancellationFormResult.BookingChoices;
 import com.ticketon.application.booking.port.in.CancellationFormResult.Choice;
-import com.ticketon.application.booking.port.in.CancellationFormResult.TicketRefundLine;
 import com.ticketon.application.booking.port.in.GetCancellationFormQuery;
 import com.ticketon.application.booking.port.in.GetCancellationFormUseCase;
 import com.ticketon.application.booking.port.out.BookingRepository;
-import com.ticketon.application.booking.service.CancellationChoice.RefundableTicket;
 import com.ticketon.application.ticket.port.out.TicketRepository;
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingErrorCode;
-import com.ticketon.domain.booking.TicketRefund;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketParentKind;
@@ -27,14 +24,16 @@ public class GetCancellationFormService implements GetCancellationFormUseCase {
     private final EventForSaleReader eventForSaleReader;
     private final BookingRepository bookingRepository;
     private final TicketRepository ticketRepository;
+    private final ChangingTickets changingTickets;
     private final EnteredTickets enteredTickets;
     private final Clock clock;
 
     GetCancellationFormService(EventForSaleReader eventForSaleReader, BookingRepository bookingRepository, TicketRepository ticketRepository,
-            EnteredTickets enteredTickets, Clock clock) {
+            ChangingTickets changingTickets, EnteredTickets enteredTickets, Clock clock) {
         this.eventForSaleReader = eventForSaleReader;
         this.bookingRepository = bookingRepository;
         this.ticketRepository = ticketRepository;
+        this.changingTickets = changingTickets;
         this.enteredTickets = enteredTickets;
         this.clock = clock;
     }
@@ -57,7 +56,8 @@ public class GetCancellationFormService implements GetCancellationFormUseCase {
     private BookingChoices choicesOf(TicketsOnSale texts, Booking booking, Instant now) {
         long bookingId = booking.id().orElseThrow();
         List<Ticket> tickets = ticketRepository.findByParent(TicketParentKind.BOOKING, bookingId);
-        List<Choice> choices = CancellationChoice.of(texts.sale(), booking, tickets, enteredTickets.idsAmong(tickets), now).stream()
+        List<Choice> choices = CancellationChoice.of(texts.sale(), changingTickets.paymentsOf(booking), tickets,
+                        enteredTickets.idsAmong(tickets), now).stream()
                 .map(choice -> choiceOf(texts, choice))
                 .toList();
         return new BookingChoices(bookingId, booking.number().shown(), booking.paidAt().orElseThrow(), texts.sale().bundleNameOf(booking),
@@ -67,15 +67,8 @@ public class GetCancellationFormService implements GetCancellationFormUseCase {
     private static Choice choiceOf(TicketsOnSale texts, CancellationChoice choice) {
         Ticket first = choice.first();
         return new Choice(first.id().orElseThrow(), choice.byQuantity() ? texts.zoneNameOf(first).value() : texts.labelOf(first),
-                choice.byQuantity(), texts.sessionsOf(first), choice.cancellable().stream().map(GetCancellationFormService::lineOf).toList(),
+                choice.byQuantity(), texts.sessionsOf(first), choice.cancellable().stream()
+                        .map(cancellable -> TicketRefundLines.of(cancellable.ticket(), cancellable.refund())).toList(),
                 choice.refusal().map(BookingErrorCode::message).orElse(null));
-    }
-
-    private static TicketRefundLine lineOf(RefundableTicket refundable) {
-        Ticket ticket = refundable.ticket();
-        TicketRefund refund = refundable.refund();
-        return new TicketRefundLine(ticket.paidAmount().won(), ticket.partiallyRefundedAmount().won(), ticket.appliedDiscountKind(),
-                refund.viewingDate(), refund.daysBefore(), refund.deductionRate().value(), refund.deduction().won(),
-                ticket.isExemptFromDeduction(), refund.refundAmount().won(), refund.compensation().won());
     }
 }

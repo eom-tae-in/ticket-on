@@ -59,7 +59,12 @@ record TicketsOnSale(EventForSale sale, Map<Long, Set<Long>> enteredSessionIds) 
 
     /** 여러 티켓이 가리키는 회차를 겹치지 않게 — 포기와 입장은 티켓마다 달라 넣지 않는다. */
     List<TicketSessionResult> sessionsOf(List<Ticket> tickets) {
-        return tickets.stream().flatMap(ticket -> ticket.sessionIds().stream()).distinct()
+        return sessionsAt(tickets.stream().flatMap(ticket -> ticket.sessionIds().stream()).distinct().toList());
+    }
+
+    /** 날짜와 시각 순. 티켓마다 다른 포기와 입장은 넣지 않는다. */
+    List<TicketSessionResult> sessionsAt(List<Long> sessionIds) {
+        return sessionIds.stream()
                 .map(sessionId -> sessionOf(sessionId, false, false))
                 .sorted(SESSION_ORDER)
                 .toList();

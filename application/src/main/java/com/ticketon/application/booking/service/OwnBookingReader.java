@@ -20,10 +20,11 @@ class OwnBookingReader {
         this.bookingRepository = bookingRepository;
     }
 
-    /** @throws NotFoundException 없거나 다른 관객의 것이거나 결제를 마치지 않았으면({@link BookingErrorCode#BOOKING_NOT_FOUND}) */
+    /** @throws NotFoundException 없거나 다른 관객의 것이거나 결제를 마치지 않았거나 변경의 새 결제면({@link BookingErrorCode#BOOKING_NOT_FOUND}) */
     Booking readPaid(AccountRef account, long bookingId) {
         return bookingRepository.findById(bookingId)
-                .filter(booking -> booking.audienceAccountId() == account.id() && booking.status() == BookingPaymentStatus.PAID)
+                .filter(booking -> booking.audienceAccountId() == account.id() && booking.status() == BookingPaymentStatus.PAID
+                        && booking.replacement().isEmpty())
                 .orElseThrow(() -> new NotFoundException(BookingErrorCode.BOOKING_NOT_FOUND, "예매 건 " + bookingId + ", 계정 " + account.id()));
     }
 

@@ -58,13 +58,14 @@ public final class SeatHold {
     private final long audienceAccountId;
     private final List<Long> sessionIds;
     private final Long bundleProductId;
+    private final TicketReplacement replacement;
     private SeatHoldStatus status;
     private SeatHoldTimer timer;
     private List<HeldTicket> tickets;
     private List<HeldEarlyBird> spareEarlyBirds;
 
     private SeatHold(Long id, long eventId, long audienceAccountId, List<Long> sessionIds, Long bundleProductId, SeatHoldStatus status,
-            SeatHoldTimer timer, List<HeldTicket> tickets, List<HeldEarlyBird> spareEarlyBirds) {
+            SeatHoldTimer timer, List<HeldTicket> tickets, List<HeldEarlyBird> spareEarlyBirds, TicketReplacement replacement) {
         if (eventId < 1 || audienceAccountId < 1) {
             throw new IllegalArgumentException("행사 · 계정 id는 1 이상이어야 합니다: 행사 " + eventId + ", 계정 " + audienceAccountId);
         }
@@ -73,6 +74,7 @@ public final class SeatHold {
         this.audienceAccountId = audienceAccountId;
         this.sessionIds = Objects.requireNonNull(sessionIds, "sessionIds").stream().sorted().toList();
         this.bundleProductId = bundleProductId;
+        this.replacement = replacement;
         this.status = Objects.requireNonNull(status, "status");
         this.timer = Objects.requireNonNull(timer, "timer");
         this.tickets = List.copyOf(tickets);
@@ -86,21 +88,33 @@ public final class SeatHold {
      */
     public static SeatHold start(long eventId, long audienceAccountId, BookingSelection selection, Instant now) {
         return new SeatHold(null, eventId, audienceAccountId, selection.sessionIds(), bundleProductIdOf(selection), SeatHoldStatus.ACTIVE,
-                SeatHoldTimer.start(now), List.of(), List.of());
+                SeatHoldTimer.start(now), List.of(), List.of(), null);
+    }
+
+    /**
+     * 가진 티켓을 바꾸려고 좌석(매수) 선택 화면에 들어왔다 — 바꿀 티켓의 자리는 그대로 두고 새 자리를 따로 잡는다(docs/08 "변경 중에는 기존 좌석을
+     * 유지합니다"). 한 번에 담을 수 있는 매수는 바꿀 장수다.
+     */
+    public static SeatHold startForChange(long eventId, long audienceAccountId, BookingSelection selection, TicketReplacement replacement,
+            Instant now) {
+        return new SeatHold(null, eventId, audienceAccountId, selection.sessionIds(), bundleProductIdOf(selection), SeatHoldStatus.ACTIVE,
+                SeatHoldTimer.start(now), List.of(), List.of(), Objects.requireNonNull(replacement, "replacement"));
     }
 
     /**
      * 저장소에서 읽은 값으로 선점을 되살린다.
      *
      * @param bundleProductId 묶음권이면 그 상품. 아니면 null
+     * @param replacement     변경이면 바꿀 티켓. 새 예매면 null
      * @throws IllegalArgumentException 값이 서로 어긋나면(끝난 선점에 티켓이 있음, 좌석과 수량이 섞임 등)
      */
     public static SeatHold restore(long id, long eventId, long audienceAccountId, List<Long> sessionIds, Long bundleProductId,
-            SeatHoldStatus status, SeatHoldTimer timer, List<HeldTicket> tickets, List<HeldEarlyBird> spareEarlyBirds) {
+            SeatHoldStatus status, SeatHoldTimer timer, List<HeldTicket> tickets, List<HeldEarlyBird> spareEarlyBirds,
+            TicketReplacement replacement) {
         if (id < 1) {
             throw new IllegalArgumentException("선점 id는 1 이상이어야 합니다: " + id);
         }
-        return new SeatHold(id, eventId, audienceAccountId, sessionIds, bundleProductId, status, timer, tickets, spareEarlyBirds);
+        return new SeatHold(id, eventId, audienceAccountId, sessionIds, bundleProductId, status, timer, tickets, spareEarlyBirds, replacement);
     }
 
     /** 저장 전이면 비어 있다. */
@@ -124,6 +138,16 @@ public final class SeatHold {
     /** 묶음권이면 그 상품. */
     public OptionalLong bundleProductId() {
         return bundleProductId == null ? OptionalLong.empty() : OptionalLong.of(bundleProductId);
+    }
+
+    /** 변경이면 바꿀 티켓. 새 예매면 비어 있다. */
+    public Optional<TicketReplacement> replacement() {
+        return Optional.ofNullable(replacement);
+    }
+
+    /** 이 선점에 담을 수 있는 장수 — 새 예매는 1회 선택 매수, 변경은 바꿀 장수다. */
+    public int maxTickets(SeatsPerSelectionLimit limit) {
+        return replacement == null ? limit.maxSeats() : replacement.count();
     }
 
     public SeatHoldStatus status() {
@@ -159,9 +183,9 @@ public final class SeatHold {
         return status == SeatHoldStatus.ACTIVE ? timer.timeLeftAt(now) : Duration.ZERO;
     }
 
-    /** 같은 회차(와 같은 묶음권)를 고른 선점인지 — 새로 고침하거나 다시 들어오면 이어 쓴다. */
-    public boolean isFor(BookingSelection selection) {
-        return sessionIds.equals(selection.sessionIds().stream().sorted().toList())
+    /** 같은 회차(와 같은 묶음권)를 같은 까닭(새 예매, 또는 같은 티켓의 변경)으로 고른 선점인지 — 새로 고침하거나 다시 들어오면 이어 쓴다. */
+    public boolean isFor(BookingSelection selection, Optional<TicketReplacement> replacing) {
+        return replacement().equals(replacing) && sessionIds.equals(selection.sessionIds().stream().sorted().toList())
                 && Objects.equals(bundleProductId, bundleProductIdOf(selection));
     }
 
@@ -309,6 +333,9 @@ public final class SeatHold {
         }
         if (awaitsRegularPriceConfirmation()) {
             throw new RuleViolationException(BookingErrorCode.REGULAR_PRICE_NOT_CONFIRMED, describe());
+        }
+        if (replacement != null && tickets.size() != replacement.count()) {
+            throw new RuleViolationException(BookingErrorCode.CHANGE_TICKET_COUNT_DIFFERS, describe() + ", 바꿀 티켓 " + replacement.count() + "장");
         }
     }
 
@@ -505,9 +532,9 @@ public final class SeatHold {
      * @throws RuleViolationException 넘으면({@link BookingErrorCode#SEATS_PER_SELECTION_EXCEEDED})
      */
     public void requireTicketCountWithin(SeatsPerSelectionLimit limit, int ticketCount) {
-        if (ticketCount > limit.maxSeats()) {
+        if (ticketCount > maxTickets(limit)) {
             throw new RuleViolationException(BookingErrorCode.SEATS_PER_SELECTION_EXCEEDED,
-                    describe() + ", " + ticketCount + "매 > " + limit.maxSeats() + "매");
+                    describe() + ", " + ticketCount + "매 > " + maxTickets(limit) + "매");
         }
     }
 
@@ -528,6 +555,9 @@ public final class SeatHold {
         }
         if (bundleProductId == null && sessionIds.size() > 1) {
             throw new IllegalArgumentException("묶음권이 아니면 회차는 하나입니다: " + sessionIds);
+        }
+        if (bundleProductId != null && replacement != null) {
+            throw new IllegalArgumentException("묶음권으로는 변경할 수 없습니다: " + describe());
         }
         long seats = tickets.stream().filter(ticket -> ticket.seatId().isPresent()).count();
         if (seats != 0 && (seats != tickets.size() || bundleProductId != null)) {

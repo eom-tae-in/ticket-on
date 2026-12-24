@@ -1888,6 +1888,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audience/seat-holds/{holdId}/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 변경 확정 화면
+         * @description 기존 티켓의 환불과 새 자리의 결제, 그 차이. 고른 장수가 다르면 409 CHANGE_TICKET_COUNT_DIFFERS, 변경하려고 잡은 선점이 아니면 404 SEAT_HOLD_NOT_FOUND, 시간이 끝났으면 409 SEAT_HOLD_EXPIRED. 관람일이 지났거나 예매가 끝났으면 409 CHANGE_CLOSED, 판매가 멈췄으면 409 CHANGE_SALES_PAUSED, 묶음권이면 409 BUNDLE_NOT_CHANGEABLE, 그 사이 취소됐거나 바뀐 티켓이면 409 CHANGE_CHOICE_OUTDATED.
+         */
+        get: operations["get_2"];
+        put?: never;
+        /**
+         * 변경 확정
+         * @description 새 자리의 결제창을 열 값을 준다. 결제 승인과 실패는 새 예매와 같은 주소로 알리고, 승인되면 새 티켓이 나오고 기존 티켓이 환불된다. 승인되지 않으면 기존 티켓은 그대로다. 금액이 화면과 달라졌으면 409 CHANGE_AMOUNT_CHANGED — 화면을 다시 읽는다. 확인이 빠졌으면 409 BOOKING_CONSENT_MISSING. 관람일이 지났거나 예매가 끝났으면 409 CHANGE_CLOSED, 판매가 멈췄으면 409 CHANGE_SALES_PAUSED, 묶음권이면 409 BUNDLE_NOT_CHANGEABLE, 그 사이 취소됐거나 바뀐 티켓이면 409 CHANGE_CHOICE_OUTDATED.
+         */
+        post: operations["request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/audience/seat-holds/{holdId}/bookings": {
         parameters: {
             query?: never;
@@ -1901,7 +1925,7 @@ export interface paths {
          * 결제 요청
          * @description 결제 대기 예매 건을 만들고 결제 시간 7분을 연다. 돌려준 값으로 결제창을 연다. 다시 부르면 앞의 예매 건은 끝나고 새 예매번호가 나온다 — 7분은 새로 돌지 않는다. 확인이 빠졌으면 409 BOOKING_CONSENT_MISSING, 앞의 결제 결과를 아직 확인하고 있으면 409 PAYMENT_BEING_CONFIRMED. 그 사이 판매가 멈췄거나 1인 총 매수를 넘게 됐으면 좌석을 고를 때와 같은 코드로 409. 선점이 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND, 시간이 끝났으면 409 SEAT_HOLD_EXPIRED, 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED, 고른 것이 없으면 409 SEAT_HOLD_EMPTY, 정가로 진행할지 답하지 않았으면 409 REGULAR_PRICE_NOT_CONFIRMED. 쿠폰을 쓸 수 없으면 409 COUPON_NOT_USABLE_FOR_EVENT · COUPON_USES_EXHAUSTED · COUPON_ALREADY_USED — 쿠폰 칸 아래에 보인다.
          */
-        post: operations["request"];
+        post: operations["request_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1946,6 +1970,30 @@ export interface paths {
          * @description 고른 티켓을 모두 취소하고 자동으로 환불한다. 하나라도 막히면 아무것도 취소하지 않는다. 취소 기한이 지났으면 409 CANCELLATION_CLOSED, 입장했으면 409 CANCELLATION_AFTER_ENTRY. 그사이 티켓이 바뀌었으면 409 CANCELLATION_CHOICE_OUTDATED, 환불액이 화면과 달라졌으면 409 CANCELLATION_REFUND_CHANGED — 화면을 다시 읽는다.
          */
         post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audience/bookings/{bookingId}/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 변경할 티켓과 회차
+         * @description 이 예매 건의 취소되지 않은 티켓과 옮길 수 있는 회차. 바꿀 수 없는 티켓은 까닭을 함께 준다. 내 예매 건이 아니면 404 BOOKING_NOT_FOUND.
+         */
+        get: operations["form_1"];
+        put?: never;
+        /**
+         * 변경할 자리 고르기 시작
+         * @description 기존 티켓은 그대로 두고 새 자리를 잡을 선점을 연다. 자리는 새 예매와 같은 주소로 고르고, 바꿀 장수만큼 골라야 한다. 관람일이 지났거나 예매가 끝났으면 409 CHANGE_CLOSED, 판매가 멈췄으면 409 CHANGE_SALES_PAUSED, 묶음권이면 409 BUNDLE_NOT_CHANGEABLE, 그 사이 취소됐거나 바뀐 티켓이면 409 CHANGE_CHOICE_OUTDATED. 그 밖의 거절은 새 예매의 선점과 같다.
+         */
+        post: operations["start_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2327,7 +2375,7 @@ export interface paths {
          * 행사 상세
          * @description 소개 · 회차 · 가격 · 잔여 · 취소 규정 · 판매자 정보. 끝났거나 취소된 행사는 가격과 잔여 없이 남는다. 링크 전용 행사는 주소를 알면 열린다. 없거나 작성 중이면 404 EVENT_NOT_FOUND, 지운 행사면 404 EVENT_DELETED("삭제된 행사입니다"), 암호 보호 행사를 암호 없이 열면 403 EVENT_PASSWORD_NEEDED — 암호를 받아 /unlock을 부른다. 미리보기 링크의 열쇠(preview)가 맞으면 작성 중이거나 암호가 걸린 행사도 열리고 응답의 preview가 true다. 예매는 되지 않는다.
          */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2367,7 +2415,7 @@ export interface paths {
          * 좌석 템플릿 목록
          * @description 소극장형 100석 · 블랙박스형 150석 · 강당형 300석 · 대학 소공연장 500석 · 빈 캔버스. 이름 · 좌석 수와 얹는 블록의 모양을 돌려준다. 로그인한 운영진이면 누구나 본다.
          */
-        get: operations["get_3"];
+        get: operations["get_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2407,7 +2455,7 @@ export interface paths {
          * 위저드 값 보기 (이어서 하기)
          * @description 저장된 단계의 값과 작성 진행 단계를 돌려준다 — 나갔다 들어오면 이것으로 이어서 한다. 5단계를 건너뛰었으면 처음 값이 담긴다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_4"];
+        get: operations["get_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2427,7 +2475,7 @@ export interface paths {
          * 회차별 관계자석 보기
          * @description 끝나지 않았고 취소되지 않은 회차마다 판매 제외 좌석 · 초대권이 걸린 좌석 · 지금 판매 제외할 수 없는 좌석과 수량형 구역의 관계자 확보 수를 돌려준다. 회차가 없으면 빈 목록이다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_5"];
+        get: operations["get_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2447,7 +2495,7 @@ export interface paths {
          * 일정 보기
          * @description 2단계를 열 때 회차 방식 · 기본 운영 시간 · 날짜(날짜 순) · 회차(시작 시각 순, 시간 · 출연 · 가격 조정)를 돌려준다. 회차 방식을 아직 고르지 않았으면 회차 방식이 null이고 날짜가 없다. 지운 날짜 · 회차는 빠진다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_6"];
+        get: operations["get_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2467,7 +2515,7 @@ export interface paths {
          * 판매 상태 보기
          * @description 지금 시각을 반영한 행사 상태와 [판매 중단] · [재개] 버튼의 상태를 돌려준다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_7"];
+        get: operations["get_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2487,7 +2535,7 @@ export interface paths {
          * 4단계 보기
          * @description 구역 기본가, 취소되지 않은 회차마다 구역별 회차 가격(기본가 + 회차 조정, 퍼센트 조정은 100원 내림), 조기예매(지금 상태 · 기간이 겹치는 다른 조기예매), 쿠폰, 묶음권 상품(시작 가격), 묶음권 할인율 기본값을 돌려준다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_8"];
+        get: operations["get_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2547,7 +2595,7 @@ export interface paths {
          * 도면 전체 보기
          * @description 배치도 에디터를 열 때 구역(색 · 기본가) · 블록(위치 · 각도)과 그 좌석(열 · 번호 · 구역 · 속성 · 활성) · 무대 위치를 한 번에 돌려준다. 지운 구역 · 블록 · 좌석은 빠진다. 운영진 누구나 본다. 그 주최자에 지금 소속된 운영진이 아니면(없는 주최자 · 승인 전인 주최자도) 403 NOT_ORGANIZER_STAFF, 활동 중인 주최자가 아니면 403 ORGANIZER_NOT_ACTIVE. 없거나 지운 행사, 다른 주최자의 행사면 404 EVENT_NOT_FOUND.
          */
-        get: operations["get_9"];
+        get: operations["get_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2567,7 +2615,7 @@ export interface paths {
          * 입장 현황 보기
          * @description 한 회차의 입장 숫자와 목록. sessionId를 비우면 가장 최근에 검표가 열린 회차다. 목록에는 시각 · 입구 · 좌석만 있고 누가 산 표인지는 없다. 행사가 끝나고 30일이 지나면 목록은 비고 숫자만 남는다. 없는 회차면 404 SESSION_NOT_FOUND.
          */
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2887,7 +2935,7 @@ export interface paths {
          * 고른 좌석 · 매수와 남은 시간
          * @description 없거나 다른 관객의 것이면 404 SEAT_HOLD_NOT_FOUND. 시간이 끝났으면 409 SEAT_HOLD_EXPIRED("시간이 초과되어 좌석이 해제되었습니다" — 좌석 선택부터 다시), 다른 화면에서 새로 골랐으면 409 SEAT_HOLD_REPLACED.
          */
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4565,7 +4613,7 @@ export interface components {
             secondsLeft: number;
             /**
              * Format: int32
-             * @description 한 번에 고를 수 있는 매수
+             * @description 고를 수 있는 매수 — 1회 선택 매수. 변경이면 바꿀 장수이고 꼭 그만큼 골라야 한다
              * @example 4
              */
             maxTickets: number;
@@ -4579,6 +4627,12 @@ export interface components {
             totalPrice: number;
             /** @description "조기예매가 방금 마감되었습니다. 정가로 진행하시겠습니까?"를 물어야 하는지 — 답하기 전에는 결제로 갈 수 없다 */
             awaitsRegularPriceConfirmation: boolean;
+            /**
+             * Format: int64
+             * @description 변경이면 바꿀 티켓이 든 예매 건 id — 다 고르면 결제 화면 대신 변경 확정 화면으로 간다. 새 예매면 null
+             * @example 77
+             */
+            changedBookingId?: number | null;
         };
         /** @description 수량형 매수 정하기 */
         ChooseTicketQuantityRequest: {
@@ -5640,15 +5694,22 @@ export interface components {
              */
             grade: "ADMIN" | "SUPER_ADMIN";
         };
-        /** @description 결제 요청 */
-        RequestBookingRequest: {
-            /**
-             * @description 쿠폰 코드. 쓰지 않으면 비운다
-             * @example SPRING20
-             */
-            couponCode?: string | null;
+        /** @description 변경 확정 */
+        RequestBookingChangeRequest: {
             /** @description 체크한 확인 */
             agreedConsents: ("CANCELLATION_POLICY" | "AGE_RESTRICTION" | "RESTRICTED_VIEW_SEAT" | "WHEELCHAIR_SEAT")[];
+            /**
+             * Format: int64
+             * @description 화면이 보인 환불 합계(원)
+             * @example 40000
+             */
+            expectedRefundAmount: number;
+            /**
+             * Format: int64
+             * @description 화면이 보인 결제 합계(원)
+             * @example 50000
+             */
+            expectedPaymentAmount: number;
         };
         /** @description 결제창을 여는 데 쓸 값 */
         PaymentRequestResponse: {
@@ -5674,6 +5735,16 @@ export interface components {
              * @example 420
              */
             secondsLeft: number;
+        };
+        /** @description 결제 요청 */
+        RequestBookingRequest: {
+            /**
+             * @description 쿠폰 코드. 쓰지 않으면 비운다
+             * @example SPRING20
+             */
+            couponCode?: string | null;
+            /** @description 체크한 확인 */
+            agreedConsents: ("CANCELLATION_POLICY" | "AGE_RESTRICTION" | "RESTRICTED_VIEW_SEAT" | "WHEELCHAIR_SEAT")[];
         };
         /** @description 좌석(매수) 선택 시작 */
         StartSeatHoldRequest: {
@@ -5743,6 +5814,17 @@ export interface components {
              */
             refundAmount: number;
         };
+        /** @description 변경할 자리 고르기 시작 */
+        StartBookingChangeRequest: {
+            /** @description 바꿀 티켓 id — 고른 차례대로 새 자리와 짝을 짓는다 */
+            ticketIds: number[];
+            /**
+             * Format: int64
+             * @description 옮길 회차 id. 좌석만 바꾸면 지금 회차
+             * @example 12
+             */
+            sessionId: number;
+        };
         /** @description 결제창 실패 */
         ReportPaymentFailureRequest: {
             /**
@@ -5765,7 +5847,7 @@ export interface components {
         BookingPaymentResponse: {
             /**
              * Format: int64
-             * @description 예매 건 id
+             * @description 예매 건 id. 변경이면 바꾼 예매 건
              * @example 91
              */
             bookingId: number;
@@ -5785,7 +5867,7 @@ export interface components {
              * @enum {string}
              */
             status: "AWAITING_PAYMENT" | "PAID" | "FAILED" | "NEEDS_CONFIRMATION";
-            /** @description 승인은 났는데 자리를 확정하지 못해 전액 환불했는지 — true면 status가 PAID여도 예매되지 않았다 */
+            /** @description 승인은 났는데 자리를 확정하지 못해 전액 환불했는지 — true면 status가 무엇이든 예매되거나 바뀌지 않았다 */
             refundedForError: boolean;
             /**
              * @description 결제가 끝나지 않은 까닭 — 그대로 보인다. 실패가 아니면 null
@@ -5800,6 +5882,8 @@ export interface components {
              * @example 180
              */
             secondsLeft: number;
+            /** @description 예매 변경의 결제인지 — 완료 화면이 다르다 */
+            change: boolean;
         };
         /** @description 결제 승인 */
         ApproveBookingPaymentRequest: {
@@ -7833,6 +7917,154 @@ export interface components {
              */
             price: number;
         };
+        /** @description 변경 확정 화면 — 환불과 새 결제를 따로 보인다 */
+        BookingChangeResponse: {
+            /**
+             * Format: int64
+             * @description 선점 id
+             * @example 900
+             */
+            holdId: number;
+            /**
+             * Format: int64
+             * @description 바꿀 티켓이 든 예매 건 id
+             * @example 77
+             */
+            bookingId: number;
+            /**
+             * @description 행사 이름
+             * @example 새벽의 끝
+             */
+            eventTitle: string;
+            /**
+             * Format: int64
+             * @description 서버 기준 남은 시간(초)
+             * @example 412
+             */
+            secondsLeft: number;
+            /** @description 바꾸는 티켓마다 하나 */
+            tickets: components["schemas"]["ChangedTicketResponse"][];
+            /**
+             * Format: int64
+             * @description 기존 티켓의 환불 합계(원)
+             * @example 40000
+             */
+            refundAmount: number;
+            /**
+             * Format: int64
+             * @description 새로 결제할 합계(원)
+             * @example 50000
+             */
+            paymentAmount: number;
+            /**
+             * Format: int64
+             * @description 환불이 더 크면 그 차이(원). 아니면 0
+             * @example 0
+             */
+            returnedToAudience: number;
+            /**
+             * Format: int64
+             * @description 결제가 더 크면 그 차이(원). 아니면 0
+             * @example 10000
+             */
+            additionalPayment: number;
+            /** @description 받아야 하는 확인 — 보일 차례 */
+            consents: components["schemas"]["ConsentResponse"][];
+        };
+        /** @description 티켓 한 장의 변경 */
+        ChangedTicketResponse: {
+            /**
+             * @description 지금 자리
+             * @example S석 2열 3번
+             */
+            currentLabel: string;
+            /** @description 지금 회차 */
+            currentSessions: components["schemas"]["TicketSessionResponse"][];
+            /** @description 지금 자리의 환불 — 배상은 붙지 않는다 */
+            refund: components["schemas"]["TicketRefundResponse"];
+            /**
+             * @description 새 자리
+             * @example R석 4열 5번
+             */
+            newLabel: string;
+            /** @description 새 회차 */
+            newSessions: components["schemas"]["TicketSessionResponse"][];
+            /**
+             * Format: int64
+             * @description 새 자리의 정가(원)
+             * @example 50000
+             */
+            regularPrice: number;
+            /**
+             * @description 새 자리에 적용된 할인. 쓴 쿠폰은 따라온다
+             * @enum {string}
+             */
+            discountKind: "NONE" | "EARLY_BIRD" | "COUPON";
+            /**
+             * Format: int64
+             * @description 새로 결제할 금액(원)
+             * @example 50000
+             */
+            price: number;
+        };
+        /** @description 티켓 한 장을 지금 취소할 때의 환불 */
+        TicketRefundResponse: {
+            /**
+             * Format: int64
+             * @description 결제 금액(원)
+             * @example 40000
+             */
+            paidAmount: number;
+            /**
+             * Format: int64
+             * @description 이미 돌려받은 금액(원)
+             * @example 0
+             */
+            alreadyRefundedAmount: number;
+            /**
+             * @description 적용된 할인
+             * @enum {string}
+             */
+            discountKind: "NONE" | "EARLY_BIRD" | "COUPON";
+            /**
+             * Format: date
+             * @description 공제율을 정한 관람일
+             * @example 2027-03-15
+             */
+            viewingDate: string;
+            /**
+             * Format: int64
+             * @description 그날까지 남은 날. 당일이면 0
+             * @example 5
+             */
+            daysBefore: number;
+            /**
+             * Format: int32
+             * @description 공제율(%)
+             * @example 10
+             */
+            deductionRate: number;
+            /**
+             * Format: int64
+             * @description 공제액(원)
+             * @example 4000
+             */
+            deduction: number;
+            /** @description 주최자 사정으로 공제가 면제된 티켓인지 */
+            deductionExempt: boolean;
+            /**
+             * Format: int64
+             * @description 환불액(원). 배상은 들어 있지 않다
+             * @example 36000
+             */
+            refundAmount: number;
+            /**
+             * Format: int64
+             * @description 배상액(원)
+             * @example 0
+             */
+            compensation: number;
+        };
         /** @description 알림함 한 줄 */
         NotificationInboxItem: {
             /**
@@ -7923,64 +8155,6 @@ export interface components {
             eventTitle: string;
             /** @description 취소되지 않은 티켓이 있는 예매 건 — 먼저 예매한 차례 */
             bookings: components["schemas"]["CancellableBookingResponse"][];
-        };
-        /** @description 티켓 한 장을 지금 취소할 때의 환불 */
-        TicketRefundResponse: {
-            /**
-             * Format: int64
-             * @description 결제 금액(원)
-             * @example 40000
-             */
-            paidAmount: number;
-            /**
-             * Format: int64
-             * @description 이미 돌려받은 금액(원)
-             * @example 0
-             */
-            alreadyRefundedAmount: number;
-            /**
-             * @description 적용된 할인
-             * @enum {string}
-             */
-            discountKind: "NONE" | "EARLY_BIRD" | "COUPON";
-            /**
-             * Format: date
-             * @description 공제율을 정한 관람일
-             * @example 2027-03-15
-             */
-            viewingDate: string;
-            /**
-             * Format: int64
-             * @description 그날까지 남은 날. 당일이면 0
-             * @example 5
-             */
-            daysBefore: number;
-            /**
-             * Format: int32
-             * @description 공제율(%)
-             * @example 10
-             */
-            deductionRate: number;
-            /**
-             * Format: int64
-             * @description 공제액(원)
-             * @example 4000
-             */
-            deduction: number;
-            /** @description 주최자 사정으로 공제가 면제된 티켓인지 */
-            deductionExempt: boolean;
-            /**
-             * Format: int64
-             * @description 환불액(원). 배상은 들어 있지 않다
-             * @example 36000
-             */
-            refundAmount: number;
-            /**
-             * Format: int64
-             * @description 배상액(원)
-             * @example 0
-             */
-            compensation: number;
         };
         /** @description 내 예매 내역 */
         BookingHistoryResponse: {
@@ -8198,6 +8372,57 @@ export interface components {
              * @example 80000
              */
             netPaidAmount: number;
+        };
+        /** @description 예매 변경의 첫 화면 */
+        BookingChangeFormResponse: {
+            /**
+             * Format: int64
+             * @description 예매 건 id
+             * @example 77
+             */
+            bookingId: number;
+            /**
+             * @description 보이는 예매번호
+             * @example ...0091
+             */
+            bookingNumber: string;
+            /**
+             * @description 행사 이름
+             * @example 새벽의 끝
+             */
+            eventTitle: string;
+            /**
+             * @description 행사 공개 주소
+             * @example k3f9x2
+             */
+            publicAddress: string;
+            /** @description 취소되지 않은 티켓 */
+            tickets: components["schemas"]["ChangeableTicketResponse"][];
+            /** @description 지금 예매할 수 있는 회차. 판매가 멈췄으면 비어 있다 */
+            sessions: components["schemas"]["PublicSession"][];
+        };
+        /** @description 바꿀 수 있는 티켓 하나 */
+        ChangeableTicketResponse: {
+            /**
+             * Format: int64
+             * @description 티켓 id
+             * @example 501
+             */
+            ticketId: number;
+            /**
+             * @description 자리 표기
+             * @example R석 4열 5번
+             */
+            label: string;
+            /** @description 가리키는 회차 */
+            sessions: components["schemas"]["TicketSessionResponse"][];
+            /** @description 지금 바꾸면 돌려받는 돈. 바꿀 수 없으면 없다 */
+            refund?: components["schemas"]["TicketRefundResponse"];
+            /**
+             * @description 바꿀 수 없는 까닭. 바꿀 수 있으면 없다
+             * @example 현재 판매가 중단되어 변경할 수 없습니다. 취소는 가능합니다.
+             */
+            refusalMessage?: string | null;
         };
         /** @description 내 관객 계정 */
         MyAudienceAccountResponse: {
@@ -17136,7 +17361,163 @@ export interface operations {
             };
         };
     };
+    get_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holdId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingChangeResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                holdId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestBookingChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRequestResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -17394,6 +17775,162 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CancelTicketsResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    form_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookingChangeFormResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bookingId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartBookingChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeatHoldResponse"];
                 };
             };
             /** @description Bad Request */
@@ -18915,7 +19452,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: {
                 /** @description 미리보기 링크의 열쇠 */
@@ -19068,7 +19605,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -19219,7 +19756,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -19297,7 +19834,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -19375,7 +19912,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -19453,7 +19990,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -19531,7 +20068,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -19771,7 +20308,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -19849,7 +20386,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: {
                 sessionId?: number;
@@ -21048,7 +21585,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;

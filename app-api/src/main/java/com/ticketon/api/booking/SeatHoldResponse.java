@@ -17,10 +17,11 @@ import java.util.List;
  * @param bundleProductId                묶음권 상품
  * @param inPayment                      결제창을 열었는지
  * @param secondsLeft                    남은 시간(초)
- * @param maxTickets                     1회 선택 매수
+ * @param maxTickets                     담을 수 있는 매수
  * @param tickets                        담긴 티켓
  * @param totalPrice                     합계(원)
  * @param awaitsRegularPriceConfirmation 정가로 진행할지 물어야 하는지
+ * @param changedBookingId               변경이면 바꿀 티켓이 든 예매 건
  */
 @Schema(description = "고르고 있는 좌석 · 매수")
 public record SeatHoldResponse(
@@ -39,7 +40,7 @@ public record SeatHoldResponse(
         @Schema(description = "서버 기준 남은 시간(초). 2분 남으면 눈에 띄게 바꾼다", example = "598", requiredMode = REQUIRED)
         long secondsLeft,
 
-        @Schema(description = "한 번에 고를 수 있는 매수", example = "4", requiredMode = REQUIRED)
+        @Schema(description = "고를 수 있는 매수 — 1회 선택 매수. 변경이면 바꿀 장수이고 꼭 그만큼 골라야 한다", example = "4", requiredMode = REQUIRED)
         int maxTickets,
 
         @ArraySchema(arraySchema = @Schema(description = "담긴 티켓 — 담은 차례. 장마다 가격이 다를 수 있다", requiredMode = REQUIRED))
@@ -50,12 +51,16 @@ public record SeatHoldResponse(
 
         @Schema(description = "\"조기예매가 방금 마감되었습니다. 정가로 진행하시겠습니까?\"를 물어야 하는지 — 답하기 전에는 결제로 갈 수 없다",
                 requiredMode = REQUIRED)
-        boolean awaitsRegularPriceConfirmation) {
+        boolean awaitsRegularPriceConfirmation,
+
+        @Schema(description = "변경이면 바꿀 티켓이 든 예매 건 id — 다 고르면 결제 화면 대신 변경 확정 화면으로 간다. 새 예매면 null", example = "77",
+                requiredMode = NOT_REQUIRED, nullable = true)
+        Long changedBookingId) {
 
     static SeatHoldResponse from(SeatHoldResult result) {
         return new SeatHoldResponse(result.holdId(), result.sessionIds(), result.bundleProductId(), result.inPayment(), result.secondsLeft(),
                 result.maxTickets(), result.tickets().stream().map(HeldTicketResponse::from).toList(), result.totalPrice(),
-                result.awaitsRegularPriceConfirmation());
+                result.awaitsRegularPriceConfirmation(), result.changedBookingId());
     }
 
     /**

@@ -66,8 +66,8 @@ class SeatHoldExpiryJobIntegrationTest extends BookingJobTestSupport {
         long booking = booking(hold, seat, "AWAITING_PAYMENT");
         long coupon = insert("INSERT INTO coupon (event_id, code, discount_kind, discount_value, usage_limit, one_per_person, valid_from, valid_until, "
                 + "used_count) VALUES (?, 'SPRING20', 'RATE', 20, 10, true, '2027-02-01Z', '2027-03-10Z', 1) RETURNING id", play);
-        jdbcTemplate.update("INSERT INTO coupon_use (coupon_id, booking_id, audience_account_id, used_at) "
-                + "SELECT ?, id, audience_account_id, now() FROM booking WHERE id = ?", coupon, booking);
+        jdbcTemplate.update("INSERT INTO coupon_use (coupon_id, booking_id, audience_account_id, used_at, discount_kind, discount_value) "
+                + "SELECT ?, id, audience_account_id, now(), 'RATE', 20 FROM booking WHERE id = ?", coupon, booking);
 
         runAt(STARTED_AT.plusMinutes(10).minusSeconds(1));
         assertThat(holdStatus(hold)).isEqualTo("ACTIVE");

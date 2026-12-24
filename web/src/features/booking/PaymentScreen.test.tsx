@@ -40,6 +40,7 @@ const outcome = (changes: Partial<PaymentOutcome>): PaymentOutcome => ({
   status: "PAID",
   refundedForError: false,
   seatsHeld: true,
+    change: false,
   secondsLeft: 300,
   ...changes,
 });

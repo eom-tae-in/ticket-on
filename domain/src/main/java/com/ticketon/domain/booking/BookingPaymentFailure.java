@@ -19,6 +19,10 @@ public record BookingPaymentFailure(String code, String message) {
     /** 답이 없던 승인을 결제 업체에 물어보니 승인되지 않았다. */
     public static final BookingPaymentFailure NOT_APPROVED = new BookingPaymentFailure("PAYMENT_NOT_APPROVED", "결제가 승인되지 않았습니다.");
 
+    /** 변경의 새 결제는 승인됐는데 바꾸지 못해 전액을 돌려줬다. 바꾸려던 티켓은 그대로다. */
+    public static final BookingPaymentFailure CHANGE_REFUNDED = new BookingPaymentFailure("CHANGE_REFUNDED",
+            "예매를 변경하지 못해 새로 결제한 금액을 전액 환불했습니다. 기존 티켓은 그대로입니다.");
+
     private static final int CODE_MAXIMUM_LENGTH = 100;
     private static final int MESSAGE_MAXIMUM_LENGTH = 500;
 

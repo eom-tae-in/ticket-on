@@ -210,7 +210,7 @@ public record PublicEventResponse(
             @ArraySchema(arraySchema = @Schema(description = "구역마다의 이 회차 가격과 잔여. 고를 수 없는 회차는 비어 있다", requiredMode = REQUIRED))
             List<PublicSessionZone> zones) {
 
-        static PublicSession from(PublicEventResult.Session session) {
+        public static PublicSession from(PublicEventResult.Session session) {
             return new PublicSession(session.sessionId(), session.date(), session.startTime(), session.endTime(), hoursOf(session.operatingHours()),
                     session.performers(), session.cancelled() ? PublicSessionStatus.CANCELLED : PublicSessionStatus.from(session.status()),
                     session.remaining(), PublicRemainingBadge.from(session.badge()), session.zones().stream().map(PublicSessionZone::from).toList());

@@ -5,27 +5,30 @@ import com.ticketon.application.booking.port.out.SeatHoldRepository;
 import com.ticketon.application.event.port.out.EventRepository;
 import com.ticketon.application.pricing.port.out.EarlyBirdRepository;
 import com.ticketon.domain.account.AudienceAccount;
-import com.ticketon.domain.booking.BookingAccess;
-import com.ticketon.domain.booking.BookingEligibilityJudge;
+import com.ticketon.domain.booking.BookingChangeCalculator;
 import com.ticketon.domain.booking.BookingErrorCode;
 import com.ticketon.domain.booking.BookingSelection;
 import com.ticketon.domain.booking.HeldTicket;
 import com.ticketon.domain.booking.SeatHold;
+import com.ticketon.domain.booking.TicketReplacement;
+import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.error.RuleViolationException;
+import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.Seat;
 import com.ticketon.domain.event.SeatsPerSelectionLimit;
 import com.ticketon.domain.event.ZoneKind;
-import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.inventory.InventoryErrorCode;
 import com.ticketon.domain.pricing.EarlyBird;
 import com.ticketon.domain.pricing.EarlyBirdShare;
 import com.ticketon.domain.pricing.EarlyBirds;
 import com.ticketon.domain.pricing.Money;
+import com.ticketon.domain.ticket.Ticket;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -45,18 +48,20 @@ class SeatHoldWriter {
     private final EarlyBirdRepository earlyBirdRepository;
     private final HeldStock heldStock;
     private final OwnTicketReader ownTicketReader;
+    private final EnteredTickets enteredTickets;
     private final UnsettledBookings unsettledBookings;
     private final Clock clock;
 
     SeatHoldWriter(EventRepository eventRepository, SeatHoldRepository seatHoldRepository, AudienceAccountRepository audienceAccountRepository,
             EarlyBirdRepository earlyBirdRepository, HeldStock heldStock, OwnTicketReader ownTicketReader,
-            UnsettledBookings unsettledBookings, Clock clock) {
+            EnteredTickets enteredTickets, UnsettledBookings unsettledBookings, Clock clock) {
         this.eventRepository = eventRepository;
         this.seatHoldRepository = seatHoldRepository;
         this.audienceAccountRepository = audienceAccountRepository;
         this.earlyBirdRepository = earlyBirdRepository;
         this.heldStock = heldStock;
         this.ownTicketReader = ownTicketReader;
+        this.enteredTickets = enteredTickets;
         this.unsettledBookings = unsettledBookings;
         this.clock = clock;
     }
@@ -67,23 +72,54 @@ class SeatHoldWriter {
      */
     @Transactional
     public SeatHold start(EventForSale sale, long audienceAccountId, BookingSelection selection) {
+        return open(sale, audienceAccountId, selection, Optional.empty());
+    }
+
+    /**
+     * 가진 티켓을 바꾸려고 좌석(매수) 선택 화면에 들어왔다. 바꿀 티켓의 자리는 그대로 두고 새 자리를 잡을 선점을 연다({@link SeatHold#startForChange}).
+     *
+     * @throws RuleViolationException 변경할 수 없는 티켓이면 — 까닭은 {@link BookingChangeCalculator#refusalOf}
+     * @throws ConflictException      그 예매 건의 유효한 티켓이 아니면({@link BookingErrorCode#CHANGE_CHOICE_OUTDATED})
+     */
+    @Transactional
+    public SeatHold startForChange(EventForSale sale, long audienceAccountId, BookingSelection selection, TicketReplacement replacement) {
+        return open(sale, audienceAccountId, selection, Optional.of(replacement));
+    }
+
+    private SeatHold open(EventForSale sale, long audienceAccountId, BookingSelection selection, Optional<TicketReplacement> replacement) {
         AudienceAccount audience = audienceAccountRepository.findByIdForUpdate(audienceAccountId)
                 .orElseThrow(() -> new IllegalStateException("로그인한 주체의 관객 계정이 없습니다: " + audienceAccountId));
         eventRepository.findByIdForKeyShare(sale.eventId())
                 .orElseThrow(() -> new NotFoundException(EventErrorCode.EVENT_NOT_FOUND, "행사 " + sale.eventId()));
         Instant now = clock.instant();
-        judge(sale, audience).atSessionChoice(selection, now).requireEligible();
+        List<Ticket> ownTickets = ownTicketReader.ticketsIn(sale.eventId(), audienceAccountId);
+        replacement.ifPresent(replacing -> requireChangeable(sale, ownTickets, replacing, now));
+        ChangingTickets.judge(sale, audience, ownTickets, replacement).atSessionChoice(selection, now).requireEligible();
 
         Optional<SeatHold> active = seatHoldRepository.findActiveForUpdate(sale.eventId(), audienceAccountId);
         if (active.isPresent()) {
             SeatHold existing = active.get();
-            if (existing.isFor(selection) && !existing.timer().isExpiredAt(now)) {
+            if (existing.isFor(selection, replacement) && !existing.timer().isExpiredAt(now)) {
                 return existing;
             }
             heldStock.release(existing, endForNewChoice(existing, now));
             seatHoldRepository.update(existing);
         }
-        return seatHoldRepository.add(SeatHold.start(sale.eventId(), audienceAccountId, selection, now));
+        return seatHoldRepository.add(replacement
+                .map(replacing -> SeatHold.startForChange(sale.eventId(), audienceAccountId, selection, replacing, now))
+                .orElseGet(() -> SeatHold.start(sale.eventId(), audienceAccountId, selection, now)));
+    }
+
+    private void requireChangeable(EventForSale sale, List<Ticket> ownTickets, TicketReplacement replacement, Instant now) {
+        BookingChangeCalculator calculator = ChangingTickets.calculatorOf(sale);
+        List<Ticket> ofBooking = ownTickets.stream().filter(ticket -> ticket.parent().id() == replacement.bookingId()).toList();
+        List<Ticket> replaced = ChangingTickets.chosen(ofBooking, replacement);
+        Set<Long> entered = enteredTickets.idsAmong(replaced);
+        for (Ticket ticket : replaced) {
+            calculator.refusalOf(ticket, entered.contains(ticket.id().orElseThrow()), now).ifPresent(reason -> {
+                throw new RuleViolationException(reason, "티켓 " + ticket.number());
+            });
+        }
     }
 
     /** 앞의 선점을 끝낸다 — 결제창을 열어 둔 채 시간이 끝난 것도 정리 작업을 기다리지 않는다. 결제가 진행 중이면 던진다. */
@@ -191,12 +227,8 @@ class SeatHoldWriter {
     /** 고르는 사이 판매가 멈췄거나 예매가 마감됐거나 이용 정지됐을 수 있어 담을 때마다 다시 본다. */
     private void requireEligible(EventForSale sale, SeatHold hold, BookingSelection selection, int ticketCount, Instant now) {
         AudienceAccount audience = audienceAccountRepository.findById(hold.audienceAccountId()).orElseThrow();
-        judge(sale, audience).atTicketChoice(selection, ticketCount, now).requireEligible();
-    }
-
-    private BookingEligibilityJudge judge(EventForSale sale, AudienceAccount audience) {
-        return BookingEligibilityJudge.forNewBooking(sale.event(), sale.schedule(), audience,
-                ownTicketReader.ticketsIn(sale.eventId(), audience.id().orElseThrow()), BookingAccess.EVENT_PAGE);
+        ChangingTickets.judge(sale, audience, ownTicketReader.ticketsIn(sale.eventId(), hold.audienceAccountId()), hold.replacement())
+                .atTicketChoice(selection, ticketCount, now).requireEligible();
     }
 
     /** 관객이 고를 수 있는 좌석의 구역 — 꺼진 좌석과 구역에 배정하지 않은 좌석은 팔지 않는다. */

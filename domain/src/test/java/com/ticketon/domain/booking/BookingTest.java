@@ -111,6 +111,6 @@ class BookingTest {
                 BookingFixtures.AUDIENCE_ID, 900L, null, BookerAgeGroup.TWENTIES, tickets, Set.of(BookingConsentItem.CANCELLATION_POLICY),
                 BookingFixtures.DURING_SALES, status, failure,
                 status == BookingPaymentStatus.NEEDS_CONFIRMATION || status == BookingPaymentStatus.PAID ? APPROVAL : null,
-                status == BookingPaymentStatus.PAID ? BookingFixtures.DURING_SALES : null);
+                status == BookingPaymentStatus.PAID ? BookingFixtures.DURING_SALES : null, null);
     }
 }
