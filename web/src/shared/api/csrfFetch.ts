@@ -1,4 +1,4 @@
-import { areaOfApiPath, type LoginArea } from "./area";
+import { areaOfApiPath } from "./area";
 import type { components } from "./schema";
 
 type CsrfToken = components["schemas"]["CsrfTokenResponse"];
@@ -7,8 +7,8 @@ const SAFE_METHODS = ["GET", "HEAD", "OPTIONS"];
 /** 로그인하거나 로그아웃하면 서버가 토큰을 버린다. 카카오·구글 가입도 바로 로그인된다 */
 const TOKEN_CHANGING_PATHS = [/^\/api\/auth\/[^/]+\/(login|logout)$/, /^\/api\/auth\/audience\/oauth2\/signup$/];
 
-/** 영역마다 받아 둔 토큰. 동시에 여러 요청을 보내도 한 번만 받는다 */
-const tokens = new Map<LoginArea, Promise<CsrfToken>>();
+/** 토큰을 주는 주소마다 받아 둔 토큰. 동시에 여러 요청을 보내도 한 번만 받는다 */
+const tokens = new Map<string, Promise<CsrfToken>>();
 
 /**
  * 상태를 바꾸는 요청에 CSRF 토큰을 싣는 fetch.
@@ -21,39 +21,46 @@ export async function csrfFetch(request: Request): Promise<Response> {
     return fetch(request);
   }
   const path = new URL(request.url).pathname;
-  const area = areaOfApiPath(path);
+  const source = tokenSourceOf(path);
   const retry = request.clone();
 
-  let response = await sendWithToken(request, area);
+  let response = await sendWithToken(request, source);
   if (response.status === 403) {
-    tokens.delete(area);
-    response = await sendWithToken(retry, area);
+    tokens.delete(source);
+    response = await sendWithToken(retry, source);
   }
   if (TOKEN_CHANGING_PATHS.some((pattern) => pattern.test(path))) {
-    tokens.delete(area);
+    tokens.clear();
   }
   return response;
 }
 
-async function sendWithToken(request: Request, area: LoginArea): Promise<Response> {
-  const { headerName, token } = await tokenOf(area);
+/**
+ * 그 요청에 쓸 토큰을 주는 주소. 검표 화면(/api/checkin)은 검표 계정과 운영진이 함께 써서, 지금 로그인한 쪽의 토큰을 주는 주소가 따로 있다.
+ */
+function tokenSourceOf(path: string): string {
+  return path.startsWith("/api/checkin/") ? "/api/checkin/csrf-token" : `/api/auth/${areaOfApiPath(path)}/csrf-token`;
+}
+
+async function sendWithToken(request: Request, source: string): Promise<Response> {
+  const { headerName, token } = await tokenOf(source);
   request.headers.set(headerName, token);
   return fetch(request);
 }
 
-function tokenOf(area: LoginArea): Promise<CsrfToken> {
-  const existing = tokens.get(area);
+function tokenOf(source: string): Promise<CsrfToken> {
+  const existing = tokens.get(source);
   if (existing) {
     return existing;
   }
-  const issued = issueToken(area);
-  tokens.set(area, issued);
-  issued.catch(() => tokens.delete(area));
+  const issued = issueToken(source);
+  tokens.set(source, issued);
+  issued.catch(() => tokens.delete(source));
   return issued;
 }
 
-async function issueToken(area: LoginArea): Promise<CsrfToken> {
-  const response = await fetch(`/api/auth/${area}/csrf-token`, { cache: "no-store" });
+async function issueToken(source: string): Promise<CsrfToken> {
+  const response = await fetch(source, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`CSRF 토큰을 받지 못했습니다 (${response.status})`);
   }

@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 type QuantityStepperProps = {
   /** 무엇의 매수인지 — 화면을 읽어 주는 도구가 버튼 이름에 붙여 읽는다 */
   label: string;
+  /** 하나를 세는 말 — 장, 명 */
+  unit?: string;
   value: number;
   min?: number;
   max: number;
@@ -11,14 +13,14 @@ type QuantityStepperProps = {
 };
 
 /** Figma Quantity Stepper */
-export function QuantityStepper({ label, value, min = 0, max, onChange }: QuantityStepperProps) {
+export function QuantityStepper({ label, unit = "장", value, min = 0, max, onChange }: QuantityStepperProps) {
   return (
     <div role="group" aria-label={label} className="inline-flex h-control-md items-center rounded-sm border border-border-strong bg-bg-surface">
-      <StepButton label="한 장 빼기" disabled={value <= min} onClick={() => onChange(value - 1)}>
+      <StepButton label={`한 ${unit} 빼기`} disabled={value <= min} onClick={() => onChange(value - 1)}>
         <Minus aria-hidden className="size-icon-md" />
       </StepButton>
       <output className="w-[52px] text-center text-label-large text-text-primary">{value}</output>
-      <StepButton label="한 장 더하기" disabled={value >= max} onClick={() => onChange(value + 1)}>
+      <StepButton label={`한 ${unit} 더하기`} disabled={value >= max} onClick={() => onChange(value + 1)}>
         <Plus aria-hidden className="size-icon-md" />
       </StepButton>
     </div>
