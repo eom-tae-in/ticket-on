@@ -51,6 +51,13 @@ public interface TicketRepository {
     /** 재발행 전 열쇠로 찾는다 — 있으면 위조가 아니라 "재발행으로 바뀐 QR"이다. */
     Optional<Ticket> findByPreviousQrKey(QrKey qrKey);
 
+    /**
+     * 그 티켓의 행사 — 예매 티켓이든 초대권 티켓이든.
+     *
+     * @throws IllegalArgumentException 표에 없는 티켓이면
+     */
+    long eventIdOf(long ticketId);
+
     /** 한 예매 건 · 초대권의 티켓, 순번 순서대로. 취소된 티켓도 들어 있다 — 예매 카드에 남는다. */
     List<Ticket> findByParent(TicketParentKind parentKind, long parentId);
 

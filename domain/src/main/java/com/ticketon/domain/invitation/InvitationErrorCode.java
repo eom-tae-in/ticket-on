@@ -32,7 +32,9 @@ public enum InvitationErrorCode implements ErrorCode {
     /** 회수할 티켓이 없다. */
     INVITATION_ALREADY_RECALLED("이미 회수한 초대권입니다."),
 
-    INVITATION_NOT_FOUND("초대권을 찾을 수 없습니다.");
+    INVITATION_NOT_FOUND("초대권을 찾을 수 없습니다."),
+
+    DIRECT_NOTICE_NOT_FOUND("직접 알려야 할 초대권을 찾을 수 없습니다.");
 
     private final String message;
 

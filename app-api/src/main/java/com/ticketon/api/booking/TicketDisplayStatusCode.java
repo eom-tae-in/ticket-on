@@ -17,7 +17,7 @@ public enum TicketDisplayStatusCode {
     /** 취소됨. */
     CANCELLED;
 
-    static TicketDisplayStatusCode from(TicketDisplayStatus status) {
+    public static TicketDisplayStatusCode from(TicketDisplayStatus status) {
         return switch (status) {
             case VALID -> VALID;
             case ENTERED -> ENTERED;

@@ -63,12 +63,17 @@ class InvitationEditing {
 
     /** 잠그지 않고 읽는다 — 화면에 보이는 조회가 쓴다. */
     InvitationEvent readFor(ActingStaff actingStaff, long eventId) {
+        return read(requireStaffOf(actingStaff, eventId));
+    }
+
+    /** 초대권을 다루는 운영진인지, 그 주최자의 행사인지만 확인한다. */
+    Event requireStaffOf(ActingStaff actingStaff, long eventId) {
         StaffPermissionResult permission = checkStaffPermissionUseCase.check(
                 new CheckStaffPermissionQuery(actingStaff, StaffAction.MANAGE_INVITATIONS));
-        return read(eventRepository.findById(eventId)
+        return eventRepository.findById(eventId)
                 .filter(event -> permission.covers(event.organizerId()))
                 .orElseThrow(() -> new NotFoundException(EventErrorCode.EVENT_NOT_FOUND,
-                        "행사 " + eventId + ", 주최자 " + permission.organizerId())));
+                        "행사 " + eventId + ", 주최자 " + permission.organizerId()));
     }
 
     /** 회차가 없는 행사는 작성 중이다 — 판매 시작 검증이 회차를 요구한다. */
