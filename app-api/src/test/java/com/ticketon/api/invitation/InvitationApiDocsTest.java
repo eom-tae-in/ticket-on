@@ -95,6 +95,6 @@ class InvitationApiDocsTest {
                 .andExpect(jsonPath(SCHEMAS + ".IssuedTicketResponse.required",
                         containsInAnyOrder("ticketId", "label", "status", "statusLabel")))
                 .andExpect(jsonPath(SCHEMAS + ".InvitationTicketResponse.required",
-                        containsInAnyOrder("place", "zoneName", "number", "status", "statusLabel")));
+                        containsInAnyOrder("place", "zoneName", "number", "status", "statusLabel", "enteredSessionIds")));
     }
 }

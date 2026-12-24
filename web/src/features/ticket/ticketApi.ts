@@ -1,6 +1,6 @@
 import { api, call } from "@/shared/api/client";
 import type { components } from "@/shared/api/schema";
-import type { TicketSession } from "@/shared/ticket/ticketSessions";
+import type { EntrySession } from "@/shared/ticket/ticketSessions";
 
 export type BookingHistory = components["schemas"]["BookingHistoryResponse"];
 export type EventCard = components["schemas"]["EventCardResponse"];
@@ -9,7 +9,7 @@ export type TicketLine = components["schemas"]["TicketLineResponse"];
 export type TicketQr = components["schemas"]["TicketQrResponse"];
 export type QrTicket = components["schemas"]["QrResponse"];
 /** 티켓에 적는 것 — 자리와 행사, 회차 */
-export type TicketFace = Omit<components["schemas"]["TicketFaceResponse"], "sessions"> & { sessions: readonly TicketSession[] };
+export type TicketFace = Omit<components["schemas"]["TicketFaceResponse"], "sessions"> & { sessions: readonly EntrySession[] };
 export type PaymentHistory = components["schemas"]["PaymentHistoryResponse"];
 
 export function getBookingHistory(): Promise<BookingHistory> {

@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { components } from "@/shared/api/schema";
 import { formatLongMonthDay } from "@/shared/lib/koreanTime";
 import { classNames } from "@/shared/lib/classNames";
-import { longSessionsText } from "@/shared/ticket/ticketSessions";
+import { isScanned, longSessionsText } from "@/shared/ticket/ticketSessions";
 import { Badge } from "@/shared/ui/Badge";
 import { Button } from "@/shared/ui/Button";
 import { IconButton } from "@/shared/ui/IconButton";
@@ -34,7 +34,13 @@ export function InvitationTickets({ invitation }: { invitation: OpenedInvitation
   const recalledCount = tickets.length - live.length;
   // 좌석이 없는 구역은 자리 대신 티켓 번호가 온다
   const unit = tickets.every(({ place, number }) => place === number) ? "장" : "석";
-  const faceOf = ({ zoneName, place }: InvitationLine): TicketFace => ({ eventTitle, venueName, sessions, zoneName, place });
+  const faceOf = ({ zoneName, place, enteredSessionIds }: InvitationLine): TicketFace => ({
+    eventTitle,
+    venueName,
+    sessions: sessions.map((session) => ({ ...session, forfeited: false, entered: enteredSessionIds.includes(session.sessionId) })),
+    zoneName,
+    place,
+  });
   const cancelledNotice =
     cancelledSessions.length > 0 && `${cancelledSessions.map(({ date }) => formatLongMonthDay(date)).join(", ")} 회차는 취소됐습니다.`;
 
@@ -77,7 +83,13 @@ export function InvitationTickets({ invitation }: { invitation: OpenedInvitation
       </div>
       <ul aria-label="티켓" className="-mx-xs flex flex-col rounded-lg bg-bg-surface p-xs">
         {tickets.map((ticket) => (
-          <TicketRow key={ticket.number} ticket={ticket} onShow={() => setShownKey(ticket.qrKey ?? undefined)} onShare={setSharing} />
+          <TicketRow
+            key={ticket.number}
+            ticket={ticket}
+            scanned={isScanned(faceOf(ticket).sessions)}
+            onShow={() => setShownKey(ticket.qrKey ?? undefined)}
+            onShare={setSharing}
+          />
         ))}
       </ul>
       {showable.length > 0 && (
@@ -101,9 +113,15 @@ function isShowable(ticket: InvitationLine): ticket is ShowableTicket {
   return !!ticket.qrKey;
 }
 
-type TicketRowProps = { ticket: InvitationLine; onShow: () => void; onShare: (ticket: ShowableTicket) => void };
+type TicketRowProps = {
+  ticket: InvitationLine;
+  /** 입구에서 이미 찍었는지 */
+  scanned: boolean;
+  onShow: () => void;
+  onShare: (ticket: ShowableTicket) => void;
+};
 
-function TicketRow({ ticket, onShow, onShare }: TicketRowProps) {
+function TicketRow({ ticket, scanned, onShow, onShare }: TicketRowProps) {
   const { zoneName, place, number, status, statusLabel } = ticket;
   const cancelled = status === "CANCELLED";
   const name = `${zoneName} ${place}`;
@@ -114,7 +132,7 @@ function TicketRow({ ticket, onShow, onShare }: TicketRowProps) {
         <p className={classNames("text-label-large break-keep", cancelled ? "text-text-tertiary" : "text-text-primary")}>{name}</p>
         <p className={classNames("text-caption", cancelled ? "text-text-tertiary" : "text-text-secondary")}>{cancelled ? statusLabel : number}</p>
       </div>
-      {!cancelled && status !== "VALID" && <Badge tone={status === "ENTERED" ? "success" : "neutral"}>{statusLabel}</Badge>}
+      {status === "PERFORMANCE_ENDED" ? <Badge>{statusLabel}</Badge> : !cancelled && scanned && <Badge tone="success">✓ 입장 완료</Badge>}
       {isShowable(ticket) && (
         <>
           <IconButton variant="secondary" label={`${name} QR 보기`} icon={<QrIcon aria-hidden className="size-icon-lg" />} onClick={onShow} />

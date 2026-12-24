@@ -58,6 +58,26 @@ class EnteredTicketIntegrationTest extends CheckinTestSupport {
         assertThat(sharedDays(qr)).containsExactly(true, false);
     }
 
+    @Test
+    @DisplayName("초대권의 티켓을 찍으면 받는 사람의 링크와 주최자의 목록에서 그 티켓만 입장 완료다")
+    void invitation() throws Exception {
+        List<Long> staffSeats = seats.subList(0, 2);
+        junghoon.send("PUT", eventPath + "/staff-seats/exclusion", Map.of("seatIds", staffSeats, "excluded", true), 200);
+        openSales();
+        String link = junghoon.send("POST", eventPath + "/invitations", Map.of("kind", "GROUP", "sessionIds", List.of(saturday), "delivery",
+                "COPY_LINK", "guests", List.of(Map.of("recipient", "○○기업", "seatIds", staffSeats))), 201)
+                .get("invitations").get(0).get("link").asString();
+        String page = "/api/public/invitations/" + link.substring(link.lastIndexOf('/') + 1);
+        enter(new Browser().send("GET", page, null, 200).get("invitation").get("tickets").get(0).get("qrKey").asString());
+
+        JsonNode opened = new Browser().send("GET", page, null, 200).get("invitation").get("tickets");
+        assertThat(opened).extracting(ticket -> ticket.get("status").asString()).containsExactly("ENTERED", "VALID");
+        assertThat(opened.get(0).get("enteredSessionIds").valueStream().map(JsonNode::asLong)).containsExactly(saturday);
+        assertThat(opened.get(0).get("qrKey").isNull()).isFalse();
+        assertThat(junghoon.send("GET", eventPath + "/invitations", null, 200).get("invitations").get(0).get("tickets"))
+                .extracting(ticket -> ticket.get("status").asString()).containsExactly("ENTERED", "VALID");
+    }
+
     private void enter(String qr) throws Exception {
         CLOCK.moveTo(SATURDAY_DOORS);
         assertThat(scan(tablet(issueAccount(), mainGate), qr, false).get("result").asString()).isEqualTo("ADMITTED");

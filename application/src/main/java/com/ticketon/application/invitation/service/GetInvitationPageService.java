@@ -60,6 +60,6 @@ public class GetInvitationPageService implements GetInvitationPageUseCase {
     private static TicketLine lineOf(Shown shown, Ticket ticket, Instant now) {
         TicketDisplay display = shown.displayOf(ticket, now);
         return new TicketLine(shown.placeOf(ticket), shown.zoneNameOf(ticket), ticket.number().shortValue(), display.status(),
-                display.label(), display.showsQrAndShareButtons() ? Optional.of(ticket.qrKey().value()) : Optional.empty());
+                display.label(), shown.enteredSessionIdsOf(ticket), display.showsQrAndShareButtons() ? Optional.of(ticket.qrKey().value()) : Optional.empty());
     }
 }

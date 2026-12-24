@@ -3,6 +3,7 @@
 import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { classNames } from "@/shared/lib/classNames";
+import { isScanned } from "@/shared/ticket/ticketSessions";
 import { IconButton } from "@/shared/ui/IconButton";
 import type { InvitationLine, ShowableTicket } from "./InvitationTickets";
 import type { TicketFace } from "./ticketApi";
@@ -22,6 +23,10 @@ type InvitationPagerProps = {
 /** 차례로 넘기기 — QR을 화면 가득 보이고 옆으로 밀어 다음 장을 보인다. 이미 찍힌 티켓에는 체크를 붙인다 */
 export function InvitationPager({ tickets, firstQrKey, faceOf, onClose }: InvitationPagerProps) {
   const { listProps, index, moveTo } = useSwiper(Math.max(0, tickets.findIndex(({ qrKey }) => qrKey === firstQrKey)));
+  const pages = tickets.map((ticket) => {
+    const face = faceOf(ticket);
+    return { qrKey: ticket.qrKey, face, scanned: isScanned(face.sessions) };
+  });
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
@@ -51,16 +56,16 @@ export function InvitationPager({ tickets, firstQrKey, faceOf, onClose }: Invita
         </header>
         {tickets.length > 1 && tickets.length <= LARGEST_DOTS && (
           <ol aria-hidden className="flex justify-center gap-xs px-md">
-            {tickets.map(({ qrKey, status }, order) => (
+            {pages.map(({ qrKey, scanned }, order) => (
               <li
                 key={qrKey}
                 className={classNames(
                   "flex size-icon-lg items-center justify-center rounded-full border-2",
-                  status === "ENTERED" ? "bg-bg-success" : order === index ? "bg-bg-surface" : "bg-bg-subtle",
-                  order === index ? "border-border-brand" : status === "ENTERED" ? "border-transparent" : "border-border-default",
+                  scanned ? "bg-bg-success" : order === index ? "bg-bg-surface" : "bg-bg-subtle",
+                  order === index ? "border-border-brand" : scanned ? "border-transparent" : "border-border-default",
                 )}
               >
-                {status === "ENTERED" && <Check className="size-icon-sm text-text-on-success" />}
+                {scanned && <Check className="size-icon-sm text-text-on-success" />}
               </li>
             ))}
           </ol>
@@ -70,9 +75,9 @@ export function InvitationPager({ tickets, firstQrKey, faceOf, onClose }: Invita
           aria-label="티켓"
           className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
         >
-          {tickets.map((ticket, order) => (
-            <li key={ticket.qrKey} aria-hidden={order !== index || undefined} className="w-full shrink-0 snap-center px-xl pt-2xs pb-xs">
-              <TicketFaceCard face={faceOf(ticket)} qrKey={ticket.qrKey} />
+          {pages.map(({ qrKey, face }, order) => (
+            <li key={qrKey} aria-hidden={order !== index || undefined} className="w-full shrink-0 snap-center px-xl pt-2xs pb-xs">
+              <TicketFaceCard face={face} qrKey={qrKey} />
             </li>
           ))}
         </ul>

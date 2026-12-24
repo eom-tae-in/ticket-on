@@ -6059,6 +6059,8 @@ export interface components {
              * @example 회수됨
              */
             statusLabel: string;
+            /** @description 입장한 회차의 id. 묶음권은 날마다 다르다 */
+            enteredSessionIds: number[];
             /** @description QR 열쇠이자 한 장 공유 링크(/t/)의 열쇠. QR을 그리지 않는 티켓이면 없다 */
             qrKey?: string | null;
         };
