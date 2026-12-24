@@ -16,7 +16,7 @@ import { Select } from "@/shared/ui/Select";
 import { StatCard } from "@/shared/ui/StatCard";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
 import { getEntryStatus, type EntryStatus, type SessionEntryStatus } from "./eventConsoleApi";
-import { EventConsoleFrame } from "./EventConsoleFrame";
+import { EventConsoleFrame } from "@/shared/layout/EventConsoleFrame";
 
 const REFRESH_MILLISECONDS = 30_000;
 

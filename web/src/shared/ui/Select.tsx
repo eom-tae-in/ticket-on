@@ -14,9 +14,9 @@ type SelectProps = FieldText &
 /**
  * Figma Select. 브라우저의 고르기 칸을 그대로 써서 모바일에서는 휴대폰의 고르기 창이, 데스크톱에서는 드롭다운이 열린다.
  */
-export function Select({ label, helper, error, options, placeholder, size = "large", disabled, ...rest }: SelectProps) {
+export function Select({ label, labelHidden, helper, error, options, placeholder, size = "large", disabled, ...rest }: SelectProps) {
   return (
-    <FieldFrame label={label} helper={helper} error={error} disabled={disabled}>
+    <FieldFrame label={label} labelHidden={labelHidden} helper={helper} error={error} disabled={disabled}>
       {(control) => (
         <span className="relative">
           <select
