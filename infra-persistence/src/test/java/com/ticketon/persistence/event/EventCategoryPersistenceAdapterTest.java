@@ -4,6 +4,7 @@ import static com.ticketon.persistence.jooq.Tables.EVENT_CATEGORY;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.event.EventCategory;
 import com.ticketon.domain.event.EventCategoryCatalog;
 import com.ticketon.domain.event.EventType;
@@ -89,6 +90,21 @@ class EventCategoryPersistenceAdapterTest {
                     .isEqualTo(EventCategory.of(EventType.EXHIBITION, "음악"));
             assertThat(withPromoted.categoriesOf(EventType.FESTIVAL)).first()
                     .isEqualTo(EventCategory.of(EventType.FESTIVAL, "음악"));
+        } finally {
+            dsl.deleteFrom(EVENT_CATEGORY).where(EVENT_CATEGORY.ID.eq(promoted)).execute();
+        }
+    }
+
+    @Test
+    @DisplayName("승격한 카테고리는 그 유형의 목록 끝에 붙고, 이미 있는 이름이면 충돌이다")
+    void addsToTheEndOfType() {
+        EventCategoryPersistenceAdapter adapter = new EventCategoryPersistenceAdapter(dsl);
+
+        long promoted = adapter.add(EventCategory.of(EventType.PERFORMANCE, "낭독극"));
+
+        try {
+            assertThat(adapter.loadCatalog().categoriesOf(EventType.PERFORMANCE)).last().isEqualTo(EventCategory.of(EventType.PERFORMANCE, "낭독극"));
+            assertThatExceptionOfType(ConflictException.class).isThrownBy(() -> adapter.add(EventCategory.of(EventType.PERFORMANCE, "낭독극")));
         } finally {
             dsl.deleteFrom(EVENT_CATEGORY).where(EVENT_CATEGORY.ID.eq(promoted)).execute();
         }

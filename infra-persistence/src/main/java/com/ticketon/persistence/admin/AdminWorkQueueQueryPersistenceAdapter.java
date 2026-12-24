@@ -14,6 +14,7 @@ import static com.ticketon.persistence.jooq.Tables.ORGANIZER;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_APPLICATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CANCELLATION;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_CHANGE_REQUEST;
+import static com.ticketon.persistence.jooq.Tables.ORGANIZER_INFORMATION_REQUEST;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_NAME_CHANGE;
 import static com.ticketon.persistence.jooq.Tables.ORGANIZER_RECEIVABLE;
 import static com.ticketon.persistence.jooq.Tables.OWNERSHIP_CHANGE;
@@ -46,6 +47,7 @@ import com.ticketon.domain.eventchange.CompensationDecision;
 import com.ticketon.domain.eventchange.EventChangeRequestKind;
 import com.ticketon.domain.eventchange.EventChangeRequestStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationKind;
+import com.ticketon.domain.organizer.InformationRequestStatus;
 import com.ticketon.domain.organizer.OrganizerApplicationStatus;
 import com.ticketon.domain.organizer.OrganizerChangeRequestKind;
 import com.ticketon.domain.organizer.OrganizerChangeRequestStatus;
@@ -82,7 +84,7 @@ import org.springframework.stereotype.Component;
  *       (또는 "주최자명 · 사업자 정보 변경")이고 새 값(계좌번호 · 사업자등록번호 등)은 읽지 않는다. 접수 일시는 요청 일시다.</li>
  *   <li>QR 재발행 — QR 재발행 신청 표(qr_reissue_request — V46)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0091"이고 취소되지 않은 티켓의
  *       관람일을 함께 읽는다. 접수 일시는 신청 일시다.</li>
- *   <li>예매 대신 취소 문의 — 문의 표(cancellation_inquiry — V58)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0134"이고 취소되지 않은 티켓의 관람일을
+ *   <li>예매 대신 취소 문의 — 문의 표(cancellation_inquiry — V60)의 기다리는 줄. 제목은 "행사 이름 · 예매 ...0134"이고 취소되지 않은 티켓의 관람일을
  *       함께 읽는다. 접수 일시는 문의 메일이 도착한 일시다.</li>
  *   <li>불가항력 확인 — 주최자 취소 이력 표(organizer_cancellation — V48)의 배상을 정하지 않은 줄. 제목은 "행사 이름 · 회차 취소"이고 접수 일시는 취소한
  *       일시다. 정산 기한을 세도록 행사가 끝나는 날(취소하지 않은 마지막 날, 모두 취소됐으면 취소한 날)을 함께 읽는다.</li>
@@ -112,7 +114,7 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
     @Override
     public List<PendingAdminWork> pendingWork() {
         return Stream.of(pendingOrganizerApplications(), unconfirmedOwnershipChanges(), pendingOwnershipClaims(),
-                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(), waitingCancellationInquiries(),
+                        unconfirmedOrganizerNameChanges(), pendingOrganizerChangeRequests(), pendingQrReissues(), waitingCancellationInquiries(), waitingInformationRequests(),
                         pendingForceMajeureReviews(), pendingEventChangeRequests(), pendingEventReports(), openEventCorrections(),
                         openReceivables())
                 .flatMap(List::stream)
@@ -182,6 +184,15 @@ public class AdminWorkQueueQueryPersistenceAdapter implements AdminWorkQueueQuer
                 .where(QR_REISSUE_REQUEST.STATUS.eq(QrReissueStatus.REQUESTED.name()))
                 .fetch(row -> new PendingAdminWork(AdminWorkKind.QR_REISSUE, row.value1(),
                         row.value2() + " · 예매 " + new BookingNumber(row.value3()).shown(), row.value4().toInstant(), row.value5()));
+    }
+
+    private List<PendingAdminWork> waitingInformationRequests() {
+        return dsl.select(ORGANIZER_INFORMATION_REQUEST.ID, ORGANIZER.NAME, ORGANIZER_INFORMATION_REQUEST.REGISTERED_AT)
+                .from(ORGANIZER_INFORMATION_REQUEST)
+                .join(ORGANIZER).on(ORGANIZER.ID.eq(ORGANIZER_INFORMATION_REQUEST.ORGANIZER_ID))
+                .where(ORGANIZER_INFORMATION_REQUEST.STATUS.eq(InformationRequestStatus.WAITING.name()))
+                .fetch(row -> new PendingAdminWork(AdminWorkKind.ORGANIZER_INFORMATION_REQUEST, row.value1(), row.value2(),
+                        row.value3().toInstant(), List.of()));
     }
 
     private List<PendingAdminWork> waitingCancellationInquiries() {

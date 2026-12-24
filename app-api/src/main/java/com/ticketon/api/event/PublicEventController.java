@@ -47,7 +47,7 @@ public class PublicEventController {
             @Parameter(description = "미리보기 링크의 열쇠") @RequestParam(required = false) String preview, HttpServletRequest request) {
         EventPublicAddress address = addressOf(publicAddress);
         return PublicEventResponse.from(getPublicEventUseCase.get(new GetPublicEventQuery(address, EventViewingPasses.find(request, address),
-                previewTokenOf(preview))));
+                previewTokenOf(preview), false)));
     }
 
     @Operation(summary = "암호 보호 행사 열기", description = "암호가 맞으면 이 브라우저의 세션에서 그 행사가 열린다. 로그인해도 이어지고, 주최자가 암호를 바꾸면 다시 "

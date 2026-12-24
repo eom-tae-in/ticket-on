@@ -3,13 +3,16 @@ package com.ticketon.persistence.event;
 import static com.ticketon.persistence.jooq.Tables.EVENT_CATEGORY;
 
 import com.ticketon.application.event.port.out.EventCategoryRepository;
+import com.ticketon.domain.error.ConflictException;
 import com.ticketon.domain.event.EventCategory;
 import com.ticketon.domain.event.EventCategoryCatalog;
 import com.ticketon.domain.event.EventCategoryName;
+import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventType;
 import java.util.Comparator;
 import java.util.List;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /**
@@ -39,5 +42,18 @@ public class EventCategoryPersistenceAdapter implements EventCategoryRepository 
                 .sorted(BY_TYPE)
                 .toList();
         return new EventCategoryCatalog(categories);
+    }
+
+    @Override
+    public long add(EventCategory category) {
+        return dsl.insertInto(EVENT_CATEGORY, EVENT_CATEGORY.EVENT_TYPE, EVENT_CATEGORY.NAME, EVENT_CATEGORY.DISPLAY_ORDER)
+                .select(dsl.select(DSL.val(category.type().name()), DSL.val(category.name().value()),
+                                DSL.coalesce(DSL.max(EVENT_CATEGORY.DISPLAY_ORDER), -1).plus(1))
+                        .from(EVENT_CATEGORY)
+                        .where(EVENT_CATEGORY.EVENT_TYPE.eq(category.type().name())))
+                .onConflictDoNothing()
+                .returningResult(EVENT_CATEGORY.ID)
+                .fetchOptional(row -> row.value1())
+                .orElseThrow(() -> new ConflictException(EventErrorCode.EVENT_CATEGORY_ALREADY_EXISTS, category.toString()));
     }
 }
