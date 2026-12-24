@@ -19,4 +19,12 @@ public enum InvitationDeliveryCode {
             case EMAIL -> InvitationDelivery.EMAIL;
         };
     }
+
+    static InvitationDeliveryCode from(InvitationDelivery delivery) {
+        return switch (delivery) {
+            case COPY_LINK -> COPY_LINK;
+            case SMS -> SMS;
+            case EMAIL -> EMAIL;
+        };
+    }
 }

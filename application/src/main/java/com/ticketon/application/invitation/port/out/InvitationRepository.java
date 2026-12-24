@@ -1,6 +1,7 @@
 package com.ticketon.application.invitation.port.out;
 
 import com.ticketon.domain.invitation.Invitation;
+import com.ticketon.domain.invitation.InvitationLinkKey;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,4 +18,16 @@ public interface InvitationRepository {
     void update(Invitation invitation);
 
     Optional<Invitation> findById(long invitationId);
+
+    /** 넘긴 id의 초대권. 없는 id는 빠진다. */
+    List<Invitation> findByIds(List<Long> invitationIds);
+
+    Optional<Invitation> findByLinkKey(InvitationLinkKey linkKey);
+
+    /**
+     * 한 행사의 초대권 — 최근에 발권한 것부터. 모두 회수한 초대권도 들어 있다.
+     *
+     * @param recipientKeyword 받는 사람 / 용도에 들어 있는 글. 대소문자를 가리지 않는다. 비어 있으면 전부
+     */
+    List<Invitation> findByEventId(long eventId, String recipientKeyword);
 }

@@ -50,7 +50,7 @@ public record SharedTicketResponse(
             @Schema(description = "안내. 행사가 끝났으면 없다", example = "예매하신 분께 확인해 주세요.", nullable = true)
             String guidance) {
 
-        static InvalidResponse from(ShareLinkInvalidReason reason) {
+        public static InvalidResponse from(ShareLinkInvalidReason reason) {
             return new InvalidResponse(ShareLinkInvalidReasonCode.from(reason), reason.title(), reason.guidance().orElse(null));
         }
     }

@@ -168,6 +168,12 @@ public class TicketPersistenceAdapter implements TicketRepository {
     }
 
     @Override
+    public long eventIdOf(long ticketId) {
+        return dsl.select(TICKET.EVENT_ID).from(TICKET).where(TICKET.ID.eq(ticketId)).fetchOptional(TICKET.EVENT_ID)
+                .orElseThrow(() -> new IllegalArgumentException("표에 없는 티켓입니다: " + ticketId));
+    }
+
+    @Override
     public List<Ticket> findByParent(TicketParentKind parentKind, long parentId) {
         return toTickets(rowsWhere(isChildOf(parentKind, parentId)).fetch());
     }

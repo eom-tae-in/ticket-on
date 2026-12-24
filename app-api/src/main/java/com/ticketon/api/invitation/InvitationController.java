@@ -1,8 +1,12 @@
 package com.ticketon.api.invitation;
 
 import com.ticketon.api.security.CurrentStaff;
+import com.ticketon.application.invitation.port.in.ConfirmDirectNoticeCommand;
+import com.ticketon.application.invitation.port.in.ConfirmDirectNoticeUseCase;
 import com.ticketon.application.invitation.port.in.GetInvitablePlacesQuery;
 import com.ticketon.application.invitation.port.in.GetInvitablePlacesUseCase;
+import com.ticketon.application.invitation.port.in.GetInvitationsQuery;
+import com.ticketon.application.invitation.port.in.GetInvitationsUseCase;
 import com.ticketon.application.invitation.port.in.IssueInvitationsCommand;
 import com.ticketon.application.invitation.port.in.IssueInvitationsUseCase;
 import com.ticketon.application.invitation.port.in.RecallInvitationUseCase;
@@ -11,6 +15,7 @@ import com.ticketon.application.invitation.port.in.RecommendInvitationSeatsUseCa
 import com.ticketon.application.invitation.port.in.ResendInvitationUseCase;
 import com.ticketon.application.organizer.port.in.ActingStaff;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -48,15 +53,38 @@ public class InvitationController {
     private final ResendInvitationUseCase resendInvitationUseCase;
     private final GetInvitablePlacesUseCase getInvitablePlacesUseCase;
     private final RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase;
+    private final GetInvitationsUseCase getInvitationsUseCase;
+    private final ConfirmDirectNoticeUseCase confirmDirectNoticeUseCase;
 
     public InvitationController(IssueInvitationsUseCase issueInvitationsUseCase, RecallInvitationUseCase recallInvitationUseCase,
             ResendInvitationUseCase resendInvitationUseCase, GetInvitablePlacesUseCase getInvitablePlacesUseCase,
-            RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase) {
+            RecommendInvitationSeatsUseCase recommendInvitationSeatsUseCase, GetInvitationsUseCase getInvitationsUseCase,
+            ConfirmDirectNoticeUseCase confirmDirectNoticeUseCase) {
         this.issueInvitationsUseCase = issueInvitationsUseCase;
         this.recallInvitationUseCase = recallInvitationUseCase;
         this.resendInvitationUseCase = resendInvitationUseCase;
         this.getInvitablePlacesUseCase = getInvitablePlacesUseCase;
         this.recommendInvitationSeatsUseCase = recommendInvitationSeatsUseCase;
+        this.getInvitationsUseCase = getInvitationsUseCase;
+        this.confirmDirectNoticeUseCase = confirmDirectNoticeUseCase;
+    }
+
+    @Operation(summary = "초대권 목록", description = "최근에 발권한 것부터. 회수한 초대권도 남는다. 직접 알려야 할 초대권(링크만 복사해 보냈는데 회차가 "
+            + "취소되거나 바뀐 것)을 함께 준다. " + REJECTIONS)
+    @GetMapping
+    public InvitationListResponse list(@CurrentStaff ActingStaff actingStaff,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @Parameter(description = "받는 사람 / 용도에서 찾을 글. 비우면 전부") @RequestParam(defaultValue = "") String keyword) {
+        return InvitationListResponse.from(getInvitationsUseCase.get(new GetInvitationsQuery(actingStaff, eventId, keyword)));
+    }
+
+    @Operation(summary = "직접 알렸다고 하기", description = "직접 알려야 할 초대권을 목록에서 뺀다. 이미 뺐으면 그대로다. 없거나 다른 행사의 기록이면 404 "
+            + "DIRECT_NOTICE_NOT_FOUND. " + REJECTIONS + " 운영진 조작 기록에 남는다.")
+    @PostMapping("/direct-notices/{noticeId}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void confirmDirectNotice(@CurrentStaff ActingStaff actingStaff, @PathVariable @Positive(message = INVALID_ID_MESSAGE) long eventId,
+            @PathVariable @Positive(message = INVALID_ID_MESSAGE) long noticeId) {
+        confirmDirectNoticeUseCase.confirm(new ConfirmDirectNoticeCommand(actingStaff, eventId, noticeId));
     }
 
     @Operation(summary = "초대에 쓸 수 있는 자리", description = "고른 회차에 지금 초대할 수 있는 좌석과 수량형 구역의 사람 수. 그 회차의 예매가 마감되기 "

@@ -2,11 +2,16 @@ package com.ticketon.api.booking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.ticketon.application.invitation.port.in.NotifyInvitationGuestsCommand;
+import com.ticketon.application.invitation.port.in.NotifyInvitationGuestsUseCase;
+import com.ticketon.domain.notification.NotificationContent;
+import com.ticketon.domain.notification.NotificationKind;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.postgresql.PostgreSQLContainer;
@@ -19,6 +24,9 @@ class InvitationIntegrationTest extends SeatHoldTestSupport {
     @Container
     @ServiceConnection
     private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
+
+    @Autowired
+    private NotifyInvitationGuestsUseCase notifyInvitationGuestsUseCase;
 
     /** 발송 기록은 연락처로 찾으므로 테스트마다 다른 주소를 쓴다. */
     private static final String PRESS = "press-invitation@example.com";
@@ -244,6 +252,111 @@ class InvitationIntegrationTest extends SeatHoldTestSupport {
         assertThat(ids(junghoon.send("GET", eventPath + "/invitations/places?sessionIds=" + saturday + "," + sunday, null, 200)
                 .get("seatIds"))).isEmpty();
         junghoon.send("GET", eventPath + "/invitations/places?sessionIds=", null, 400);
+    }
+
+    private JsonNode openLink(JsonNode issued) throws Exception {
+        String link = issued.get("invitations").get(0).get("link").asString();
+        return new Browser().send("GET", "/api/public/invitations/" + link.substring(link.lastIndexOf('/') + 1), null, 200);
+    }
+
+    @Test
+    @DisplayName("단체 링크 — 로그인 없이 줄마다 자리와 QR이 보인다. 일부 회수하면 회색 '회수됨'으로 남고, 전부 회수하면 회수된 초대권이다")
+    void groupPage() throws Exception {
+        makeStaffSeats(seats.subList(0, 2));
+        openSales();
+        JsonNode issued = issueSeats(seats.subList(0, 2), 201);
+        String recall = eventPath + "/invitations/" + idOf(issued) + "/recall";
+
+        JsonNode page = openLink(issued).get("invitation");
+        assertThat(page.get("recipient").asString()).isEqualTo("○○기업");
+        assertThat(page.get("sessions").get(0).get("startTime").asString()).isEqualTo("19:00");
+        assertThat(page.get("tickets").valueStream().map(ticket -> ticket.get("place").asString())).containsExactly("1열 1번", "1열 2번");
+        String qrKey = page.get("tickets").get(0).get("qrKey").asString();
+        assertThat(new Browser().send("GET", "/api/public/shared-tickets/" + qrKey, null, 200).get("face").get("place").asString())
+                .isEqualTo("1열 1번");
+
+        junghoon.send("POST", recall, Map.of("ticketIds", ticketsOf(idOf(issued)).subList(0, 1)), 204);
+        JsonNode recalled = openLink(issued).get("invitation").get("tickets").get(0);
+        assertThat(recalled.get("statusLabel").asString()).isEqualTo("회수됨");
+        assertThat(recalled.get("qrKey").isNull()).isTrue();
+        assertThat(new Browser().send("GET", "/api/public/shared-tickets/" + qrKey, null, 200).get("invalid").get("title").asString())
+                .isEqualTo("회수된 초대권입니다");
+
+        junghoon.send("POST", recall, Map.of(), 204);
+        JsonNode invalid = openLink(issued).get("invalid");
+        assertThat(invalid.get("title").asString()).isEqualTo("회수된 초대권입니다");
+        assertThat(invalid.get("guidance").asString()).isEqualTo("초대해 주신 분께 확인해 주세요.");
+        new Browser().send("GET", "/api/public/invitations/" + "x".repeat(32), null, 404);
+    }
+
+    @Test
+    @DisplayName("개별 링크는 그 한 장만 보인다. 그 회차가 끝나면 종료된 행사다")
+    void individualPage() throws Exception {
+        makeStaffSeats(seats.subList(0, 2));
+        openSales();
+        JsonNode issued = issue(Map.of("kind", "INDIVIDUAL", "guests", List.of(Map.of("recipient", "김평론", "seatIds", List.of(seats.get(0))),
+                Map.of("recipient", "이기자", "seatIds", List.of(seats.get(1))))), 201);
+
+        JsonNode page = openLink(issued).get("invitation");
+        assertThat(page.get("tickets").valueStream().map(ticket -> ticket.get("place").asString())).containsExactly("1열 1번");
+
+        jdbcTemplate.update("UPDATE event_date SET calendar_date = '2025-05-08' WHERE id = (SELECT date_id FROM event_session WHERE id = ?)",
+                saturday);
+        assertThat(openLink(issued).get("invalid").get("reason").asString()).isEqualTo("EVENT_ENDED");
+    }
+
+    @Test
+    @DisplayName("목록 — 최근 것부터 받는 사람으로 찾고, 회수한 뒤 지운 회차 · 블록의 줄도 원래 자리로 남는다")
+    void list() throws Exception {
+        makeStaffSeats(seats.subList(0, 3));
+        openSales();
+        long company = idOf(issueSeats(seats.subList(0, 2), 201));
+        long console = idOf(issue(Map.of("guests", List.of(Map.of("recipient", "음향 콘솔", "phoneNumber", "010-1234-5678", "seatIds",
+                seats.subList(2, 3)))), 201));
+        long block = jdbcTemplate.queryForObject("SELECT id FROM event_block WHERE event_id = ?", Long.class, eventId);
+
+        JsonNode all = junghoon.send("GET", eventPath + "/invitations", null, 200).get("invitations");
+        assertThat(all.valueStream().map(one -> one.get("recipient").asString())).containsExactly("음향 콘솔", "○○기업");
+        assertThat(all.get(0).get("phoneNumber").asString()).isEqualTo("01012345678");
+        assertThat(all.get(1).get("tickets").get(1).get("label").asString()).isEqualTo("R석 1열 2번");
+        JsonNode found = junghoon.send("GET", eventPath + "/invitations?keyword=%EC%BD%98%EC%86%94", null, 200).get("invitations");
+        assertThat(found.valueStream().map(one -> one.get("recipient").asString())).containsExactly("음향 콘솔");
+
+        junghoon.send("POST", eventPath + "/invitations/" + company + "/recall", Map.of(), 204);
+        junghoon.send("POST", eventPath + "/invitations/" + console + "/recall", Map.of(), 204);
+        junghoon.send("DELETE", eventPath + "/schedule/sessions/" + saturday, null, 204);
+        junghoon.send("DELETE", eventPath + "/blocks/" + block, null, 204);
+        JsonNode recalled = junghoon.send("GET", eventPath + "/invitations", null, 200).get("invitations").get(1);
+        assertThat(recalled.get("sessions").get(0).get("date").asString()).isEqualTo("2027-05-08");
+        assertThat(recalled.get("tickets").get(0).get("label").asString()).isEqualTo("R석 1열 1번");
+        assertThat(recalled.get("tickets").get(0).get("statusLabel").asString()).isEqualTo("회수됨");
+        assertThat(recalled.get("tickets").get(0).get("cancelledAt").isNull()).isFalse();
+    }
+
+    @Test
+    @DisplayName("회차가 취소되면 — 이메일로 보낸 초대권에는 이메일이 나가고, 링크만 복사한 초대권은 직접 알려야 할 초대권으로 남는다. 알렸다고 하면 빠진다")
+    void directNotices() throws Exception {
+        makeStaffSeats(seats.subList(0, 2));
+        openSales();
+        long copied = idOf(issueSeats(seats.subList(0, 1), 201));
+        long mailed = idOf(issue(Map.of("delivery", "EMAIL", "guests", List.of(Map.of("recipient", "협찬사", "email", "sponsor@example.com",
+                "seatIds", seats.subList(1, 2)))), 201));
+
+        notifyInvitationGuestsUseCase.notifyGuests(new NotifyInvitationGuestsCommand(List.of(copied, mailed), NotificationKind.SESSION_CANCELLED,
+                new NotificationContent("회차가 취소되었습니다", "5월 8일 19:00 회차가 취소되었습니다."), "5월 8일(토) 19:00 회차 취소"));
+
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM notification_send_record WHERE kind = 'SESSION_CANCELLED' "
+                + "AND recipient_address = 'sponsor@example.com' AND channel = 'EMAIL'", Integer.class)).isEqualTo(1);
+        JsonNode notices = junghoon.send("GET", eventPath + "/invitations", null, 200).get("directNotices");
+        assertThat(notices.valueStream().map(notice -> notice.get("recipient").asString() + " " + notice.get("summary").asString()))
+                .containsExactly("○○기업 5월 8일(토) 19:00 회차 취소");
+
+        String confirm = eventPath + "/invitations/direct-notices/" + notices.get(0).get("noticeId").asLong() + "/confirm";
+        junghoon.send("POST", confirm, null, 204);
+        junghoon.send("POST", confirm, null, 204);
+        assertThat(junghoon.send("GET", eventPath + "/invitations", null, 200).get("directNotices").size()).isZero();
+        assertThat(operations().getLast()).isEqualTo("초대권 직접 알림 · ○○기업");
+        junghoon.send("POST", eventPath + "/invitations/direct-notices/999999/confirm", null, 404);
     }
 
     private static List<Long> ids(JsonNode array) {

@@ -17,6 +17,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import org.jooq.DSLContext;
+import org.jooq.impl.DSL;
 import org.springframework.stereotype.Component;
 
 /** 초대권 저장소(invitation — V38) 어댑터. */
@@ -66,6 +67,25 @@ public class InvitationPersistenceAdapter implements InvitationRepository {
     @Override
     public Optional<Invitation> findById(long invitationId) {
         return dsl.selectFrom(INVITATION).where(INVITATION.ID.eq(invitationId)).fetchOptional(InvitationPersistenceAdapter::toInvitation);
+    }
+
+    @Override
+    public List<Invitation> findByIds(List<Long> invitationIds) {
+        return dsl.selectFrom(INVITATION).where(INVITATION.ID.in(invitationIds)).orderBy(INVITATION.ID).fetch(InvitationPersistenceAdapter::toInvitation);
+    }
+
+    @Override
+    public Optional<Invitation> findByLinkKey(InvitationLinkKey linkKey) {
+        return dsl.selectFrom(INVITATION).where(INVITATION.LINK_KEY.eq(linkKey.value())).fetchOptional(InvitationPersistenceAdapter::toInvitation);
+    }
+
+    @Override
+    public List<Invitation> findByEventId(long eventId, String recipientKeyword) {
+        return dsl.selectFrom(INVITATION)
+                .where(INVITATION.EVENT_ID.eq(eventId))
+                .and(recipientKeyword.isEmpty() ? DSL.noCondition() : INVITATION.RECIPIENT.containsIgnoreCase(recipientKeyword))
+                .orderBy(INVITATION.ID.desc())
+                .fetch(InvitationPersistenceAdapter::toInvitation);
     }
 
     private static Invitation toInvitation(InvitationRecord row) {

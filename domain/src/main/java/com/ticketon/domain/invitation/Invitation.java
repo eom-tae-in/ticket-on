@@ -1,14 +1,18 @@
 package com.ticketon.domain.invitation;
 
 import com.ticketon.domain.error.RuleViolationException;
+import com.ticketon.domain.event.EventStatus;
+import com.ticketon.domain.event.SessionTimes;
 import com.ticketon.domain.notification.ContactPoint;
 import com.ticketon.domain.ticket.QrKey;
+import com.ticketon.domain.ticket.ShareLinkInvalidReason;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketParentNumber;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -112,6 +116,31 @@ public final class Invitation {
         requireReachable(newDelivery, reached);
         delivery = newDelivery;
         contact = reached.orElse(null);
+    }
+
+    /**
+     * 링크 페이지를 열 수 없는 까닭 — 열 수 있으면 비어 있다.
+     * <ul>
+     *   <li>티켓을 모두 회수했으면 <b>회수된 초대권</b>이다. 일부만 회수했으면 페이지에 회색 "회수됨"으로 남는다(docs/09 "발권 후").</li>
+     *   <li>남은 티켓이 있는데 행사나 그 회차가 모두 끝났으면 <b>종료된 행사</b>다 — 티켓 한 장의 공유 링크와 같다(docs/07 "공유 링크의 수명").</li>
+     *   <li>회차 취소 등으로 모두 취소됐으면 페이지는 열린다. 왜 취소됐는지 줄마다 보인다(docs/09 "회차가 취소되거나 바뀌면").</li>
+     * </ul>
+     *
+     * @param tickets      이 초대권의 티켓 전부 — 회수 · 취소된 것도
+     * @param sessionTimes 가리키는 회차마다 그 회차의 시각
+     */
+    public Optional<ShareLinkInvalidReason> linkInvalidReason(List<Ticket> tickets, EventStatus eventStatus, Map<Long, SessionTimes> sessionTimes,
+            Instant now) {
+        if (tickets.stream().allMatch(Invitation::isRecalled)) {
+            return Optional.of(ShareLinkInvalidReason.RECALLED);
+        }
+        List<Ticket> liveTickets = tickets.stream().filter(ticket -> !ticket.isCancelled()).toList();
+        boolean ended = eventStatus.isFinished() || liveTickets.stream().allMatch(ticket -> ticket.hasAllSessionsEnded(sessionTimes, now));
+        return liveTickets.isEmpty() || !ended ? Optional.empty() : Optional.of(ShareLinkInvalidReason.EVENT_ENDED);
+    }
+
+    private static boolean isRecalled(Ticket ticket) {
+        return ticket.cancellation().filter(cancellation -> cancellation.reason() == TicketCancellationReason.INVITATION_RECALLED).isPresent();
     }
 
     /** 고른 수단으로만 닿는 연락처 — 이메일과 전화번호를 다 적었어도 고른 쪽으로만 보낸다. 링크 복사면 비어 있다. */

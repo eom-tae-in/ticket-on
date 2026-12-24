@@ -415,14 +415,13 @@ public final class Ticket {
      * @param sessionTimes   가리키는 회차마다 그 회차의 시각 — 회차 id로 찾는다. 다른 회차가 더 있어도 된다
      * @param hasEntryRecord 이 티켓에 입장 기록이 하나라도 있는지 — 입장 기록은 검표(checkin)가 갖고, 티켓에 "입장했음"을 남기지 않는다(docs/99 B
      *                       "티켓의 '입장했음' 요약")
-     * @throws IllegalArgumentException 가리키는 회차의 시각이 빠졌으면
+     * @throws IllegalArgumentException 취소되지 않았는데 가리키는 회차의 시각이 빠졌으면. 취소된 티켓은 회차가 지워졌을 수 있어 시각을 보지 않는다
      */
     public TicketDisplay display(Map<Long, SessionTimes> sessionTimes, boolean hasEntryRecord, Instant now) {
-        boolean allSessionsEnded = hasAllSessionsEnded(sessionTimes, now);
         if (cancellation != null) {
             return TicketDisplay.cancelled(cancellation.reason());
         }
-        if (allSessionsEnded) {
+        if (hasAllSessionsEnded(sessionTimes, now)) {
             return TicketDisplay.of(TicketDisplayStatus.PERFORMANCE_ENDED);
         }
         return TicketDisplay.of(hasEntryRecord ? TicketDisplayStatus.ENTERED : TicketDisplayStatus.VALID);

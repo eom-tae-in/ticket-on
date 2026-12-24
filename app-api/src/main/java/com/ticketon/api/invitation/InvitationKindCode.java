@@ -17,4 +17,11 @@ public enum InvitationKindCode {
             case GROUP -> InvitationKind.GROUP;
         };
     }
+
+    static InvitationKindCode from(InvitationKind kind) {
+        return switch (kind) {
+            case INDIVIDUAL -> INDIVIDUAL;
+            case GROUP -> GROUP;
+        };
+    }
 }
