@@ -240,7 +240,7 @@ class AdminApiDocsTest {
                 .andExpect(jsonPath("$.components.schemas.AdminWorkItem.properties.kind.enum",
                         containsInAnyOrder("ORGANIZER_APPLICATION", "OWNERSHIP_CHANGE", "OWNERSHIP_CLAIM", "QR_REISSUE", "FORCE_MAJEURE_REVIEW", "EVENT_CHANGE_REQUEST",
                                 "ORGANIZER_NAME_CHANGE", "ORGANIZER_CHANGE_REQUEST", "EVENT_REPORT", "EVENT_CORRECTION",
-                                "RECEIVABLE_PAYMENT", "ORGANIZER_REOPENING", "CANCELLATION_INQUIRY")));
+                                "RECEIVABLE_PAYMENT", "ORGANIZER_REOPENING", "CANCELLATION_INQUIRY", "ORGANIZER_INFORMATION_REQUEST")));
     }
 
     @Test
