@@ -123,10 +123,34 @@ class SeatHoldExpiryJobIntegrationTest {
     }
 
     @Test
-    @DisplayName("결제창을 연 선점은 시간이 지나도 정리하지 않는다")
-    void leavesPaymentAlone() {
+    @DisplayName("결제창을 열고 돌아오지 않으면 결제 대기 예매 건을 실패로 끝내고 자리와 쿠폰 사용 수를 돌려놓는다")
+    void releasesAbandonedPayment() {
         long hold = hold("PAYMENT");
         long seat = heldSeat(hold, 1, false);
+        long booking = booking(hold, seat, "AWAITING_PAYMENT");
+        long coupon = insert("INSERT INTO coupon (event_id, code, discount_kind, discount_value, usage_limit, one_per_person, valid_from, valid_until, "
+                + "used_count) VALUES (?, 'SPRING20', 'RATE', 20, 10, true, '2027-02-01Z', '2027-03-10Z', 1) RETURNING id", play);
+        jdbcTemplate.update("INSERT INTO coupon_use (coupon_id, booking_id, audience_account_id, used_at) "
+                + "SELECT ?, id, audience_account_id, now() FROM booking WHERE id = ?", coupon, booking);
+
+        runAt(STARTED_AT.plusMinutes(10).minusSeconds(1));
+        assertThat(holdStatus(hold)).isEqualTo("ACTIVE");
+
+        runAt(STARTED_AT.plusMinutes(10));
+
+        assertThat(holdStatus(hold)).isEqualTo("EXPIRED");
+        assertThat(seatStatus(seat)).isEqualTo("AVAILABLE");
+        assertThat(jdbcTemplate.queryForMap("SELECT status, failure_code FROM booking WHERE id = ?", booking))
+                .containsEntry("status", "FAILED").containsEntry("failure_code", "PAYMENT_ABANDONED");
+        assertThat(count("SELECT used_count FROM coupon WHERE id = ?", coupon)).isZero();
+    }
+
+    @Test
+    @DisplayName("승인 결과를 모르는 예매 건이 있으면 시간이 지나도 자리를 풀지 않는다")
+    void leavesUnconfirmedPaymentAlone() {
+        long hold = hold("PAYMENT");
+        long seat = heldSeat(hold, 1, false);
+        booking(hold, seat, "NEEDS_CONFIRMATION");
 
         runAt(STARTED_AT.plusHours(1));
 
@@ -177,6 +201,17 @@ class SeatHoldExpiryJobIntegrationTest {
                 + "VALUES (?, ?, 'ACTIVE', ?, ?, ?) RETURNING id", play, audience, stage, expiresAt, stage.equals("PAYMENT") ? 60_000L : null);
         jdbcTemplate.update("INSERT INTO seat_hold_session (hold_id, session_id, event_id) VALUES (?, ?, ?)", hold, evening, play);
         return hold;
+    }
+
+    /** 그 선점의 좌석 하나로 만든 예매 건. */
+    private long booking(long hold, long seat, String status) {
+        long booking = insert("INSERT INTO booking (booking_number, event_id, audience_account_id, seat_hold_id, age_group, requested_at, status) "
+                + "SELECT '482915060091', event_id, audience_account_id, id, 'TWENTIES', now(), ? FROM seat_hold WHERE id = ? RETURNING id", status, hold);
+        jdbcTemplate.update("INSERT INTO booking_ticket (booking_id, sequence, event_id, zone_id, seat_id, base_price, discount_kind, "
+                + "discount_amount) VALUES (?, 1, ?, ?, ?, 50000, 'NONE', 0)", booking, play, reserved, seat);
+        jdbcTemplate.update("INSERT INTO booking_ticket_session (booking_id, sequence, position, event_id, session_id, price) "
+                + "VALUES (?, 1, 1, ?, ?, 50000)", booking, play, evening);
+        return booking;
     }
 
     private long heldSeat(long hold, int seatNumber, boolean withEarlyBird) {
