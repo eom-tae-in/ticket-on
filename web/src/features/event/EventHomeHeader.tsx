@@ -1,6 +1,7 @@
-import { Search } from "lucide-react";
+import { Search, Ticket } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
+import { MY_TICKETS_HREF } from "@/shared/navigation/bookingPages";
 import { TopAppBar } from "@/shared/ui/TopAppBar";
 import type { EventListFilter } from "./eventListFilter";
 
@@ -12,13 +13,22 @@ export function EventHomeHeader({ keyword, sort }: Pick<EventListFilter, "keywor
         <h1 className="text-heading-large text-text-primary">
           ticket-<span className="text-text-brand">on</span>
         </h1>
-        <Link
-          href="/?keyword="
-          aria-label="검색"
-          className="flex size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral"
-        >
-          <Search aria-hidden className="size-icon-lg" />
-        </Link>
+        <div className="flex">
+          <Link
+            href="/?keyword="
+            aria-label="검색"
+            className="flex size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral"
+          >
+            <Search aria-hidden className="size-icon-lg" />
+          </Link>
+          <Link
+            href={MY_TICKETS_HREF}
+            aria-label="내 티켓"
+            className="flex size-control-md items-center justify-center rounded-md text-icon-primary hover:bg-bg-neutral"
+          >
+            <Ticket aria-hidden className="size-icon-lg" />
+          </Link>
+        </div>
       </header>
     );
   }
