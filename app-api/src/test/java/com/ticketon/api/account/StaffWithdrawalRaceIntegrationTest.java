@@ -253,11 +253,11 @@ class StaffWithdrawalRaceIntegrationTest {
     /** 심사 중인 비사업자 주최자 신청서 한 줄 — 신청서 제출(#20)을 거치지 않고 표에 바로 넣는다. */
     private long storeApplication(long organizerId, long applicantStaffAccountId, String name) {
         Long id = jdbcTemplate.queryForObject("""
-                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, status, organizer_type, name,
+                INSERT INTO organizer_application (organizer_id, applicant_staff_account_id, kind, status, organizer_type, name,
                                                    contact_phone_number, email, event_history_or_plan, business_status,
                                                    settlement_bank_name, settlement_account_number,
                                                    settlement_account_holder, submitted_at)
-                VALUES (?, ?, 'UNDER_REVIEW', 'GROUP', ?, '010-2345-6789', 'contact@example.com',
+                VALUES (?, ?, 'NEW', 'UNDER_REVIEW', 'GROUP', ?, '010-2345-6789', 'contact@example.com',
                         '소극장 정기공연을 해마다 두 번 올립니다.', 'NON_BUSINESS', '국민은행', '123456-78-901234', '최여름',
                         now() - interval '1 day')
                 RETURNING id""", Long.class, organizerId, applicantStaffAccountId, name);
