@@ -13,13 +13,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.scheduling.support.SimpleTriggerContext;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** 3/14부터 사흘 저녁 공연의 전날 리마인더(#82 완료 조건). */
 @DisplayName("공연 전날 리마인더 작업 (진짜 PostgreSQL)")
 class DayBeforeReminderJobIntegrationTest extends BookingJobTestSupport {
 
     private static final LocalDate FIRST_DAY = LocalDate.of(2027, 3, 14);
+
+    @Container
+    @ServiceConnection
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
     @Autowired
     private DayBeforeReminderJob job;

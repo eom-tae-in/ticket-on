@@ -9,6 +9,9 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.JsonNode;
 
 /** 예매 오픈 알림의 신청부터 발송까지(#60 완료 조건). 오픈 시각은 표의 값을 옮겨 맞춘다. */
@@ -16,6 +19,10 @@ import tools.jackson.databind.JsonNode;
 class OpenAlertIntegrationTest extends BoughtTicketsTestSupport {
 
     private static final String LIST = "/api/audience/open-alerts";
+
+    @Container
+    @ServiceConnection
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
 
     @Autowired
     private AdvanceEventStatusesUseCase advanceEventStatusesUseCase;
