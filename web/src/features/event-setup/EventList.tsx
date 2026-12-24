@@ -2,10 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { CalendarPlus, EllipsisVertical } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { EVENT_STATUSES } from "@/shared/event/eventStatuses";
 import { formatMonthDay, formatPeriod, formatRecentTime, formatTime } from "@/shared/lib/koreanTime";
 import { formatNumber } from "@/shared/lib/money";
 import { QueryView } from "@/shared/layout/QueryView";
+import { invitationsPage } from "@/shared/navigation/organizerPages";
 import { Badge } from "@/shared/ui/Badge";
 import { Button, ButtonLink } from "@/shared/ui/Button";
 import { EmptyState } from "@/shared/ui/EmptyState";
@@ -15,7 +18,6 @@ import { PageHeader } from "@/shared/ui/PageHeader";
 import { ProgressBar } from "@/shared/ui/ProgressBar";
 import { Table, TableCell, TableRow, type Column } from "@/shared/ui/Table";
 import { DuplicateDialog } from "./DuplicateDialog";
-import { EVENT_STATUSES } from "./eventNames";
 import { eventListKey, getEventList, type DraftEvent, type EventListData, type ListedEvent } from "./eventSetupApi";
 import { NEW_EVENT_ID, SETUP_STEPS, setupPage, stepIndexOf } from "./setupSteps";
 
@@ -51,7 +53,7 @@ function LoadedEventList({ organizerId, events }: { organizerId: string; events:
     );
   }
 
-  const tableProps = { onDuplicate: (eventId: number) => setDuplicating({ eventId }) };
+  const tableProps = { organizerId, onDuplicate: (eventId: number) => setDuplicating({ eventId }) };
   return (
     <>
       <PageHeader
@@ -161,7 +163,9 @@ const COLUMNS: readonly Column[] = [
   { label: "메뉴", hidden: true, width: "w-[64px]" },
 ];
 
-function EventTable({ label, events, onDuplicate }: { label: string; events: ListedEvent[]; onDuplicate: (eventId: number) => void }) {
+type EventTableProps = { organizerId: string; label: string; events: ListedEvent[]; onDuplicate: (eventId: number) => void };
+
+function EventTable({ organizerId, label, events, onDuplicate }: EventTableProps) {
   return (
     <Table label={label} columns={COLUMNS}>
       {events.map((event) => {
@@ -169,7 +173,9 @@ function EventTable({ label, events, onDuplicate }: { label: string; events: Lis
         return (
           <TableRow key={event.eventId}>
             <TableCell primary caption={[event.venueName, event.sessionCount > 0 && `${event.sessionCount}회차`].filter(Boolean).join(" · ")}>
-              {event.title}
+              <Link href={invitationsPage(organizerId, event.eventId)} className="hover:text-text-brand hover:underline">
+                {event.title}
+              </Link>
             </TableCell>
             <TableCell>
               <Badge tone={status.tone}>{status.name}</Badge>
@@ -183,7 +189,10 @@ function EventTable({ label, events, onDuplicate }: { label: string; events: Lis
               <Menu
                 label={`${event.title} 메뉴`}
                 align="end"
-                items={[{ label: "복제", onSelect: () => onDuplicate(event.eventId) }]}
+                items={[
+                  { label: "관계자석 · 초대권", href: invitationsPage(organizerId, event.eventId) },
+                  { label: "복제", onSelect: () => onDuplicate(event.eventId) },
+                ]}
                 trigger={(button) => (
                   <IconButton
                     {...button}

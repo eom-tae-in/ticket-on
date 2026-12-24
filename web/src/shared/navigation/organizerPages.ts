@@ -2,3 +2,18 @@
 export function eventsPage(organizerId: number | string): string {
   return `/organizer/${organizerId}/events`;
 }
+
+/** 그 행사의 관계자석 · 초대권 */
+export function invitationsPage(organizerId: number | string, eventId: number | string): string {
+  return `${eventsPage(organizerId)}/${eventId}/invitations`;
+}
+
+/** 초대권 발권 */
+export function issueInvitationsPage(organizerId: number | string, eventId: number | string): string {
+  return `${invitationsPage(organizerId, eventId)}/new`;
+}
+
+/** 판매를 시작한 뒤 관계자석 정하기 */
+export function staffSeatsPage(organizerId: number | string, eventId: number | string): string {
+  return `${invitationsPage(organizerId, eventId)}/staff-seats`;
+}
