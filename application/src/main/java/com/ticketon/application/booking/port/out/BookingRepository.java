@@ -1,6 +1,7 @@
 package com.ticketon.application.booking.port.out;
 
 import com.ticketon.domain.booking.Booking;
+import com.ticketon.domain.booking.BookingNumber;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,11 +20,17 @@ public interface BookingRepository {
      */
     Booking add(Booking newBooking);
 
-    /** 결제 상태와 실패한 까닭을 지금 값으로 쓴다. 산 것과 금액은 바뀌지 않는다. */
+    /** 결제 상태와 실패한 까닭, 승인 요청, 결제한 시각을 지금 값으로 쓴다. 산 것과 금액은 바뀌지 않는다. */
     void update(Booking booking);
 
     /** 그 선점의 끝나지 않은 예매 건(결제 대기 · 확인 필요)을 잠그고 읽는다. 많아야 하나다. */
     Optional<Booking> findUnsettledByHoldForUpdate(long seatHoldId);
+
+    /** 예매번호로 찾는다. 잠그지 않는다. */
+    Optional<Booking> findByNumber(BookingNumber number);
+
+    /** 예매 건 줄을 잠그고 읽는다. 그 선점 줄을 먼저 잠갔어야 한다. */
+    Optional<Booking> findByIdForUpdate(long bookingId);
 
     /** 그 관객이 그 행사에서 결제를 마친 예매 건 id — 티켓이 있는 예매 건이다. */
     List<Long> findPaidIds(long eventId, long audienceAccountId);

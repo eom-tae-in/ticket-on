@@ -10,6 +10,7 @@ import com.ticketon.domain.booking.BookedTicket;
 import com.ticketon.domain.booking.BookedTicket.BookedSession;
 import com.ticketon.domain.booking.BookerAgeGroup;
 import com.ticketon.domain.booking.Booking;
+import com.ticketon.domain.booking.Booking.ApprovalRequest;
 import com.ticketon.domain.booking.BookingConsentItem;
 import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.booking.BookingPaymentFailure;
@@ -31,7 +32,7 @@ import java.util.Set;
 import org.jooq.DSLContext;
 import org.springframework.stereotype.Component;
 
-/** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V36) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
+/** 예매 건 저장소(booking · booking_ticket · booking_ticket_session · booking_consent — V36 · V37) 어댑터. 산 것과 확인은 넣을 때만 쓴다. */
 @Component
 public class BookingPersistenceAdapter implements BookingRepository {
 
@@ -70,7 +71,7 @@ public class BookingPersistenceAdapter implements BookingRepository {
         }
         return Booking.restore(bookingId, newBooking.number(), newBooking.eventId(), newBooking.audienceAccountId(), newBooking.seatHoldId(),
                 toNullable(newBooking.bundleProductId()), newBooking.ageGroup(), newBooking.tickets(), newBooking.consents(),
-                newBooking.requestedAt(), newBooking.status(), null);
+                newBooking.requestedAt(), newBooking.status(), null, null, null);
     }
 
     private void addTicket(long eventId, long bookingId, int sequence, BookedTicket ticket) {
@@ -104,6 +105,9 @@ public class BookingPersistenceAdapter implements BookingRepository {
                 .set(BOOKING.STATUS, booking.status().name())
                 .set(BOOKING.FAILURE_CODE, booking.failure().map(BookingPaymentFailure::code).orElse(null))
                 .set(BOOKING.FAILURE_MESSAGE, booking.failure().map(BookingPaymentFailure::message).orElse(null))
+                .set(BOOKING.PAYMENT_KEY, booking.approvalRequest().map(ApprovalRequest::paymentKey).orElse(null))
+                .set(BOOKING.APPROVAL_REQUESTED_AT, booking.approvalRequest().map(approval -> toDatabaseTime(approval.requestedAt())).orElse(null))
+                .set(BOOKING.PAID_AT, booking.paidAt().map(BookingPersistenceAdapter::toDatabaseTime).orElse(null))
                 .where(BOOKING.ID.eq(bookingId))
                 .execute();
         if (updated == 0) {
@@ -118,6 +122,16 @@ public class BookingPersistenceAdapter implements BookingRepository {
                 .and(BOOKING.STATUS.in(BookingPaymentStatus.AWAITING_PAYMENT.name(), BookingPaymentStatus.NEEDS_CONFIRMATION.name()))
                 .forUpdate()
                 .fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public Optional<Booking> findByNumber(BookingNumber number) {
+        return dsl.selectFrom(BOOKING).where(BOOKING.BOOKING_NUMBER.eq(number.value())).fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public Optional<Booking> findByIdForUpdate(long bookingId) {
+        return dsl.selectFrom(BOOKING).where(BOOKING.ID.eq(bookingId)).forUpdate().fetchOptional(this::toBooking);
     }
 
     @Override
@@ -149,7 +163,9 @@ public class BookingPersistenceAdapter implements BookingRepository {
         return Booking.restore(bookingId, new BookingNumber(row.getBookingNumber()), row.getEventId(), row.getAudienceAccountId(),
                 row.getSeatHoldId(), row.getBundleProductId(), BookerAgeGroup.valueOf(row.getAgeGroup()), tickets, consents,
                 row.getRequestedAt().toInstant(), BookingPaymentStatus.valueOf(row.getStatus()),
-                row.getFailureCode() == null ? null : new BookingPaymentFailure(row.getFailureCode(), row.getFailureMessage()));
+                row.getFailureCode() == null ? null : new BookingPaymentFailure(row.getFailureCode(), row.getFailureMessage()),
+                row.getPaymentKey() == null ? null : new ApprovalRequest(row.getPaymentKey(), row.getApprovalRequestedAt().toInstant()),
+                row.getPaidAt() == null ? null : row.getPaidAt().toInstant());
     }
 
     private static BookedTicket toTicket(BookingTicketRecord row, List<BookedSession> sessions) {
