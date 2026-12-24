@@ -52,6 +52,9 @@ public interface TicketRepository {
     /** 한 예매 건 · 초대권의 티켓, 순번 순서대로. 취소된 티켓도 들어 있다 — 예매 카드에 남는다. */
     List<Ticket> findByParent(TicketParentKind parentKind, long parentId);
 
+    /** 여러 예매 건 · 초대권의 티켓 — 취소된 티켓도 들어 있다. 부모 id · 순번 순서다. */
+    List<Ticket> findByParents(TicketParentKind parentKind, List<Long> parentIds);
+
     /** {@link #findByParent}와 같되 티켓 줄을 잠근다. */
     List<Ticket> findByParentForUpdate(TicketParentKind parentKind, long parentId);
 

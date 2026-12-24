@@ -1,11 +1,13 @@
 package com.ticketon.persistence.booking;
 
+import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_SESSION;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_SPARE_EARLY_BIRD;
 import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD_TICKET;
 
 import com.ticketon.application.booking.port.out.SeatHoldRepository;
+import com.ticketon.domain.booking.BookingPaymentStatus;
 import com.ticketon.domain.booking.HeldEarlyBird;
 import com.ticketon.domain.booking.HeldTicket;
 import com.ticketon.domain.booking.RegularPriceConfirmation;
@@ -24,6 +26,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalLong;
+import java.util.stream.Stream;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
 import org.jooq.ResultQuery;
@@ -118,16 +121,24 @@ public class SeatHoldPersistenceAdapter implements SeatHoldRepository {
         return idsDueToExpire(SEAT_HOLD.EVENT_ID.eq(eventId), now);
     }
 
-    /** 상태와 단계는 부분 색인(seat_hold_expiry_ix)의 조건 그대로 적는다 — 값을 묶어 보내면 색인을 쓰지 못할 수 있다. */
+    /** 상태와 단계는 부분 색인(seat_hold_expiry_ix · seat_hold_payment_expiry_ix)의 조건 그대로 적는다 — 값을 묶어 보내면 색인을 쓰지 못할 수 있다. */
     private List<Long> idsDueToExpire(Condition scope, Instant now) {
-        return dsl.select(SEAT_HOLD.ID)
-                .from(SEAT_HOLD)
-                .where(SEAT_HOLD.STATUS.eq(DSL.inline(SeatHoldStatus.ACTIVE.name())))
-                .and(SEAT_HOLD.TIMER_STAGE.eq(DSL.inline(SeatHoldTimerStage.SEAT_SELECTION.name())))
-                .and(SEAT_HOLD.EXPIRES_AT.le(now.atOffset(ZoneOffset.UTC)))
-                .and(scope)
-                .orderBy(SEAT_HOLD.EXPIRES_AT, SEAT_HOLD.ID)
-                .fetch(SEAT_HOLD.ID);
+        Condition overdue = scope.and(SEAT_HOLD.STATUS.eq(DSL.inline(SeatHoldStatus.ACTIVE.name())))
+                .and(SEAT_HOLD.EXPIRES_AT.le(now.atOffset(ZoneOffset.UTC)));
+        Condition choosing = SEAT_HOLD.TIMER_STAGE.eq(DSL.inline(SeatHoldTimerStage.SEAT_SELECTION.name()));
+        Condition abandonedPayment = SEAT_HOLD.TIMER_STAGE.eq(DSL.inline(SeatHoldTimerStage.PAYMENT.name()))
+                .andNotExists(DSL.selectOne()
+                        .from(BOOKING)
+                        .where(BOOKING.SEAT_HOLD_ID.eq(SEAT_HOLD.ID))
+                        .and(BOOKING.STATUS.eq(BookingPaymentStatus.NEEDS_CONFIRMATION.name())));
+        return Stream.of(choosing, abandonedPayment)
+                .flatMap(stage -> dsl.select(SEAT_HOLD.ID)
+                        .from(SEAT_HOLD)
+                        .where(overdue.and(stage))
+                        .orderBy(SEAT_HOLD.EXPIRES_AT, SEAT_HOLD.ID)
+                        .fetch(SEAT_HOLD.ID)
+                        .stream())
+                .toList();
     }
 
     private SelectConditionStep<SeatHoldRecord> rows(Condition condition) {

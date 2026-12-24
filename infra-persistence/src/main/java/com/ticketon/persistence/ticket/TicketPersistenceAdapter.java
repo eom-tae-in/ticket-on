@@ -168,6 +168,15 @@ public class TicketPersistenceAdapter implements TicketRepository {
     }
 
     @Override
+    public List<Ticket> findByParents(TicketParentKind parentKind, List<Long> parentIds) {
+        return toTickets(dsl.selectFrom(TICKET)
+                .where(TICKET.PARENT_KIND.eq(parentKind.name()))
+                .and(TICKET.PARENT_ID.in(parentIds))
+                .orderBy(TICKET.PARENT_ID, TICKET.SEQUENCE)
+                .fetch());
+    }
+
+    @Override
     public List<Ticket> findByParentForUpdate(TicketParentKind parentKind, long parentId) {
         return toTickets(rowsWhere(isChildOf(parentKind, parentId)).forUpdate().fetch());
     }

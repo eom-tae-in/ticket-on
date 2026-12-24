@@ -1,9 +1,11 @@
 package com.ticketon.persistence.pricing;
 
+import static com.ticketon.persistence.jooq.Tables.BOOKING;
 import static com.ticketon.persistence.jooq.Tables.BUNDLE_PRODUCT;
 import static com.ticketon.persistence.jooq.Tables.COUPON;
 import static com.ticketon.persistence.jooq.Tables.COUPON_USE;
 import static com.ticketon.persistence.jooq.Tables.EARLY_BIRD;
+import static com.ticketon.persistence.jooq.Tables.SEAT_HOLD;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -177,10 +179,11 @@ class PricingTableConstraintsTest {
     @Test
     @DisplayName("쿠폰 사용 — 돌려준 시각이 쓴 시각보다 앞이면 거부되고, 돌려주지 않았거나(NULL) 뒤면 받는다")
     void couponUseReturnedAt() {
-        assertRejectedBy("coupon_use_returned_at_ck", () -> insertCouponUse(APRIL_1.minusSeconds(1)));
+        long booking = insertBooking();
+        assertRejectedBy("coupon_use_returned_at_ck", () -> insertCouponUse(booking, APRIL_1.minusSeconds(1)));
         assertThatNoException().isThrownBy(() -> {
-            insertCouponUse(null);
-            insertCouponUse(APRIL_20);
+            insertCouponUse(booking, null);
+            insertCouponUse(booking, APRIL_20);
         });
     }
 
@@ -249,11 +252,31 @@ class PricingTableConstraintsTest {
     }
 
     /** 한서윤이 예매 건 91에 팬 쿠폰을 4/1에 쓴 줄. */
-    private void insertCouponUse(OffsetDateTime returnedAt) {
+    /** 쿠폰을 쓴 예매 건 — 쿠폰 사용은 있는 예매 건만 가리킨다. */
+    private long insertBooking() {
+        long hold = dsl.insertInto(SEAT_HOLD)
+                .set(SEAT_HOLD.EVENT_ID, festival)
+                .set(SEAT_HOLD.AUDIENCE_ACCOUNT_ID, seoyoon)
+                .set(SEAT_HOLD.STATUS, "ACTIVE")
+                .set(SEAT_HOLD.TIMER_STAGE, "SEAT_SELECTION")
+                .set(SEAT_HOLD.EXPIRES_AT, APRIL_20)
+                .returningResult(SEAT_HOLD.ID).fetchSingle().value1();
+        return dsl.insertInto(BOOKING)
+                .set(BOOKING.BOOKING_NUMBER, "202604010091")
+                .set(BOOKING.EVENT_ID, festival)
+                .set(BOOKING.AUDIENCE_ACCOUNT_ID, seoyoon)
+                .set(BOOKING.SEAT_HOLD_ID, hold)
+                .set(BOOKING.AGE_GROUP, "TWENTIES")
+                .set(BOOKING.REQUESTED_AT, APRIL_1)
+                .set(BOOKING.STATUS, "AWAITING_PAYMENT")
+                .returningResult(BOOKING.ID).fetchSingle().value1();
+    }
+
+    private void insertCouponUse(long bookingId, OffsetDateTime returnedAt) {
         dsl.insertInto(COUPON_USE)
                 .set(COUPON_USE.COUPON_ID, fanCoupon)
                 .set(COUPON_USE.AUDIENCE_ACCOUNT_ID, seoyoon)
-                .set(COUPON_USE.BOOKING_ID, 91L)
+                .set(COUPON_USE.BOOKING_ID, bookingId)
                 .set(COUPON_USE.USED_AT, APRIL_1)
                 .set(COUPON_USE.RETURNED_AT, returnedAt)
                 .execute();
