@@ -12,6 +12,7 @@ import { EntranceStep } from "./EntranceStep";
 import { eventPartKey, getEventWizard, type EventPath, type EventWizard } from "./eventSetupApi";
 import { ReviewStep } from "./ReviewStep";
 import { ScheduleStep } from "./ScheduleStep";
+import { SeatMapStep } from "./SeatMapStep";
 import { NEW_EVENT_ID, type SetupStep } from "./setupSteps";
 
 export type StepProps = { path: EventPath; wizard: EventWizard };
@@ -19,6 +20,7 @@ export type StepProps = { path: EventPath; wizard: EventWizard };
 const STEPS = {
   BASIC_INFORMATION: BasicStep,
   SCHEDULE: ScheduleStep,
+  SEATING: SeatMapStep,
   BOOKING_SETTINGS: BookingStep,
   ENTRANCES_AND_CHECKIN_ACCOUNTS: EntranceStep,
   REVIEW: ReviewStep,
