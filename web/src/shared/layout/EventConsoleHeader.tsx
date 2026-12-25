@@ -73,10 +73,10 @@ export function EventBreadcrumb({ organizerId, trail }: { organizerId: number; t
   return (
     <nav aria-label="지금 위치" className="flex flex-wrap gap-xs">
       {[{ label: "내 행사", href: eventsPage(organizerId) }, ...trail].map(({ label, href }, index) => (
-        <span key={label} className="flex gap-xs">
+        <span key={label} className="flex items-center gap-xs">
           {index > 0 && <span aria-hidden>/</span>}
           {href ? (
-            <Link href={href} className="hover:text-text-primary">
+            <Link href={href} className="flex min-h-control-md items-center hover:text-text-primary md:min-h-0">
               {label}
             </Link>
           ) : (

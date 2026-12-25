@@ -40,8 +40,10 @@ export function AgeGroupCard({ status }: { status: BookingStatus }) {
             {AGE_GROUPS.map(({ label, percentOf }) => (
               <div key={label} className="flex items-center gap-sm text-body-small text-text-secondary">
                 <dt className="w-[64px] shrink-0">{label}</dt>
-                <ProgressBar label={`${label} 비율`} value={percentOf(ageGroups)} max={100} />
-                <dd className="w-[40px] shrink-0 text-end text-text-primary tabular-nums">{percentOf(ageGroups)}%</dd>
+                <dd className="flex min-w-0 flex-1 items-center gap-sm">
+                  <ProgressBar label={`${label} 비율`} value={percentOf(ageGroups)} max={100} />
+                  <span className="w-[40px] shrink-0 text-end text-text-primary tabular-nums">{percentOf(ageGroups)}%</span>
+                </dd>
               </div>
             ))}
           </dl>

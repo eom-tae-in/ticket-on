@@ -96,7 +96,7 @@ function LoadedScanDesk({ desk }: { desk: CheckinDesk }) {
             </Button>
           </div>
         ) : (
-          <div className="flex shrink-0 flex-col gap-xs rounded-t-lg bg-bg-surface px-lg pt-md pb-lg md:flex-row md:gap-md md:px-2xl md:pb-xl">
+          <section aria-label="다른 방법으로 입장 처리" className="flex shrink-0 flex-col gap-xs rounded-t-lg bg-bg-surface px-lg pt-md pb-lg md:flex-row md:gap-md md:px-2xl md:pb-xl">
             <ButtonLink href={CHECKIN_SEARCH_PAGE} fullWidth leadingIcon={<Search aria-hidden className="size-icon-md" />}>
               수동 검색
             </ButtonLink>
@@ -116,7 +116,7 @@ function LoadedScanDesk({ desk }: { desk: CheckinDesk }) {
             <p className="text-center text-caption text-text-secondary md:hidden">
               폰이 꺼졌거나 QR이 안 읽히면 이름 + 연락처 뒷 4자리로 찾습니다.
             </p>
-          </div>
+          </section>
         )}
       </div>
       {enteringWithoutTicket && <TicketlessEntryDialog desk={desk} onClose={() => setEnteringWithoutTicket(false)} />}

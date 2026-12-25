@@ -138,7 +138,7 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
         </div>
       )}
       <main className={classNames("flex-1", WIDTHS[width])}>{children}</main>
-      <footer className="sticky bottom-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-md border-t border-border-default bg-bg-surface px-md py-sm md:px-2xl">
+      <section aria-label="단계 이동" className="sticky bottom-0 z-10 flex min-h-[76px] flex-wrap items-center justify-between gap-md border-t border-border-default bg-bg-surface px-md py-sm md:px-2xl">
         <p className="text-caption text-text-secondary">{isDraft ? footnote : "바꾼 것은 바로 저장됩니다"}</p>
         <div className="ms-auto flex gap-xs">
           {!isDraft && (
@@ -163,7 +163,7 @@ export function SetupFrame({ organizerId, wizard, step, onLeave, saving = false,
           )}
           {isDraft && finish}
         </div>
-      </footer>
+      </section>
       <Dialog
         open={askingToDiscard}
         title="저장하지 못했습니다"
@@ -230,7 +230,7 @@ export function StepSection({ title, description, action, children }: { title: s
     <section aria-label={title} className="flex flex-col gap-md">
       <div className="flex items-end justify-between gap-md">
         <div className="flex flex-col gap-3xs">
-          <h3 className="text-heading-small text-text-primary">{title}</h3>
+          <h2 className="text-heading-small text-text-primary">{title}</h2>
           {description && <p className="text-body-small text-text-secondary">{description}</p>}
         </div>
         {action}

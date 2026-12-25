@@ -29,11 +29,12 @@ export function UnsubscribeMarketing({ unsubscribeKey }: { unsubscribeKey: strin
       <div className="my-auto">
         {/* 링크가 틀렸으면 다시 불러와도 같다 */}
         {unsubscription.error instanceof ApiError && unsubscription.error.status === 404 ? (
-          <EmptyState icon={Mail} title={unsubscription.error.message} />
+          <EmptyState headingLevel={1} icon={Mail} title={unsubscription.error.message} />
         ) : (
           <QueryView query={unsubscription}>
             {(withdrawnOn) => (
               <EmptyState
+                headingLevel={1}
                 icon={Mail}
                 title="신규 행사 소식을 더 보내지 않습니다"
                 description={`${formatLongMonthDay(withdrawnOn)}에 처리했습니다. 예매·취소 안내 같은 거래 알림은 그대로 받습니다.`}

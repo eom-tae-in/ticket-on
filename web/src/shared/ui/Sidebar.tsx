@@ -31,7 +31,7 @@ export function Sidebar({ label, identity, footer, children }: SidebarProps) {
   );
 }
 
-const ITEM = "flex h-[40px] w-full items-center gap-sm rounded-sm px-sm text-start";
+const ITEM = "flex min-h-control-md w-full items-center gap-sm rounded-sm px-sm text-start";
 const DEFAULT_ITEM = "text-body-medium text-text-secondary hover:bg-bg-subtle";
 
 type SidebarItemProps = {

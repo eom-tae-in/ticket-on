@@ -28,13 +28,12 @@ export function PosterField({ posterUrl, error, locked = false, onPick }: Poster
 
   return (
     <div className="flex w-[180px] flex-col gap-2xs">
-      <p id="poster-label" className="text-label-medium text-text-primary">
+      <p className="text-label-medium text-text-primary">
         포스터
       </p>
       <button
         type="button"
         disabled={locked}
-        aria-labelledby="poster-label"
         aria-describedby="poster-help"
         onClick={() => inputRef.current?.click()}
         className="group relative flex h-[240px] w-[180px] flex-col items-center justify-center gap-xs overflow-hidden rounded-md border border-dashed border-border-strong bg-bg-canvas hover:bg-bg-subtle disabled:cursor-not-allowed"
