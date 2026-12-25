@@ -2,7 +2,7 @@ package com.ticketon.domain.event;
 
 import com.ticketon.common.KoreanTime;
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import com.ticketon.domain.policy.TimePolicy;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -37,7 +37,7 @@ public final class EventCorrectionRequest {
         this.status = Objects.requireNonNull(status, "status");
         this.fixedAt = fixedAt;
         this.closedAt = closedAt;
-        if (this.content.isEmpty() || this.content.length() > ProposedPolicy.EVENT_CORRECTION_CONTENT_MAXIMUM_LENGTH) {
+        if (this.content.isEmpty() || this.content.length() > QuantityPolicy.EVENT_CORRECTION_CONTENT_MAXIMUM_LENGTH) {
             throw new IllegalArgumentException("수정 요청 내용의 길이가 맞지 않습니다: " + this.content.length());
         }
         if (status.isOpen() == (closedAt != null) || (status == EventCorrectionStatus.REQUESTED && fixedAt != null)
@@ -76,7 +76,7 @@ public final class EventCorrectionRequest {
 
     /** 기한을 따로 정하지 않았을 때 — 요청한 날부터 3일 뒤다. */
     public static LocalDate defaultDueDate(Instant now) {
-        return KoreanTime.toDate(now).plus(TimePolicy.EVENT_CORRECTION_DUE);
+        return KoreanTime.toDate(now).plus(TimePolicy.DEFAULT_CORRECTION_REQUEST_DEADLINE);
     }
 
     /** 저장소에서 읽은 값으로 되살린다. */

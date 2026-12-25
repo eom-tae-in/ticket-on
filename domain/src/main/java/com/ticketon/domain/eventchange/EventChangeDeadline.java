@@ -1,6 +1,6 @@
 package com.ticketon.domain.eventchange;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
@@ -19,6 +19,6 @@ public record EventChangeDeadline(LocalDate dueDate) {
     }
 
     public boolean isApproaching(LocalDate today) {
-        return !dueDate.isAfter(today.plusDays(ProposedPolicy.EVENT_CHANGE_URGENT_DAYS));
+        return !dueDate.isAfter(today.plusDays(TimePolicy.EVENT_CHANGE_URGENT_DAYS));
     }
 }

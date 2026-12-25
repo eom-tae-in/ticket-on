@@ -2,7 +2,7 @@ package com.ticketon.application.account.service;
 
 import com.ticketon.application.account.port.in.SendWaitingMarketingMailsUseCase;
 import com.ticketon.application.account.port.out.MarketingMailRepository;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -18,6 +18,6 @@ public class SendWaitingMarketingMailsService implements SendWaitingMarketingMai
 
     @Override
     public int sendWaiting() {
-        return EachIndependently.count("광고 메일", mailRepository.findWaiting(ProposedPolicy.MARKETING_MAIL_BATCH_SIZE), deliverer::deliver);
+        return EachIndependently.count("광고 메일", mailRepository.findWaiting(QuantityPolicy.MARKETING_MAIL_BATCH_SIZE), deliverer::deliver);
     }
 }

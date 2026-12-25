@@ -1,6 +1,6 @@
 package com.ticketon.domain.ticket;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
@@ -21,6 +21,6 @@ public record QrReissueDeadline(LocalDate dueDate) {
     }
 
     public boolean isApproaching(LocalDate today) {
-        return !dueDate.isAfter(today.plusDays(ProposedPolicy.QR_REISSUE_URGENT_DAYS));
+        return !dueDate.isAfter(today.plusDays(TimePolicy.QR_REISSUE_URGENT_DAYS));
     }
 }

@@ -6,7 +6,7 @@ import com.ticketon.application.booking.port.out.BookingRepository;
 import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.booking.BookingPaymentStatus;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,7 +33,7 @@ public class ReconcilePaymentsService implements ReconcilePaymentsUseCase {
         int waiting = 0;
         Map<Long, RuntimeException> failures = new LinkedHashMap<>();
         for (Booking booking : bookingRepository.findUnconfirmedRequestedBy(
-                clock.instant().minus(ProposedPolicy.PAYMENT_RECONCILIATION_DELAY))) {
+                clock.instant().minus(TimePolicy.PAYMENT_RECONCILIATION_DELAY))) {
             try {
                 if (paymentReconciler.reconcile(booking)) {
                     settled++;

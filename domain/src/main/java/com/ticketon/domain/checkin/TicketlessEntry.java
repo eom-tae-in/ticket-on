@@ -1,7 +1,7 @@
 package com.ticketon.domain.checkin;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 
@@ -17,12 +17,12 @@ public record TicketlessEntry(long eventId, long sessionId, long entranceId, Ins
     public TicketlessEntry {
         Objects.requireNonNull(enteredAt, "enteredAt");
         Objects.requireNonNull(reason, "reason");
-        if (headCount < 1 || headCount > ProposedPolicy.TICKETLESS_ENTRY_MAX_HEAD_COUNT) {
+        if (headCount < 1 || headCount > QuantityPolicy.TICKETLESS_ENTRY_MAX_HEAD_COUNT) {
             throw new RuleViolationException(CheckinErrorCode.TICKETLESS_ENTRY_HEAD_COUNT_OUT_OF_RANGE, "인원 " + headCount);
         }
         reasonDetail = reason == TicketlessEntryReason.OTHER && reasonDetail != null ? reasonDetail.strip() : null;
         if (reason == TicketlessEntryReason.OTHER && (reasonDetail == null || reasonDetail.isEmpty()
-                || reasonDetail.length() > ProposedPolicy.TICKETLESS_ENTRY_REASON_MAX_LENGTH)) {
+                || reasonDetail.length() > QuantityPolicy.TICKETLESS_ENTRY_REASON_MAX_LENGTH)) {
             throw new RuleViolationException(CheckinErrorCode.TICKETLESS_ENTRY_REASON_REQUIRED, "회차 " + sessionId);
         }
     }

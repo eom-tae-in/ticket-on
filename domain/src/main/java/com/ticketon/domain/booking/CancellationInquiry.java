@@ -1,7 +1,7 @@
 package com.ticketon.domain.booking;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -81,7 +81,7 @@ public final class CancellationInquiry {
 
     private static String withinLength(String text) {
         String stripped = text.strip();
-        if (stripped.isEmpty() || stripped.length() > ProposedPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
+        if (stripped.isEmpty() || stripped.length() > QuantityPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
             throw new IllegalArgumentException("문의에 적는 글의 길이가 맞지 않습니다: " + stripped.length());
         }
         return stripped;

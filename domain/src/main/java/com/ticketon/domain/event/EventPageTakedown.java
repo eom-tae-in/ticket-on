@@ -1,7 +1,7 @@
 package com.ticketon.domain.event;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,7 +25,7 @@ public final class EventPageTakedown {
         this.reason = reason.strip();
         this.takenDownAt = Objects.requireNonNull(takenDownAt, "takenDownAt");
         this.restoredAt = restoredAt;
-        if (this.reason.isEmpty() || this.reason.length() > ProposedPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
+        if (this.reason.isEmpty() || this.reason.length() > QuantityPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
             throw new IllegalArgumentException("페이지를 내린 사유의 길이가 맞지 않습니다: " + this.reason.length());
         }
     }

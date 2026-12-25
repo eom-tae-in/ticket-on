@@ -1,18 +1,18 @@
 package com.ticketon.application.stats.service;
 
 import com.ticketon.application.checkin.port.out.EntryStatisticsRepository;
-import com.ticketon.application.checkin.query.SessionEntryCounts;
 import com.ticketon.application.checkin.query.SessionEntryCounts.EntranceMinute;
+import com.ticketon.application.checkin.query.SessionEntryCounts;
 import com.ticketon.application.event.port.out.EventEntranceRepository;
 import com.ticketon.application.event.port.out.EventScheduleRepository;
 import com.ticketon.application.event.port.out.FloorPlanRepository;
 import com.ticketon.application.organizer.port.in.ActingStaff;
-import com.ticketon.application.stats.port.in.EntryStatusResult;
 import com.ticketon.application.stats.port.in.EntryStatusResult.EntranceCount;
 import com.ticketon.application.stats.port.in.EntryStatusResult.Forced;
 import com.ticketon.application.stats.port.in.EntryStatusResult.SessionStatus;
 import com.ticketon.application.stats.port.in.EntryStatusResult.Ticketless;
 import com.ticketon.application.stats.port.in.EntryStatusResult.TimelineBar;
+import com.ticketon.application.stats.port.in.EntryStatusResult;
 import com.ticketon.application.stats.port.in.GetEntryStatusQuery;
 import com.ticketon.application.stats.port.in.GetEntryStatusUseCase;
 import com.ticketon.application.stats.port.in.GetTodayEntrancesUseCase;
@@ -30,7 +30,7 @@ import com.ticketon.domain.event.EventSession;
 import com.ticketon.domain.event.FloorPlan;
 import com.ticketon.domain.event.SeatLabel;
 import com.ticketon.domain.event.TimedSessionTime;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import com.ticketon.domain.ticket.Ticket;
 import java.time.Clock;
 import java.time.Instant;
@@ -47,7 +47,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class EntryStatusService implements GetEntryStatusUseCase, GetTodayEntrancesUseCase {
 
-    private static final long INTERVAL_SECONDS = ProposedPolicy.ENTRY_TIMELINE_INTERVAL.toSeconds();
+    private static final long INTERVAL_SECONDS = TimePolicy.ENTRY_TIMELINE_INTERVAL.toSeconds();
 
     private final ViewedEvents viewedEvents;
     private final EventScheduleRepository scheduleRepository;
@@ -131,7 +131,7 @@ public class EntryStatusService implements GetEntryStatusUseCase, GetTodayEntran
         Integer rate = tickets.booked() == 0 ? null : Math.round(counts.bookedEntered() * 100f / tickets.booked());
         return new SessionStatus(sessionId, counts.entered(), tickets.booked(), counts.bookedEntered(), rate, tickets.invited(),
                 counts.invitedEntered(), counts.ticketlessEntries(), counts.ticketlessHeadCount(), counts.forced(),
-                entrancesOf(schedule.eventId(), counts, entranceNames), ProposedPolicy.ENTRY_TIMELINE_INTERVAL, timelineOf(counts),
+                entrancesOf(schedule.eventId(), counts, entranceNames), TimePolicy.ENTRY_TIMELINE_INTERVAL, timelineOf(counts),
                 forcedEntriesOf(schedule.eventId(), sessionId, entranceNames),
                 entryStatusQueryPort.findTicketlessEntries(sessionId).stream()
                         .map(entry -> new Ticketless(entry.enteredAt(), entranceNames.get(entry.entranceId()), entry.headCount(),

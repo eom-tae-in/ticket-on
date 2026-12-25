@@ -99,7 +99,7 @@ public final class QuantityPolicy {
     /** 행사 제목 최대 길이(글자 수). */
     public static final int EVENT_TITLE_MAXIMUM_LENGTH = 100;
 
-    /** 출연자 변경 알림에 적는 내용의 최대 길이(글자 수). docs/99 C, 확인 필요(#135) */
+    /** 출연자 변경 알림에 적는 내용의 최대 길이(글자 수). docs/99 C "입력·파일 상한" */
     public static final int PERFORMER_CHANGE_DESCRIPTION_MAXIMUM_LENGTH = 100;
 
     /** 회차 출연 최대 길이(글자 수). */
@@ -111,10 +111,10 @@ public final class QuantityPolicy {
     /** 판매 중단 사유 최대 길이(글자 수). */
     public static final int SALES_PAUSE_REASON_MAXIMUM_LENGTH = 50;
 
-    /** 불가항력이라고 적는 까닭의 최대 글자 수(확인 필요 — docs/99 E). 관리자가 이 글을 읽고 배상을 정한다. */
+    /** 불가항력이라고 적는 까닭의 최대 글자 수(docs/99 C "입력·파일 상한"). 관리자가 이 글을 읽고 배상을 정한다. */
     public static final int FORCE_MAJEURE_EXPLANATION_MAXIMUM_LENGTH = 200;
 
-    /** 연기 · 장소 변경 신청에 적는 사유의 최대 글자 수(확인 필요 — docs/99 E). 승인되면 예매자에게 그대로 전달된다. */
+    /** 연기 · 장소 변경 신청에 적는 사유의 최대 글자 수(docs/99 C "입력·파일 상한"). 승인되면 예매자에게 그대로 전달된다. */
     public static final int CHANGE_REASON_MAXIMUM_LENGTH = 200;
 
     /** 운영진 닉네임 최대 길이(글자 수). */
@@ -163,6 +163,44 @@ public final class QuantityPolicy {
 
     /** 소개 글을 고칠 때 예매자에게 알릴지 묻지 않고 저장하는 상한 — 지운 글자와 넣은 글자의 합. docs/04 "예매자에게 알리기", docs/99 D (#111) */
     public static final int INTRODUCTION_QUIET_EDIT_CHARACTERS = 20;
+
+    // ── docs/99 C "글자 수 · 처리 수"
+
+    /** [티켓 없이 입장 처리] 한 번에 적는 가장 많은 인원. 단체 버스 두 대가 함께 와도 한 번에 적힌다. 잘못 누른 큰 수를 막는다. */
+    public static final int TICKETLESS_ENTRY_MAX_HEAD_COUNT = 99;
+
+    /** 티켓 없이 들여보낸 사유를 직접 적는 글자 수. 입장 현황 표 한 칸에 읽히는 길이다. */
+    public static final int TICKETLESS_ENTRY_REASON_MAX_LENGTH = 50;
+
+    /** QR 재발행 사유를 직접 적을 때의 최대 글자 수. */
+    public static final int QR_REISSUE_REASON_MAXIMUM_LENGTH = 200;
+
+    /** 신고 내용의 최대 글자 수. */
+    public static final int EVENT_REPORT_CONTENT_MAXIMUM_LENGTH = 1000;
+
+    /** 관리자가 수정 요청에 적는 내용의 최대 글자 수. */
+    public static final int EVENT_CORRECTION_CONTENT_MAXIMUM_LENGTH = 1000;
+
+    /** 관리자가 조치하며 적는 사유(페이지 내리기 · 정지 등)의 최대 글자 수. 받는 사람에게 그대로 전한다. */
+    public static final int ADMIN_ACTION_REASON_MAXIMUM_LENGTH = 500;
+
+    /** 관리자 주최자 상세에 보이는 운영진의 최근 조작 수. */
+    public static final int ADMIN_RECENT_STAFF_OPERATIONS = 50;
+
+    /** 주최자 정보 제공 요청에 적는 요청한 곳 · 사건번호의 최대 글자 수. */
+    public static final int INFORMATION_REQUESTER_MAXIMUM_LENGTH = 100;
+
+    /** 광고 메일 제목의 최대 글자 수. (광고)는 세지 않는다. */
+    public static final int MARKETING_MAIL_TITLE_MAXIMUM_LENGTH = 100;
+
+    /** 광고 메일 본문의 최대 글자 수. */
+    public static final int MARKETING_MAIL_BODY_MAXIMUM_LENGTH = 5_000;
+
+    /** 광고 메일을 한 번에 보내는 사람 수. 1분마다 이만큼씩 나눠 보내 발송 업체와 서버가 몰리지 않게 한다. */
+    public static final int MARKETING_MAIL_BATCH_SIZE = 500;
+
+    /** 마케팅 발송 화면에 보이는 지난 발송 수. */
+    public static final int MARKETING_MAIL_RECENT_COUNT = 20;
 
     private QuantityPolicy() {
     }

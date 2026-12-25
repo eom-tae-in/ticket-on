@@ -20,7 +20,7 @@ import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.notification.NotificationContent;
 import com.ticketon.domain.notification.NotificationKind;
 import com.ticketon.domain.notification.NotificationRecipient;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -57,7 +57,7 @@ public class ManageAudienceService implements ManageAudienceUseCase {
         AudienceAccount found = search(emailOrPhoneNumber.strip())
                 .orElseThrow(() -> new NotFoundException(AccountErrorCode.AUDIENCE_NOT_FOUND, "사용자 찾기"));
         return new FoundAudienceResult(found, audienceFactsQueryPort.read(found.id().orElseThrow(),
-                clock.instant().minus(Duration.ofDays(ProposedPolicy.RECENT_REPORT_DAYS))));
+                clock.instant().minus(Duration.ofDays(TimePolicy.RECENT_REPORT_DAYS))));
     }
 
     private Optional<AudienceAccount> search(String keyword) {
