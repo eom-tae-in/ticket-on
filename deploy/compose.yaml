@@ -1,0 +1,124 @@
+# 서버 한 대에 모두 올린다. 바깥에 열린 것은 proxy(80, 443)뿐이다.
+# 값은 같은 폴더의 .env에 둔다 (deploy/README.md, .env.example)
+name: ticket-on
+
+x-server: &server
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - files:/data/files
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+x-server-environment: &server-environment
+  SPRING_PROFILES_ACTIVE: prod
+  DB_URL: jdbc:postgresql://postgres:5432/ticketon
+  DB_USERNAME: ticketon
+  DB_PASSWORD: ${DB_PASSWORD:?}
+  WEB_BASE_URL: https://${SITE_ADDRESS:?}
+  SERVICE_CONTACT_EMAIL: ${SERVICE_CONTACT_EMAIL:?}
+  LOCAL_STORAGE_DIRECTORY: /data/files
+  LOCAL_STORAGE_PUBLIC_BASE_URL: https://${SITE_ADDRESS:?}/api/public/files
+  TOSS_SECRET_KEY: ${TOSS_SECRET_KEY:?}
+
+services:
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on: [web]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+    logging: *logging
+
+  web:
+    image: ${IMAGE_PREFIX:?}-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      TOSS_CLIENT_KEY: ${TOSS_CLIENT_KEY:?}
+    mem_limit: 400m
+    logging: *logging
+
+  api:
+    <<: *server
+    image: ${IMAGE_PREFIX:?}-api:${IMAGE_TAG:-latest}
+    environment:
+      <<: *server-environment
+      KAKAO_CLIENT_ID: ${KAKAO_CLIENT_ID:-}
+      KAKAO_CLIENT_SECRET: ${KAKAO_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      FIRST_SUPER_ADMIN_EMAIL: ${FIRST_SUPER_ADMIN_EMAIL:-}
+      FIRST_SUPER_ADMIN_PASSWORD: ${FIRST_SUPER_ADMIN_PASSWORD:-}
+    mem_limit: 800m
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /actuator/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 60s
+
+  # 표를 만들고 고치는 일은 API 서버만 하므로 API 서버가 뜬 뒤에 띄운다
+  batch:
+    <<: *server
+    image: ${IMAGE_PREFIX:?}-batch:${IMAGE_TAG:-latest}
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      <<: *server-environment
+    mem_limit: 400m
+
+  postgres:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ticketon
+      POSTGRES_USER: ticketon
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql
+    mem_limit: 400m
+    healthcheck:
+      # 첫 실행 때 준비용으로 잠깐 뜨는 서버(소켓만 열림)에 속지 않도록 TCP로 확인한다
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "ticketon"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    logging: *logging
+
+  # 하루 한 번 DB와 파일을 ./backups에 떠 두고 7일이 지난 것은 지운다
+  backup:
+    image: postgres:18
+    restart: unless-stopped
+    # 표가 만들어진 뒤에 첫 백업을 뜬다
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: ticketon
+      PGPASSWORD: ${DB_PASSWORD:?}
+      PGDATABASE: ticketon
+    volumes:
+      - files:/data/files:ro
+      - ./backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["bash", "/backup.sh"]
+    logging: *logging
+
+volumes:
+  database:
+  files:
+  certificates:

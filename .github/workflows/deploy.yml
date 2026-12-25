@@ -1,0 +1,88 @@
+name: 배포
+
+# main의 CI가 통과하면 이미지를 만들어 서버에 올린다. 준비할 값은 deploy/README.md에 있다.
+# 저장소 변수 DEPLOY_HOST가 없으면 아무것도 하지 않는다
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# 배포가 겹치지 않게 한 줄로 세운다. 올리는 도중에 끊지 않는다
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
+jobs:
+  images:
+    # main에 push해서 돈 CI만 본다. 포크 PR의 CI로는 배포하지 않는다
+    if: >-
+      vars.DEPLOY_HOST != '' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    # 서버가 ARM이면 DEPLOY_RUNNER에 ubuntu-24.04-arm을 넣는다
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6
+      - run: ./gradlew :app-api:bootJar :app-batch:bootJar
+      - name: 이미지 저장소 로그인
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: 이미지 만들어 올리기
+        env:
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+        run: |
+          test -n "$SITE_ADDRESS"
+          docker build -f deploy/server.Dockerfile --build-arg MODULE=app-api -t "$IMAGE_PREFIX-api:$COMMIT" .
+          docker build -f deploy/server.Dockerfile --build-arg MODULE=app-batch -t "$IMAGE_PREFIX-batch:$COMMIT" .
+          docker build -f deploy/web.Dockerfile --build-arg "IMAGE_BASE_URL=https://$SITE_ADDRESS/api/public/files" -t "$IMAGE_PREFIX-web:$COMMIT" .
+          for name in api batch web; do
+            docker tag "$IMAGE_PREFIX-$name:$COMMIT" "$IMAGE_PREFIX-$name:latest"
+            docker push "$IMAGE_PREFIX-$name:$COMMIT"
+            docker push "$IMAGE_PREFIX-$name:latest"
+          done
+
+  server:
+    needs: images
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      TARGET: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.COMMIT }}
+      - name: 서버 접속 준비
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          install -m 600 /dev/null ~/.ssh/id_ed25519
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          echo "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: 새 이미지로 바꾸기
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          scp deploy/compose.yaml deploy/Caddyfile deploy/backup.sh "$TARGET:ticket-on/"
+          echo "$REGISTRY_TOKEN" | ssh "$TARGET" docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          ssh "$TARGET" "cd ticket-on && export IMAGE_TAG=$COMMIT && docker compose pull --quiet && docker compose up -d --wait --wait-timeout 180; result=\$?; docker logout ghcr.io; docker image prune -af --filter until=168h; exit \$result"
+      - name: 바깥에서 열리는지 확인
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null "https://${{ vars.SITE_ADDRESS }}/api/public/events"
