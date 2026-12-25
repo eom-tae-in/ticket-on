@@ -1,5 +1,6 @@
 package com.ticketon.api.event;
 
+import com.ticketon.api.config.PublicFileCaching;
 import com.ticketon.application.event.port.in.EventPosterFileResult;
 import com.ticketon.application.event.port.in.GetEventPosterFileQuery;
 import com.ticketon.application.event.port.in.GetEventPosterFileUseCase;
@@ -42,6 +43,7 @@ public class EventPosterFileController {
     public ResponseEntity<byte[]> poster(@PathVariable String fileKey) {
         EventPosterFileResult file = getEventPosterFileUseCase.get(new GetEventPosterFileQuery(fileKey));
         return ResponseEntity.ok()
+                .cacheControl(PublicFileCaching.ONE_DAY)
                 .contentType(MediaType.parseMediaType(file.mediaType()))
                 .body(file.content());
     }

@@ -1,0 +1,21 @@
+# 운영 프로필 — API 서버(app-api의 application-prod.yml)와 같은 값을 꼭 받는다. 없으면 배치가 뜨지 않는다.
+# 배치가 메일과 문자를 보내고 환불하므로, 개발용 주소가 관객에게 나가거나 키 없이 환불이 실패한 채 돌지 않게 한다.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+ticketon:
+  web:
+    base-url: ${WEB_BASE_URL}
+  service:
+    contact-email: ${SERVICE_CONTACT_EMAIL}
+  storage:
+    local:
+      directory: ${LOCAL_STORAGE_DIRECTORY}
+      public-base-url: ${LOCAL_STORAGE_PUBLIC_BASE_URL}
+  payment:
+    toss:
+      api-base-url: https://api.tosspayments.com
+      secret-key: ${TOSS_SECRET_KEY}
