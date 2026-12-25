@@ -99,4 +99,10 @@ final class FakePasswordResetTokenRepository implements PasswordResetTokenReposi
         return PasswordResetToken.restore(token.value(), token.account(), token.issuedAt(), token.expiresAt(),
                 token.usedAt().orElse(null), token.replacedAt().orElse(null));
     }
+
+    @Override
+    public boolean existsIssuedAfter(AccountRef account, Instant instant) {
+        return tokens.values().stream().anyMatch(token -> token.account().equals(account)
+                && token.issuedAt().isAfter(instant));
+    }
 }

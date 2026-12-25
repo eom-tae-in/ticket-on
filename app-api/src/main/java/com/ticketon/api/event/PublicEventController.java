@@ -4,6 +4,7 @@ import com.ticketon.application.booking.port.in.GetPublicEventQuery;
 import com.ticketon.application.booking.port.in.GetPublicEventUseCase;
 import com.ticketon.application.event.port.in.UnlockEventCommand;
 import com.ticketon.application.event.port.in.UnlockEventUseCase;
+import com.ticketon.domain.account.ClientAddress;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.event.EventErrorCode;
 import com.ticketon.domain.event.EventPassword;
@@ -51,12 +52,13 @@ public class PublicEventController {
     }
 
     @Operation(summary = "암호 보호 행사 열기", description = "암호가 맞으면 이 브라우저의 세션에서 그 행사가 열린다. 로그인해도 이어지고, 주최자가 암호를 바꾸면 다시 "
-            + "묻는다. 틀리면 409 EVENT_PASSWORD_MISMATCH.")
+            + "묻는다. 틀리면 409 EVENT_PASSWORD_MISMATCH, 10번 연속 틀리면 15분 동안 409 EVENT_PASSWORD_TEMPORARILY_BLOCKED.")
     @PostMapping("/unlock")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unlock(@PathVariable String publicAddress, @Valid @RequestBody UnlockEventRequest body, HttpServletRequest request) {
         EventPublicAddress address = addressOf(publicAddress);
-        unlockEventUseCase.unlock(new UnlockEventCommand(address, new EventPassword(body.password())))
+        unlockEventUseCase.unlock(new UnlockEventCommand(address, new EventPassword(body.password()),
+                        ClientAddress.of(request.getRemoteAddr())))
                 .ifPresent(pass -> EventViewingPasses.add(request, address, pass));
     }
 

@@ -21,4 +21,10 @@ public interface EmailVerificationTokenRepository {
 
     /** 링크에 담긴 값으로 찾는다. 발급한 적 없는 값이면 비어 있다. */
     Optional<EmailVerificationToken> findByValue(String value);
+
+    /**
+     * 그 계정에 이 일시보다 뒤에 만든 링크가 있는지. 같은 메일을 되풀이해 보내지 않으려고 본다(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL).
+     * 계정을 잠근 뒤에 부른다.
+     */
+    boolean existsIssuedAfter(long audienceAccountId, Instant instant);
 }

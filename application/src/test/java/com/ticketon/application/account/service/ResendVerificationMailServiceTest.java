@@ -96,6 +96,27 @@ class ResendVerificationMailServiceTest {
     }
 
     @Test
+    @DisplayName("메일을 보낸 지 1분이 지나기 전에는 다시 보내지 않고 앞의 링크도 그대로 둔다. 1분이 지나면 다시 보낸다")
+    void ignoresRequestsWithinInterval() {
+        long audienceId = audienceAccounts.pending(EMAIL, PHONE);
+        audienceTokens.add(EmailVerificationToken.issue(FIRST_TOKEN, audienceId, clock.instant()));
+        long staffId = staffAccounts.pending(EMAIL, "조용한고래");
+        staffTokens.add(StaffEmailVerificationToken.issue(FIRST_TOKEN, staffId, clock.instant()));
+        clock.advance(Duration.ofSeconds(59));
+
+        service.resend(command(AccountKind.AUDIENCE, EMAIL));
+        service.resend(command(AccountKind.STAFF, EMAIL));
+
+        assertThat(emailSendPort.sentMessages()).isEmpty();
+        assertThat(audienceTokens.findByValue(FIRST_TOKEN).orElseThrow().replacedAt()).isEmpty();
+
+        clock.advance(Duration.ofSeconds(1));
+        service.resend(command(AccountKind.AUDIENCE, EMAIL));
+
+        assertThat(emailSendPort.sentMessages()).hasSize(1);
+    }
+
+    @Test
     @DisplayName("가입한 적 없는 이메일이나 이미 인증한 계정이면 아무것도 보내지 않는다 — 부른 쪽에도 알리지 않는다")
     void ignoresUnknownAndVerified() {
         audienceAccounts.active(EMAIL, PHONE);

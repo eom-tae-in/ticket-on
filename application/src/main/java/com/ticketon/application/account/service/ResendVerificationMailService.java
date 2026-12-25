@@ -18,6 +18,7 @@ import com.ticketon.domain.account.StaffAccountStatus;
 import com.ticketon.domain.account.StaffEmailVerificationToken;
 import com.ticketon.domain.notification.EmailMessage;
 import com.ticketon.domain.notification.SendResult;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -27,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 인증 메일 다시 보내기 — 그 이메일의 가입을 잠그고, 아직 인증을 기다리면 앞의 링크를 대체한 뒤 새 링크를 보낸다. 가입이 없거나 이미 인증했으면
- * 아무것도 하지 않는다.
+ * 아무것도 하지 않는다. 메일을 보낸 지 1분이 지나지 않았을 때도 마찬가지다.
  * <p>
  * 계정을 먼저 잠가 같은 가입의 요청이 겹쳐도 쓸 수 있는 링크는 하나만 남고, 제때 인증하지 않은 가입을 지우는 작업과 엇갈리지 않는다.
  * <b>메일을 보내지 못하면 새 링크를 되돌린다</b> — 받지 못한 링크가 앞의 링크를 대체한 채 남지 않게. 메일은 저장을 모두 마친 뒤 마지막에 보낸다.
@@ -85,6 +86,9 @@ public class ResendVerificationMailService implements ResendVerificationMailUseC
     private void issueAndSend(AudienceAccount account, Optional<String> returnPath) {
         Instant now = clock.instant();
         long accountId = idOf(account.id());
+        if (audienceTokenRepository.existsIssuedAfter(accountId, now.minus(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL))) {
+            return;
+        }
         EmailVerificationToken token = EmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         audienceTokenRepository.replaceTokensOf(accountId, now);
@@ -96,6 +100,9 @@ public class ResendVerificationMailService implements ResendVerificationMailUseC
     private void issueAndSend(StaffAccount account, Optional<String> returnPath) {
         Instant now = clock.instant();
         long accountId = idOf(account.id());
+        if (staffTokenRepository.existsIssuedAfter(accountId, now.minus(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL))) {
+            return;
+        }
         StaffEmailVerificationToken token = StaffEmailVerificationToken.issue(
                 tokenGenerator.urlSafe(EmailVerificationToken.LENGTH), accountId, now);
         staffTokenRepository.replaceTokensOf(accountId, now);

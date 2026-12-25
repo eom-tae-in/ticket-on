@@ -16,6 +16,7 @@ import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.PasswordResetToken;
 import com.ticketon.domain.account.StaffAccount;
 import com.ticketon.domain.notification.SendResult;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Optional;
@@ -79,9 +80,12 @@ public class RequestPasswordResetService implements RequestPasswordResetUseCase 
         };
     }
 
-    /** 잠금 순서는 계정 → 링크다(PasswordResetTokenRepository "잠금 순서") — 재설정과 같은 순서라 서로 교착되지 않는다. */
+    /** 잠금 순서는 계정 → 링크다(PasswordResetTokenRepository "잠금 순서") — 재설정과 같은 순서라 서로 교착되지 않는다. 방금 보냈으면 다시 보내지 않는다. */
     private void issueAndSend(ResetMailRecipient recipient, Optional<String> returnPath, Instant now) {
         tokenRepository.lockAccount(recipient.account());
+        if (tokenRepository.existsIssuedAfter(recipient.account(), now.minus(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL))) {
+            return;
+        }
         tokenRepository.replaceUnusedTokensOf(recipient.account(), now);
         PasswordResetToken token = PasswordResetToken.issue(tokenGenerator.urlSafe(PasswordResetToken.LENGTH),
                 recipient.account(), now);

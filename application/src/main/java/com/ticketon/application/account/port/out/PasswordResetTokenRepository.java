@@ -68,4 +68,10 @@ public interface PasswordResetTokenRepository {
      * @return 지운 링크 수
      */
     int deleteAllOf(AccountRef account);
+
+    /**
+     * 그 계정에 이 일시보다 뒤에 만든 링크가 있는지. 같은 메일을 되풀이해 보내지 않으려고 본다(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL).
+     * 계정을 잠근 뒤에 부른다.
+     */
+    boolean existsIssuedAfter(AccountRef account, Instant instant);
 }

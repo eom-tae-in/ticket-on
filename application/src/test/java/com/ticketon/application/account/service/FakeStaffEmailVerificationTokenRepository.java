@@ -39,4 +39,10 @@ final class FakeStaffEmailVerificationTokenRepository implements StaffEmailVerif
         tokens.removeIf(token -> token.staffAccountId() == staffAccountId);
         return before - tokens.size();
     }
+
+    @Override
+    public boolean existsIssuedAfter(long staffAccountId, Instant instant) {
+        return tokens.stream().anyMatch(token -> token.staffAccountId() == staffAccountId
+                && token.issuedAt().isAfter(instant));
+    }
 }

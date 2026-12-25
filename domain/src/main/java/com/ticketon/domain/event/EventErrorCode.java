@@ -1,6 +1,8 @@
 package com.ticketon.domain.event;
 
 import com.ticketon.domain.error.ErrorCode;
+import com.ticketon.domain.policy.QuantityPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 
 /**
  * 행사 도메인의 오류 코드. 문구는 화면에 그대로 나간다.
@@ -99,6 +101,10 @@ public enum EventErrorCode implements ErrorCode {
 
     /** 관객이 적은 행사 암호가 틀렸다. */
     EVENT_PASSWORD_MISMATCH("암호가 맞지 않습니다. 주최자에게 받은 암호를 확인해 주세요."),
+
+    /** 암호 보호 행사의 암호를 이어서 여러 번 틀림. 로그인 시도 제한과 같은 숫자를 쓴다. docs/01 "로그인 시도 제한" */
+    EVENT_PASSWORD_TEMPORARILY_BLOCKED("암호를 " + QuantityPolicy.LOGIN_FAILURE_LIMIT + "번 연속 틀려 "
+            + TimePolicy.LOGIN_BLOCK_DURATION.toMinutes() + "분 동안 열 수 없습니다. 잠시 후 다시 시도해 주세요."),
 
     /**
      * 없는 포스터 파일이다 — 포스터 열쇠의 꼴이 아니거나(경로를 거스르는 이름 등), 그 열쇠의 파일이 없다(바꾼 포스터의 파일은 바꾼 뒤 지운다).

@@ -152,6 +152,12 @@ public class PasswordResetTokenPersistenceAdapter implements PasswordResetTokenR
                 token.getExpiresAt().toInstant(), toInstant(token.getUsedAt()), toInstant(token.getReplacedAt()));
     }
 
+    @Override
+    public boolean existsIssuedAfter(AccountRef account, Instant instant) {
+        return dsl.fetchExists(PASSWORD_RESET_TOKEN, accountColumn(account.kind()).eq(account.id())
+                .and(PASSWORD_RESET_TOKEN.ISSUED_AT.gt(toDatabaseTime(instant))));
+    }
+
     private static Instant toInstant(OffsetDateTime databaseTime) {
         return databaseTime == null ? null : databaseTime.toInstant();
     }
