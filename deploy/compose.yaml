@@ -101,6 +101,9 @@ services:
   # 하루 한 번 DB와 파일을 ./backups에 떠 두고 7일이 지난 것은 지운다
   backup:
     image: postgres:18
+    # 배포하거나 서버를 끌 때 바로 멈춘다. postgres 이미지가 정한 SIGINT는 bash가 sleep을 기다리느라 듣지 않아 10초 뒤 강제로 꺼진다
+    init: true
+    stop_signal: SIGTERM
     restart: unless-stopped
     # 표가 만들어진 뒤에 첫 백업을 뜬다
     depends_on:
