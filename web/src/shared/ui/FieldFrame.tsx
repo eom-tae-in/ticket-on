@@ -34,7 +34,7 @@ export function FieldFrame({ label, labelHidden = false, helper, error, disabled
           id={messageId}
           className={classNames(
             "flex items-start gap-2xs text-caption",
-            error ? "text-text-danger" : disabled ? "text-text-disabled" : "text-text-secondary",
+            error ? "text-text-danger" : "text-text-secondary",
           )}
         >
           {error && <CircleAlert aria-hidden className="size-icon-sm shrink-0 text-icon-danger" />}

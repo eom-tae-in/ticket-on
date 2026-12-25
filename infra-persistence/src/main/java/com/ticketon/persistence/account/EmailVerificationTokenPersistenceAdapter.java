@@ -53,6 +53,13 @@ public class EmailVerificationTokenPersistenceAdapter implements EmailVerificati
                         Optional.ofNullable(token.getReplacedAt()).map(OffsetDateTime::toInstant)));
     }
 
+    @Override
+    public boolean existsIssuedAfter(long audienceAccountId, Instant instant) {
+        return dsl.fetchExists(AUDIENCE_EMAIL_VERIFICATION_TOKEN,
+                AUDIENCE_EMAIL_VERIFICATION_TOKEN.AUDIENCE_ACCOUNT_ID.eq(audienceAccountId)
+                        .and(AUDIENCE_EMAIL_VERIFICATION_TOKEN.ISSUED_AT.gt(toDatabaseTime(instant))));
+    }
+
     private OffsetDateTime toDatabaseTime(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }

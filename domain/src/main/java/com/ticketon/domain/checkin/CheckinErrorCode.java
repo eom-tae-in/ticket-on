@@ -1,7 +1,7 @@
 package com.ticketon.domain.checkin;
 
 import com.ticketon.domain.error.ErrorCode;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 
 /** 검표 도메인의 오류 코드. 문구는 화면에 그대로 나간다. */
 public enum CheckinErrorCode implements ErrorCode {
@@ -34,9 +34,9 @@ public enum CheckinErrorCode implements ErrorCode {
 
     TICKETLESS_ENTRY_NO_SESSION_TODAY("오늘 입장할 회차가 없습니다."),
 
-    TICKETLESS_ENTRY_HEAD_COUNT_OUT_OF_RANGE("한 번에 1명부터 " + ProposedPolicy.TICKETLESS_ENTRY_MAX_HEAD_COUNT + "명까지 처리할 수 있습니다."),
+    TICKETLESS_ENTRY_HEAD_COUNT_OUT_OF_RANGE("한 번에 1명부터 " + QuantityPolicy.TICKETLESS_ENTRY_MAX_HEAD_COUNT + "명까지 처리할 수 있습니다."),
 
-    TICKETLESS_ENTRY_REASON_REQUIRED("사유를 " + ProposedPolicy.TICKETLESS_ENTRY_REASON_MAX_LENGTH + "자 안으로 적어 주세요.");
+    TICKETLESS_ENTRY_REASON_REQUIRED("사유를 " + QuantityPolicy.TICKETLESS_ENTRY_REASON_MAX_LENGTH + "자 안으로 적어 주세요.");
 
     private final String message;
 

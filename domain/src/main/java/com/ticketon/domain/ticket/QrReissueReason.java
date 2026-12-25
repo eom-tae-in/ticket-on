@@ -1,6 +1,6 @@
 package com.ticketon.domain.ticket;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -18,8 +18,8 @@ public record QrReissueReason(QrReissueReasonKind kind, String text) {
         if ((kind == QrReissueReasonKind.OTHER) != (text != null && !text.isEmpty())) {
             throw new IllegalArgumentException("직접 적은 글은 기타일 때만, 비지 않게 있습니다: " + kind);
         }
-        if (text != null && text.length() > ProposedPolicy.QR_REISSUE_REASON_MAXIMUM_LENGTH) {
-            throw new IllegalArgumentException("재발행 사유는 " + ProposedPolicy.QR_REISSUE_REASON_MAXIMUM_LENGTH + "자까지입니다: " + text.length());
+        if (text != null && text.length() > QuantityPolicy.QR_REISSUE_REASON_MAXIMUM_LENGTH) {
+            throw new IllegalArgumentException("재발행 사유는 " + QuantityPolicy.QR_REISSUE_REASON_MAXIMUM_LENGTH + "자까지입니다: " + text.length());
         }
     }
 

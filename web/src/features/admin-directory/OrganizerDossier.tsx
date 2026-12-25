@@ -196,7 +196,7 @@ function Records({ title, empty, children }: { title: string; empty: string; chi
       {children.length === 0 ? (
         <p className="text-body-medium text-text-secondary">{empty}</p>
       ) : (
-        <ul className="flex max-h-[320px] flex-col divide-y divide-border-subtle overflow-y-auto">{children}</ul>
+        <ul tabIndex={0} aria-label={title} className="flex max-h-[320px] flex-col divide-y divide-border-subtle overflow-y-auto">{children}</ul>
       )}
     </Card>
   );

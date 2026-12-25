@@ -41,7 +41,7 @@ class OrganizerLogoFileControllerTest {
     private GetOrganizerLogoFileUseCase getOrganizerLogoFileUseCase;
 
     @Test
-    @DisplayName("로그인 없이 로고 그림을 저장한 형식으로 내준다 — 브라우저가 형식을 짐작하지 않게 nosniff가 붙는다")
+    @DisplayName("로그인 없이 로고 그림을 저장한 형식으로 내준다 — 브라우저가 형식을 짐작하지 않게 nosniff가 붙고, 하루 동안 다시 받지 않는다")
     void servesLogoWithoutLogin() throws Exception {
         byte[] png = TestImages.png(64, 64);
         given(getOrganizerLogoFileUseCase.get(new GetOrganizerLogoFileQuery(FILE_KEY)))
@@ -51,7 +51,8 @@ class OrganizerLogoFileControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(content().bytes(png))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=86400, public"));
     }
 
     @Test

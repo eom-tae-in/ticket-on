@@ -43,7 +43,7 @@ export function ForgotPasswordForm({ initialKind, returnPath }: ForgotPasswordFo
             <>
               <strong className="text-label-medium text-text-primary">{sentTo.email}</strong>
               <br />
-              메일의 링크는 1시간 동안 열립니다. 메일이 오지 않으면 고른 계정과 이메일이 맞는지 확인해 주세요.
+              메일의 링크는 1시간 동안 열립니다. 메일이 오지 않으면 고른 계정과 이메일이 맞는지 확인해 주세요. 메일은 1분에 한 번만 보냅니다.
             </>
           }
           action={

@@ -60,6 +60,12 @@ public class StaffEmailVerificationTokenPersistenceAdapter implements StaffEmail
                 .execute();
     }
 
+    @Override
+    public boolean existsIssuedAfter(long staffAccountId, Instant instant) {
+        return dsl.fetchExists(STAFF_EMAIL_VERIFICATION_TOKEN, STAFF_EMAIL_VERIFICATION_TOKEN.STAFF_ACCOUNT_ID.eq(staffAccountId)
+                .and(STAFF_EMAIL_VERIFICATION_TOKEN.ISSUED_AT.gt(toDatabaseTime(instant))));
+    }
+
     private OffsetDateTime toDatabaseTime(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }

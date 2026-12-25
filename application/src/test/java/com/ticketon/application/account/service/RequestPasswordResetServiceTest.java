@@ -292,6 +292,20 @@ class RequestPasswordResetServiceTest {
     class RequestAgain {
 
         @Test
+        @DisplayName("메일을 보낸 지 1분이 지나기 전에는 다시 보내지 않고 앞의 링크도 그대로 둔다")
+        void ignoresRequestsWithinInterval() {
+            audienceAccounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);
+            service.requestReset(audienceCommand(SEOYUN_EMAIL));
+            clock.advance(Duration.ofSeconds(59));
+
+            service.requestReset(audienceCommand(SEOYUN_EMAIL));
+
+            assertThat(emailSendPort.sentMessages()).hasSize(1);
+            assertThat(tokenRepository.savedTokens()).singleElement()
+                    .satisfies(token -> assertThat(token.replacedAt()).isEmpty());
+        }
+
+        @Test
         @DisplayName("10분 뒤 다시 하면 이전 링크는 그 시각으로 대체되고, 새 링크를 담은 메일이 한 통 더 간다")
         void secondRequestReplacesFirstLink() {
             audienceAccounts.active(SEOYUN_EMAIL, SEOYUN_PHONE);

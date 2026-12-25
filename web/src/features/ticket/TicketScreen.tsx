@@ -34,6 +34,7 @@ function TicketPager({ opened: { tickets, transferNotice }, firstTicketId }: { o
       <ul
         {...listProps}
         aria-label="같은 예매의 티켓"
+        tabIndex={tickets.length > 1 ? 0 : undefined}
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none]"
       >
         {tickets.map((ticket) => (

@@ -228,6 +228,7 @@ class PasswordResetIntegrationTest {
             browser.verifyAudienceEmail(email);
             browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String firstToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
+            passMailInterval(firstToken);
             browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String secondToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 2).getLast();
 
@@ -276,6 +277,7 @@ class PasswordResetIntegrationTest {
             browser.verifyAudienceEmail(email);
             HttpResponse<String> sent = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
             String firstToken = awaitResetTokens(output, email, AUDIENCE_SUBJECT, AUDIENCE_RESET_LINK, 1).getFirst();
+            passMailInterval(firstToken);
             willReturn(SendResult.failure("메일 업체 응답 없음")).given(emailSendPort).send(any());
 
             HttpResponse<String> failed = browser.post(AUDIENCE_REQUEST_PATH, Map.of("email", email), browser.csrfToken(AUDIENCE_REQUEST_PATH));
@@ -347,6 +349,11 @@ class PasswordResetIntegrationTest {
             Thread.sleep(50);
         }
         assertThat(output.getOut()).contains(expected);
+    }
+
+    /** 메일을 보낸 지 1분이 지난 것으로 만든다. 그 전에는 다시 보내지 않는다(TimePolicy.ACCOUNT_LINK_MAIL_INTERVAL). */
+    private void passMailInterval(String token) {
+        jdbcTemplate.update("UPDATE password_reset_token SET issued_at = issued_at - interval '1 minute' WHERE token = ?", token);
     }
 
     private long resetTokenCountOf(String email) {

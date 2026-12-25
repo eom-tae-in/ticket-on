@@ -20,7 +20,7 @@ import com.ticketon.domain.account.EmailAddress;
 import com.ticketon.domain.account.Nickname;
 import com.ticketon.domain.error.NotFoundException;
 import com.ticketon.domain.organizer.OrganizerErrorCode;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -55,7 +55,7 @@ public class BrowseDirectoryService implements BrowseDirectoryUseCase {
     @Override
     public OrganizerDossierResult organizer(AccountRef admin, long organizerId) {
         ReviewingAdmin.of(adminAccountRepository, admin);
-        OrganizerDossier dossier = organizerQueryPort.findDossier(organizerId, ProposedPolicy.ADMIN_RECENT_STAFF_OPERATIONS)
+        OrganizerDossier dossier = organizerQueryPort.findDossier(organizerId, QuantityPolicy.ADMIN_RECENT_STAFF_OPERATIONS)
                 .orElseThrow(() -> new NotFoundException(OrganizerErrorCode.ORGANIZER_NOT_FOUND, "주최자 " + organizerId));
         return new OrganizerDossierResult(dossier, dossier.logo() == null ? null : logoStorage.publicUrlOf(dossier.logo()));
     }

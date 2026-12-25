@@ -2,7 +2,7 @@ package com.ticketon.api.event;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -15,6 +15,6 @@ public record ReportEventRequest(
         EventReportReasonCode reason,
 
         @Schema(description = "직접 적은 내용. 없어도 된다", example = "주연이 바뀌었는데 안내가 없습니다", nullable = true)
-        @Size(max = ProposedPolicy.EVENT_REPORT_CONTENT_MAXIMUM_LENGTH, message = "내용은 {max}자까지 적을 수 있습니다.")
+        @Size(max = QuantityPolicy.EVENT_REPORT_CONTENT_MAXIMUM_LENGTH, message = "내용은 {max}자까지 적을 수 있습니다.")
         String content) {
 }

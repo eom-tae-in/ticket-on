@@ -121,6 +121,12 @@ public final class TimePolicy {
     /** 비밀번호 재설정 링크 유효 시간 — 링크 하나로 비밀번호가 바뀌므로 짧게 둔다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "비밀번호 재설정 링크" */
     public static final Duration PASSWORD_RESET_LINK_VALIDITY = Duration.ofHours(1);
 
+    /**
+     * 같은 계정에 인증 메일이나 비밀번호 재설정 메일을 다시 보내기까지의 최소 간격. 남의 이메일을 되풀이해 넣어 메일을 쏟아붓거나, 막 받은 링크를 무효로 만드는
+     * 일을 막는다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "인증 · 재설정 메일 다시 보내기"
+     */
+    public static final Duration ACCOUNT_LINK_MAIL_INTERVAL = Duration.ofMinutes(1);
+
     /** 운영자 초대 유효 기간 — 다시 초대하면 그때부터 다시 센다. docs/01 "로그인 유지와 링크 유효 시간", docs/99 C "운영자 초대" */
     public static final Duration STAFF_INVITATION_VALIDITY = Duration.ofDays(7);
 
@@ -133,8 +139,55 @@ public final class TimePolicy {
      */
     public static final Duration EARLY_BIRD_ENDING_SOON = Duration.ofHours(72);
 
-    /** 관리자 수정 요청의 기본 기한 — 관리자가 다르게 정할 수 있다. docs/01 "수정 요청", docs/99 C "신고 수정 요청 기한" */
-    public static final Period EVENT_CORRECTION_DUE = Period.ofDays(3);
+    // ── docs/99 C "처리 주기 · 강조 기준"
+
+    /**
+     * 행사 상태 자동 전환 작업의 주기(분). 매 분 0초에 돈다. 예매 오픈 시각을 분 단위로 정하므로 정한 시각에 바로 열린다. 관객이
+     * 예매할 수 있는지는 저장된 상태가 아니라 그 순간의 시각으로 판정하므로({@code Event#statusAt}) 작업이 늦어도 예매가 늦게 열리지는 않는다.
+     */
+    public static final int EVENT_STATUS_TRANSITION_INTERVAL_MINUTES = 1;
+
+    /** 상태 자동 전환 뒤 오픈 알림을 보내기까지(초). 막 열린 행사의 신청자가 같은 분에 받는다. */
+    public static final int OPEN_ALERT_DELAY_SECONDS = 5;
+
+    /**
+     * 시간이 끝난 선점을 정리하는 작업의 주기(분). 행사 상태 자동 전환과 같다. 사라진 관객의 자리는 늦어도 이만큼 뒤에 빈자리로 보인다.
+     * 그 사이에도 관객의 요청은 시각으로 판정하고, 자리가 모자라면 시간이 끝난 선점부터 풀어 다시 잡으므로 예매가 막히지는 않는다.
+     */
+    public static final int SEAT_HOLD_EXPIRY_INTERVAL_MINUTES = 1;
+
+    /** 승인 결과를 모르는 결제를 맞추는 작업의 주기(분). 결과를 알 때까지 되풀이한다 — 돈이 걸려 있어 횟수를 정해 포기하지 않는다. */
+    public static final int PAYMENT_RECONCILIATION_INTERVAL_MINUTES = 1;
+
+    /** 승인을 요청하고 이만큼 지난 결제부터 맞춘다. 결제 업체의 답을 기다리는 시간(30초)보다 길어야 도는 중인 승인과 겹치지 않는다. */
+    public static final Duration PAYMENT_RECONCILIATION_DELAY = Duration.ofMinutes(1);
+
+    /**
+     * 결제 업체가 "아직 승인되지 않음"이나 "없는 결제"라고 답할 때, 승인을 요청하고 이만큼 지났으면 실패로 끝낸다. 토스의 인증은 10분
+     * 동안만 승인할 수 있어 그 뒤에는 승인되지 않는다.
+     */
+    public static final Duration PAYMENT_APPROVAL_WINDOW = Duration.ofMinutes(10);
+
+    /** 입장 현황의 시간대별 추이에서 막대 하나의 길이. 디자인이 30분이다. 집계는 분으로 쌓아 나중에 바꿔도 지난 행사까지 맞는다. */
+    public static final Duration ENTRY_TIMELINE_INTERVAL = Duration.ofMinutes(30);
+
+    /** 끝나지 않은 환불을 다시 요청하는 작업의 주기(분). 결제 맞추기와 같다. 돌려줄 돈이라 끝날 때까지 되풀이한다. */
+    public static final int REFUND_RETRY_INTERVAL_MINUTES = 1;
+
+    /** 결제 업체가 환불을 거절하면 1분, 2분, 4분… 간격을 늘리되 이보다 길게 쉬지 않는다. */
+    public static final Duration LONGEST_REFUND_RETRY_DELAY = Duration.ofHours(1);
+
+    /** QR 재발행 신청은 다음 관람일이 이만큼 남았을 때부터 처리 목록에서 강조한다. 주말을 끼고도 공연 전에 처리할 수 있다. */
+    public static final int QR_REISSUE_URGENT_DAYS = 3;
+
+    /** 연기 · 장소 변경 신청은 바뀌는 회차가 이만큼 남았을 때부터 처리 목록에서 강조한다. 관객이 옛 날짜로 움직이기 전에 알려야 한다. */
+    public static final int EVENT_CHANGE_URGENT_DAYS = 7;
+
+    /** 신고는 다음 관람일이 이만큼 남았을 때부터 처리 목록에서 강조한다. QR 재발행과 같다. */
+    public static final int EVENT_REPORT_URGENT_DAYS = 3;
+
+    /** 관리자의 사용자 찾기가 세는 최근 신고의 기간(일). 되풀이되는 허위 신고를 가린다. */
+    public static final int RECENT_REPORT_DAYS = 30;
 
     private TimePolicy() {
     }

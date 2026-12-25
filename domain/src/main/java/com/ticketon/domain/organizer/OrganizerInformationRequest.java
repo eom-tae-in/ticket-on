@@ -1,7 +1,7 @@
 package com.ticketon.domain.organizer;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -29,9 +29,9 @@ public final class OrganizerInformationRequest {
         this.id = id;
         this.organizerId = organizerId;
         this.bookingId = bookingId;
-        this.requester = withinLength(requester, ProposedPolicy.INFORMATION_REQUESTER_MAXIMUM_LENGTH);
+        this.requester = withinLength(requester, QuantityPolicy.INFORMATION_REQUESTER_MAXIMUM_LENGTH);
         this.caseNumber = caseNumber == null || caseNumber.isBlank() ? null
-                : withinLength(caseNumber, ProposedPolicy.INFORMATION_REQUESTER_MAXIMUM_LENGTH);
+                : withinLength(caseNumber, QuantityPolicy.INFORMATION_REQUESTER_MAXIMUM_LENGTH);
         this.registeredAt = Objects.requireNonNull(registeredAt, "registeredAt");
         this.status = Objects.requireNonNull(status, "status");
         this.closedAt = closedAt;
@@ -76,7 +76,7 @@ public final class OrganizerInformationRequest {
     /** 근거가 없어 주지 않는다. */
     public void reject(String reason, Instant now) {
         close(InformationRequestStatus.REJECTED, now);
-        rejectionReason = withinLength(reason, ProposedPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH);
+        rejectionReason = withinLength(reason, QuantityPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH);
     }
 
     private void close(InformationRequestStatus result, Instant now) {

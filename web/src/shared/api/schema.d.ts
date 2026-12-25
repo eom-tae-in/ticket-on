@@ -719,7 +719,7 @@ export interface paths {
         put?: never;
         /**
          * 암호 보호 행사 열기
-         * @description 암호가 맞으면 이 브라우저의 세션에서 그 행사가 열린다. 로그인해도 이어지고, 주최자가 암호를 바꾸면 다시 묻는다. 틀리면 409 EVENT_PASSWORD_MISMATCH.
+         * @description 암호가 맞으면 이 브라우저의 세션에서 그 행사가 열린다. 로그인해도 이어지고, 주최자가 암호를 바꾸면 다시 묻는다. 틀리면 409 EVENT_PASSWORD_MISMATCH, 10번 연속 틀리면 15분 동안 409 EVENT_PASSWORD_TEMPORARILY_BLOCKED.
          */
         post: operations["unlock"];
         delete?: never;

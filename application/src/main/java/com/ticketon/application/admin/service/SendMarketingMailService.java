@@ -19,7 +19,7 @@ import com.ticketon.domain.notification.ContactPoint;
 import com.ticketon.domain.notification.MarketingMail;
 import com.ticketon.domain.notification.NotificationKind;
 import com.ticketon.domain.notification.NotificationRecipient;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Clock;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
@@ -52,7 +52,7 @@ public class SendMarketingMailService implements SendMarketingMailUseCase {
     public MarketingOverviewResult overview(AccountRef admin) {
         permitted(admin);
         return new MarketingOverviewResult(mailRepository.countRecipients(), sender,
-                mailRepository.findRecent(ProposedPolicy.MARKETING_MAIL_RECENT_COUNT));
+                mailRepository.findRecent(QuantityPolicy.MARKETING_MAIL_RECENT_COUNT));
     }
 
     @Override

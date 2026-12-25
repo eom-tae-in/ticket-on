@@ -21,7 +21,7 @@ export function EventCard({ href, title, posterUrl, period, venueName, organizer
       <span className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden rounded-md bg-bg-muted">
         {posterUrl ? (
           // 저장소가 정해 둔 그림을 그대로 보인다. 제목이 바로 아래에 있어 그림의 이름은 비운다
-          <Image src={posterUrl} alt="" fill unoptimized className="object-cover" />
+          <Image src={posterUrl} alt="" fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover" />
         ) : (
           <ImageOff aria-hidden className="size-icon-xl text-icon-disabled" />
         )}

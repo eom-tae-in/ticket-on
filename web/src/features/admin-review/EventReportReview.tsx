@@ -56,7 +56,7 @@ function ReviewView({ review }: { review: EventReports }) {
         description={
           <>
             신고 {review.reports.length}건 · {reasons.join(", ")} · 주최자{" "}
-            <Link href={organizerDossierPage(review.organizerId)} className="text-text-brand hover:underline">
+            <Link href={organizerDossierPage(review.organizerId)} className="text-text-brand underline">
               {review.organizerName}
             </Link>
           </>

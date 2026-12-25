@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { ReassignmentTable } from "@/shared/event/ReassignmentTable";
 import { formatSessionPeriod } from "@/shared/event/sessionPeriod";
 import { Breadcrumb } from "@/shared/layout/Breadcrumb";
@@ -78,14 +78,14 @@ function Changes({ review: { venue, sessions, bookingTickets, invitationTickets,
         </>
       )}
       {sessions.map(({ sessionId, before, after }) => (
-        <div key={sessionId} className="flex flex-col gap-xs">
+        <Fragment key={sessionId}>
           <SummaryRow label={venue ? "지금 일시" : "지금"} wrap>
             {formatSessionPeriod(before)}
           </SummaryRow>
           <SummaryRow label="새 일시" wrap>
             {formatSessionPeriod(after)}
           </SummaryRow>
-        </div>
+        </Fragment>
       ))}
       <SummaryRow label={newFloorPlan ? "공제가 면제되는 티켓" : "옮겨지는 티켓"}>{tickets.filter(Boolean).join(" · ")}</SummaryRow>
       <SummaryRow label="좌석">{newFloorPlan ? "새 배치도로 다시 배정" : "그대로"}</SummaryRow>

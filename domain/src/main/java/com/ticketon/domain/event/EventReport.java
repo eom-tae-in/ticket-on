@@ -1,7 +1,7 @@
 package com.ticketon.domain.event;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -32,7 +32,7 @@ public final class EventReport {
         this.receivedAt = Objects.requireNonNull(receivedAt, "receivedAt");
         this.status = Objects.requireNonNull(status, "status");
         this.closedAt = closedAt;
-        if (this.content != null && this.content.length() > ProposedPolicy.EVENT_REPORT_CONTENT_MAXIMUM_LENGTH) {
+        if (this.content != null && this.content.length() > QuantityPolicy.EVENT_REPORT_CONTENT_MAXIMUM_LENGTH) {
             throw new IllegalArgumentException("신고 내용이 너무 깁니다: " + this.content.length());
         }
         if (status.isClosed() != (closedAt != null)) {

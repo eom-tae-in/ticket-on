@@ -217,7 +217,7 @@ function EventSummary({ event, target, form }: { event: PublicEvent; target: Boo
     <div className="flex items-start gap-sm">
       <div className="relative flex aspect-3/4 w-[60px] shrink-0 items-center justify-center overflow-hidden rounded-sm bg-bg-subtle">
         {event.posterUrl ? (
-          <Image src={event.posterUrl} alt="" fill unoptimized className="object-cover" />
+          <Image src={event.posterUrl} alt="" fill sizes="60px" className="object-cover" />
         ) : (
           <ImageOff aria-hidden className="size-icon-lg text-icon-disabled" />
         )}

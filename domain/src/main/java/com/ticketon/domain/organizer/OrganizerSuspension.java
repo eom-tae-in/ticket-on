@@ -1,7 +1,7 @@
 package com.ticketon.domain.organizer;
 
 import com.ticketon.domain.error.RuleViolationException;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
@@ -27,7 +27,7 @@ public final class OrganizerSuspension {
         this.reason = reason.strip();
         this.suspendedAt = Objects.requireNonNull(suspendedAt, "suspendedAt");
         this.endedAt = endedAt;
-        if (this.reason.isEmpty() || this.reason.length() > ProposedPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
+        if (this.reason.isEmpty() || this.reason.length() > QuantityPolicy.ADMIN_ACTION_REASON_MAXIMUM_LENGTH) {
             throw new IllegalArgumentException("정지 사유의 길이가 맞지 않습니다: " + this.reason.length());
         }
     }

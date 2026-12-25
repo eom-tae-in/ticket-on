@@ -1,5 +1,6 @@
 package com.ticketon.api.organizer;
 
+import com.ticketon.api.config.PublicFileCaching;
 import com.ticketon.application.organizer.port.in.GetOrganizerLogoFileQuery;
 import com.ticketon.application.organizer.port.in.GetOrganizerLogoFileUseCase;
 import com.ticketon.application.organizer.port.in.OrganizerLogoFileResult;
@@ -42,6 +43,7 @@ public class OrganizerLogoFileController {
     public ResponseEntity<byte[]> logo(@PathVariable String fileKey) {
         OrganizerLogoFileResult file = getOrganizerLogoFileUseCase.get(new GetOrganizerLogoFileQuery(fileKey));
         return ResponseEntity.ok()
+                .cacheControl(PublicFileCaching.ONE_DAY)
                 .contentType(MediaType.parseMediaType(file.mediaType()))
                 .body(file.content());
     }

@@ -12,12 +12,12 @@ import com.ticketon.domain.eventchange.BookingSettlement;
 import com.ticketon.domain.eventchange.BookingSettlement.TicketRefundShare;
 import com.ticketon.domain.eventchange.CancellationCause;
 import com.ticketon.domain.eventchange.SessionCancellation;
+import com.ticketon.domain.payment.PaymentHistory;
 import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.Ticket;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.domain.ticket.TicketParentKind;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -46,12 +46,11 @@ class CancellationEstimator {
 
     CancellationImpact estimate(EventSchedule schedule, Set<Long> sessionIds, TicketCancellationReason reason, Instant now) {
         SessionCancellation cancellation = new SessionCancellation(schedule, sessionIds, reason, CancellationCause.ORGANIZER_CIRCUMSTANCES);
-        Set<Long> bookers = new HashSet<>();
-        List<BookingSettlement> settlements = new ArrayList<>();
-        ticketsByParent(TicketParentKind.BOOKING, sessionIds).forEach((bookingId, tickets) -> {
-            bookers.add(bookingRepository.findById(bookingId).orElseThrow().audienceAccountId());
-            settlements.add(BookingSettlement.settle(cancellation, tickets, paymentHistoryRepository.findByBooking(bookingId).orElseThrow(), now));
-        });
+        Map<Long, List<Ticket>> ticketsByBooking = ticketsByParent(TicketParentKind.BOOKING, sessionIds);
+        Set<Long> bookers = new HashSet<>(bookingRepository.findAudienceAccountIds(ticketsByBooking.keySet()).values());
+        Map<Long, PaymentHistory> histories = paymentHistoryRepository.findByBookings(ticketsByBooking.keySet());
+        List<BookingSettlement> settlements = ticketsByBooking.entrySet().stream()
+                .map(booking -> BookingSettlement.settle(cancellation, booking.getValue(), histories.get(booking.getKey()), now)).toList();
         long invitationTickets = ticketsByParent(TicketParentKind.INVITATION, sessionIds).values().stream().flatMap(List::stream)
                 .filter(cancellation::affects).count();
         return new CancellationImpact(bookers.size(), settlements.stream().mapToInt(SessionCancellationExecutor::ticketCountOf).sum(),

@@ -32,4 +32,10 @@ final class FakeEmailVerificationTokenRepository implements EmailVerificationTok
     public Optional<EmailVerificationToken> findByValue(String value) {
         return tokens.stream().filter(token -> token.value().equals(value)).findFirst();
     }
+
+    @Override
+    public boolean existsIssuedAfter(long audienceAccountId, Instant instant) {
+        return tokens.stream().anyMatch(token -> token.audienceAccountId() == audienceAccountId
+                && token.issuedAt().isAfter(instant));
+    }
 }

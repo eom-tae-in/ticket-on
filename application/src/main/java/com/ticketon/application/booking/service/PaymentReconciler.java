@@ -8,7 +8,7 @@ import com.ticketon.domain.payment.GatewayPayment;
 import com.ticketon.domain.payment.PaymentCancelRequest;
 import com.ticketon.domain.payment.PaymentGatewayResult;
 import com.ticketon.domain.payment.PaymentLookupResult;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import java.time.Clock;
 import org.springframework.stereotype.Component;
 
@@ -62,7 +62,7 @@ class PaymentReconciler {
 
     /** 승인할 수 있는 시간이 남았으면 결제 업체가 아직 처리하고 있을 수 있다. */
     private boolean failIfTooLate(Booking booking) {
-        return booking.hasWaitedForApproval(ProposedPolicy.PAYMENT_APPROVAL_WINDOW, clock.instant()) && fail(booking);
+        return booking.hasWaitedForApproval(TimePolicy.PAYMENT_APPROVAL_WINDOW, clock.instant()) && fail(booking);
     }
 
     private boolean fail(Booking booking) {

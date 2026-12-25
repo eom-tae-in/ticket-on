@@ -37,7 +37,7 @@ export function ChoiceFrame({ label, description, emphasized = false, disabled =
             {label}
           </span>
           {description && (
-            <span id={descriptionId} className={classNames("text-caption", disabled ? "text-text-disabled" : "text-text-secondary")}>
+            <span id={descriptionId} className="text-caption text-text-secondary">
               {description}
             </span>
           )}

@@ -1,7 +1,7 @@
 package com.ticketon.domain.notification;
 
 import com.ticketon.common.ServiceSender;
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.QuantityPolicy;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
@@ -18,8 +18,8 @@ public record MarketingMail(String title, String body) {
     public MarketingMail {
         title = TYPED_PREFIX.matcher(Objects.requireNonNull(title, "title")).replaceFirst("").strip();
         body = Objects.requireNonNull(body, "body").strip();
-        requireLength(title, ProposedPolicy.MARKETING_MAIL_TITLE_MAXIMUM_LENGTH);
-        requireLength(body, ProposedPolicy.MARKETING_MAIL_BODY_MAXIMUM_LENGTH);
+        requireLength(title, QuantityPolicy.MARKETING_MAIL_TITLE_MAXIMUM_LENGTH);
+        requireLength(body, QuantityPolicy.MARKETING_MAIL_BODY_MAXIMUM_LENGTH);
     }
 
     /** @param unsubscribe 받는 사람마다 다른 수신 거부 주소 */

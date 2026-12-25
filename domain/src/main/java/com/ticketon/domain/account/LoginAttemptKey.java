@@ -24,4 +24,11 @@ public record LoginAttemptKey(AccountKind accountKind, String loginId, ClientAdd
     public LoginAttemptKey(AccountKind accountKind, EmailAddress email, ClientAddress clientAddress) {
         this(accountKind, email.value(), clientAddress);
     }
+
+    /**
+     * 암호 보호 행사의 암호. 로그인은 아니지만 추측을 막는 규칙이 같다(docs/06 "공개 수준"). 이메일에는 '@'가 꼭 있어 관객 계정과 섞이지 않는다.
+     */
+    public static LoginAttemptKey ofEventPassword(String eventPublicAddress, ClientAddress clientAddress) {
+        return new LoginAttemptKey(AccountKind.AUDIENCE, "event:" + eventPublicAddress, clientAddress);
+    }
 }

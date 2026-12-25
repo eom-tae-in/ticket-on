@@ -42,7 +42,7 @@ class EventPosterFileControllerTest {
     private GetEventPosterFileUseCase getEventPosterFileUseCase;
 
     @Test
-    @DisplayName("로그인 없이 포스터 그림을 저장한 형식으로 내준다 — 브라우저가 형식을 짐작하지 않게 nosniff가 붙는다")
+    @DisplayName("로그인 없이 포스터 그림을 저장한 형식으로 내준다 — 브라우저가 형식을 짐작하지 않게 nosniff가 붙고, 하루 동안 다시 받지 않는다")
     void servesPosterWithoutLogin() throws Exception {
         byte[] jpeg = TestImages.jpeg(30, 40);
         given(getEventPosterFileUseCase.get(new GetEventPosterFileQuery(FILE_KEY)))
@@ -52,7 +52,8 @@ class EventPosterFileControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_JPEG))
                 .andExpect(content().bytes(jpeg))
-                .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "max-age=86400, public"));
     }
 
     @Test

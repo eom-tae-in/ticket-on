@@ -27,7 +27,7 @@ export function EventDetail({ event }: { event: PublicEvent }) {
       <EventTopBar title={event.title} shareable={!event.preview} />
       <div className="relative flex aspect-[3/4] w-full items-center justify-center overflow-hidden bg-bg-muted">
         {event.posterUrl ? (
-          <Image src={event.posterUrl} alt={`${event.title} 포스터`} fill unoptimized loading="eager" className="object-cover" />
+          <Image src={event.posterUrl} alt={`${event.title} 포스터`} fill sizes="(min-width: 480px) 480px, 100vw" loading="eager" className="object-cover" />
         ) : (
           <ImageOff aria-hidden className="size-icon-xl text-icon-disabled" />
         )}

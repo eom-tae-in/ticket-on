@@ -53,7 +53,7 @@ export function OrganizerPageView({ organizer }: { organizer: OrganizerPageConte
       <div className="flex flex-col gap-md px-lg py-lg">
         <div className="flex items-center gap-md">
           {logoUrl ? (
-            <Image src={logoUrl} alt="" width={64} height={64} unoptimized className="size-5xl shrink-0 rounded-lg object-cover" />
+            <Image src={logoUrl} alt="" width={64} height={64} className="size-5xl shrink-0 rounded-lg object-cover" />
           ) : (
             <InitialAvatar avatar={avatar} shape="organizer" />
           )}
@@ -121,7 +121,7 @@ function OngoingEvent({ event }: { event: OrganizerPageContent["ongoingEvents"][
     <Link href={eventPageHref(event.publicAddress)} className="flex gap-sm rounded-md">
       <span className="relative flex aspect-[3/4] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-md bg-bg-muted">
         {event.posterUrl ? (
-          <Image src={event.posterUrl} alt="" fill unoptimized className="object-cover" />
+          <Image src={event.posterUrl} alt="" fill sizes="88px" className="object-cover" />
         ) : (
           <ImageOff aria-hidden className="size-icon-lg text-icon-disabled" />
         )}

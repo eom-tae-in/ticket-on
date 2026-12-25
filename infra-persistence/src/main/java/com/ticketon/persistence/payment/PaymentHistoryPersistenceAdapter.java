@@ -17,6 +17,8 @@ import com.ticketon.domain.pricing.Money;
 import com.ticketon.domain.ticket.TicketCancellationReason;
 import com.ticketon.persistence.jooq.tables.records.PaymentHistoryEntryRecord;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -68,17 +70,24 @@ public class PaymentHistoryPersistenceAdapter implements PaymentHistoryRepositor
 
     @Override
     public Optional<PaymentHistory> findByBooking(long bookingId) {
+        return Optional.ofNullable(findByBookings(List.of(bookingId)).get(bookingId));
+    }
+
+    @Override
+    public Map<Long, PaymentHistory> findByBookings(Collection<Long> bookingIds) {
         Map<Long, List<Long>> ticketIds = dsl.select(PAYMENT_HISTORY_ENTRY_TICKET.ENTRY_ID, PAYMENT_HISTORY_ENTRY_TICKET.TICKET_ID)
                 .from(PAYMENT_HISTORY_ENTRY_TICKET)
                 .join(PAYMENT_HISTORY_ENTRY).on(PAYMENT_HISTORY_ENTRY.ID.eq(PAYMENT_HISTORY_ENTRY_TICKET.ENTRY_ID))
-                .where(PAYMENT_HISTORY_ENTRY.BOOKING_ID.eq(bookingId))
+                .where(PAYMENT_HISTORY_ENTRY.BOOKING_ID.in(bookingIds))
                 .orderBy(PAYMENT_HISTORY_ENTRY_TICKET.ENTRY_ID, PAYMENT_HISTORY_ENTRY_TICKET.POSITION)
                 .fetchGroups(PAYMENT_HISTORY_ENTRY_TICKET.ENTRY_ID, PAYMENT_HISTORY_ENTRY_TICKET.TICKET_ID);
-        List<PaymentHistoryEntry> entries = dsl.selectFrom(PAYMENT_HISTORY_ENTRY)
-                .where(PAYMENT_HISTORY_ENTRY.BOOKING_ID.eq(bookingId))
+        Map<Long, PaymentHistory> histories = new HashMap<>();
+        dsl.selectFrom(PAYMENT_HISTORY_ENTRY)
+                .where(PAYMENT_HISTORY_ENTRY.BOOKING_ID.in(bookingIds))
                 .orderBy(PAYMENT_HISTORY_ENTRY.ID)
-                .fetch(row -> toEntry(row, ticketIds.get(row.getId())));
-        return entries.isEmpty() ? Optional.empty() : Optional.of(PaymentHistory.restore(bookingId, entries));
+                .fetchGroups(PAYMENT_HISTORY_ENTRY.BOOKING_ID, row -> toEntry(row, ticketIds.get(row.getId())))
+                .forEach((bookingId, entries) -> histories.put(bookingId, PaymentHistory.restore(bookingId, entries)));
+        return histories;
     }
 
     private static PaymentHistoryEntry toEntry(PaymentHistoryEntryRecord row, List<Long> ticketIds) {

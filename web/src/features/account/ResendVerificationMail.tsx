@@ -21,7 +21,7 @@ export function ResendVerificationMail({ kind, email, returnPath }: { kind: Emai
         인증 메일 다시 받기
       </Button>
       <p role="status" className={error ? "text-caption text-text-danger" : "text-caption text-text-secondary"}>
-        {error ?? (sent && "메일을 다시 보냈습니다. 앞에 받은 링크는 열리지 않으니 새 메일의 링크를 눌러 주세요.")}
+        {error ?? (sent && "메일을 보냈습니다. 여러 통을 받았다면 가장 나중에 온 메일의 링크를 눌러 주세요. 메일은 1분에 한 번만 보냅니다.")}
       </p>
     </div>
   );

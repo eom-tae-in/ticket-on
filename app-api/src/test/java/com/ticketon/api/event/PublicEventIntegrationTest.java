@@ -251,6 +251,25 @@ class PublicEventIntegrationTest extends PublicEventTestSupport {
     }
 
     @Test
+    @DisplayName("행사 암호를 10번 연속 틀리면 그 접속 주소에서는 맞는 암호로도 열리지 않는다. 중간에 맞히면 처음부터 다시 센다")
+    void blocksGuessingEventPassword() throws Exception {
+        protectWithPassword(EVENT_PASSWORD);
+        startSales(play);
+        String unlock = path(play) + "/unlock";
+        visitor.send("POST", unlock, Map.of("password", "wrong"), 409);
+        visitor.send("POST", unlock, Map.of("password", EVENT_PASSWORD), 204);
+        for (int attempt = 1; attempt <= 10; attempt++) {
+            assertThat(visitor.send("POST", unlock, Map.of("password", "wrong"), 409).get("code").asString())
+                    .isEqualTo("EVENT_PASSWORD_MISMATCH");
+        }
+
+        JsonNode blocked = visitor.send("POST", unlock, Map.of("password", EVENT_PASSWORD), 409);
+
+        assertThat(blocked.get("code").asString()).isEqualTo("EVENT_PASSWORD_TEMPORARILY_BLOCKED");
+        assertThat(blocked.get("message").asString()).isEqualTo("암호를 10번 연속 틀려 15분 동안 열 수 없습니다. 잠시 후 다시 시도해 주세요.");
+    }
+
+    @Test
     @DisplayName("암호 보호 행사는 암호를 맞힌 관객만 좌석을 고를 수 있다")
     void passwordGuardsBooking() throws Exception {
         protectWithPassword(EVENT_PASSWORD);

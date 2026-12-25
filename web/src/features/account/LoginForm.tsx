@@ -47,12 +47,14 @@ export function LoginForm({ kind, returnPath, oauthFailed = false }: LoginFormPr
     await leaveTo(nextPath);
   });
 
+  // 주최자와 관리자 로그인은 위쪽 막대에 화면 제목이 따로 있다
+  const Logo = kind === "audience" ? "h1" : "p";
   return (
     <div className="flex flex-col gap-md">
       <div className="flex flex-col gap-xs py-xs">
-        <h1 className="text-display-medium text-text-primary">
+        <Logo className="text-display-medium text-text-primary">
           ticket-<span className="text-text-brand">on</span>
-        </h1>
+        </Logo>
         <p className="text-body-medium text-text-secondary">{DESCRIPTIONS[kind]}</p>
       </div>
 

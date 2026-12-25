@@ -1,6 +1,6 @@
 package com.ticketon.domain.payment;
 
-import com.ticketon.domain.policy.ProposedPolicy;
+import com.ticketon.domain.policy.TimePolicy;
 import com.ticketon.domain.pricing.Money;
 import java.time.Duration;
 import java.time.Instant;
@@ -17,7 +17,7 @@ import java.util.OptionalLong;
  */
 public final class PaymentRefund {
 
-    private static final long LONGEST_RETRY_DELAY_MINUTES = ProposedPolicy.LONGEST_REFUND_RETRY_DELAY.toMinutes();
+    private static final long LONGEST_RETRY_DELAY_MINUTES = TimePolicy.LONGEST_REFUND_RETRY_DELAY.toMinutes();
 
     private final Long id;
     private final long bookingId;
@@ -55,7 +55,7 @@ public final class PaymentRefund {
      * @param reason    결제 업체 기록에 남는 까닭
      */
     public static PaymentRefund request(long bookingId, Money amount, String reason, Instant now) {
-        return new PaymentRefund(null, bookingId, amount, reason, now, now.plus(ProposedPolicy.PAYMENT_RECONCILIATION_DELAY), 0, null, null);
+        return new PaymentRefund(null, bookingId, amount, reason, now, now.plus(TimePolicy.PAYMENT_RECONCILIATION_DELAY), 0, null, null);
     }
 
     /** 저장소에서 읽은 값으로 되살린다. 아직 거절된 적이 없으면 lastRejection, 끝나지 않았으면 completedAt이 null이다. */
@@ -82,7 +82,7 @@ public final class PaymentRefund {
     /** 답이 없다 — 돌려줬는지 모르므로 같은 키로 곧 다시 묻는다. */
     public void postpone(Instant now) {
         requireOpen();
-        nextAttemptAt = now.plus(ProposedPolicy.PAYMENT_RECONCILIATION_DELAY);
+        nextAttemptAt = now.plus(TimePolicy.PAYMENT_RECONCILIATION_DELAY);
     }
 
     /** 결제 업체가 거절했다. 거절이 이어지면 간격을 두 배씩 늘린다 — 포기하지는 않는다. */
