@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // 배포 이미지(deploy/web.Dockerfile)는 실행에 필요한 파일만 담는다. 로컬과 e2e는 next start를 그대로 쓴다
+  output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   images: {
     remotePatterns: [new URL(`${imageBaseUrl}/**`)],
     // 개발할 때는 그림이 내 컴퓨터에 있다. 운영에서는 내부 주소를 열지 못하게 막아 둔다

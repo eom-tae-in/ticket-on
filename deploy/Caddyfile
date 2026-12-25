@@ -1,0 +1,10 @@
+# 맨 앞 프록시. 인증서를 스스로 받아 갱신하고 http를 https로 돌린다.
+# 바깥에서 온 X-Forwarded-For는 믿지 않고 실제 접속 주소로 새로 쓴다(기본 동작). 로그인 시도 제한이 이 주소를 본다 (docs/16)
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	# 포스터(5MB)보다 큰 요청은 받지 않는다
+	request_body {
+		max_size 12MB
+	}
+	reverse_proxy web:3000
+}
