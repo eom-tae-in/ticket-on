@@ -26,6 +26,7 @@ import com.ticketon.persistence.jooq.tables.records.BookingTicketRecord;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -146,6 +147,14 @@ public class BookingPersistenceAdapter implements BookingRepository {
     @Override
     public Optional<Booking> findById(long bookingId) {
         return dsl.selectFrom(BOOKING).where(BOOKING.ID.eq(bookingId)).fetchOptional(this::toBooking);
+    }
+
+    @Override
+    public Map<Long, Long> findAudienceAccountIds(Collection<Long> bookingIds) {
+        return dsl.select(BOOKING.ID, BOOKING.AUDIENCE_ACCOUNT_ID)
+                .from(BOOKING)
+                .where(BOOKING.ID.in(bookingIds))
+                .fetchMap(BOOKING.ID, BOOKING.AUDIENCE_ACCOUNT_ID);
     }
 
     @Override

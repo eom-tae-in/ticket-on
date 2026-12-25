@@ -4,6 +4,7 @@ import com.ticketon.domain.booking.Booking;
 import com.ticketon.domain.booking.BookingNumber;
 import com.ticketon.domain.booking.TicketReplacement;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,6 +34,13 @@ public interface BookingRepository {
     Optional<Booking> findByNumber(BookingNumber number);
 
     Optional<Booking> findById(long bookingId);
+
+    /**
+     * 예매 건마다 예매한 관객. 표를 산 사람을 셀 때처럼 여러 예매 건의 관객만 필요하면 예매 건을 하나씩 읽지 않고 이것으로 한 번에 읽는다.
+     *
+     * @return 예매 건 id → 관객 계정 id
+     */
+    Map<Long, Long> findAudienceAccountIds(Collection<Long> bookingIds);
 
     /** 그 관객이 결제를 마친 예매 건 — 최근에 예매한 차례. 변경의 새 결제는 바꾼 예매 건에 딸린 것이라 넣지 않는다. */
     List<Booking> findPaidByAudience(long audienceAccountId);

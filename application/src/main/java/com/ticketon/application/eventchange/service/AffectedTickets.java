@@ -68,9 +68,10 @@ class AffectedTickets {
     /** 잠그지 않고 읽는다. */
     Affected read(Set<Long> sessionIds) {
         List<Long> bookingIds = ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.BOOKING, sessionIds);
+        Map<Long, Long> audienceOf = bookingRepository.findAudienceAccountIds(bookingIds);
         Map<Long, List<Ticket>> byAudience = new TreeMap<>();
         ticketRepository.findByParents(TicketParentKind.BOOKING, bookingIds).stream().filter(ticket -> usableIn(ticket, sessionIds))
-                .forEach(ticket -> byAudience.computeIfAbsent(audienceOf(ticket.parent().id()), _ -> new ArrayList<>()).add(ticket));
+                .forEach(ticket -> byAudience.computeIfAbsent(audienceOf.get(ticket.parent().id()), _ -> new ArrayList<>()).add(ticket));
         return affected(byAudience, sessionIds);
     }
 
@@ -105,10 +106,6 @@ class AffectedTickets {
     private Affected affected(Map<Long, List<Ticket>> byAudience, Set<Long> sessionIds) {
         return new Affected(byAudience.entrySet().stream().map(booker -> new Booker(booker.getKey(), List.copyOf(booker.getValue()))).toList(),
                 ticketRepository.findParentIdsWithLiveTicketIn(TicketParentKind.INVITATION, sessionIds));
-    }
-
-    private long audienceOf(long bookingId) {
-        return bookingRepository.findById(bookingId).orElseThrow().audienceAccountId();
     }
 
     /** 그 회차들에 쓸 수 있는 초대권 티켓 수. */

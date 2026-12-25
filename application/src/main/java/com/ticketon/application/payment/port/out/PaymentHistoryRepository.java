@@ -1,6 +1,8 @@
 package com.ticketon.application.payment.port.out;
 
 import com.ticketon.domain.payment.PaymentHistory;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -15,4 +17,11 @@ public interface PaymentHistoryRepository {
 
     /** 결제를 마치지 않은 예매 건이면 비어 있다. */
     Optional<PaymentHistory> findByBooking(long bookingId);
+
+    /**
+     * 여러 예매 건의 내역을 한 번에 읽는다. 회차 취소의 예상 금액처럼 예매가 수백 건일 때 하나씩 읽지 않는다.
+     *
+     * @return 예매 건 id → 내역. 결제를 마치지 않은 예매 건은 들어 있지 않다
+     */
+    Map<Long, PaymentHistory> findByBookings(Collection<Long> bookingIds);
 }
